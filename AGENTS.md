@@ -16,3 +16,6 @@ boundaries, security rules, validation expectations, and completion checklist.
 
 Domain terms are in [`GLOSSARY.md`](./GLOSSARY.md). Use its words in code, UI, and
 docs, and avoid the synonyms it lists.
+
+Code review rules (what to flag, at what severity, what to skip) are in
+[`REVIEW.md`](./REVIEW.md).
