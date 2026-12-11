@@ -29,10 +29,11 @@ Report at most five Nits per review.
 
 ## Do not report
 
-- Anything CI already enforces: ESLint, type errors, and build failures
-  (`npm run lint`, `npm run test:run`, `npm run build`)
-- Generated files: `drizzle/meta/`, generated `drizzle/*.sql` migrations (review
-  the `src/db/schema.ts` change instead), and `package-lock.json`
+- Anything CI already enforces: lint, test, and build failures (`npm run lint`,
+  `npm run test:run`, `npm run build`)
+- Style or naming in generated files: `drizzle/meta/`, generated `drizzle/*.sql`
+  migrations, and `package-lock.json`. Still flag destructive SQL (see Always
+  check)
 - Style in shadcn/ui primitives under `src/components/ui/`
 - The `AGENTS.md` block between `BEGIN:nextjs-agent-rules` and
   `END:nextjs-agent-rules`, which `next dev` writes
@@ -52,5 +53,11 @@ Report at most five Nits per review.
 - Changes that cross Booking, POS & Billing, and Inventory run in one
   transaction or have a defined compensating action
 - Tokens, credentials, and customer contact details are not logged
-- Hand-written SQL in `drizzle/custom/` is safe to run on a database that
-  already has data
+- Migration SQL, generated or in `drizzle/custom/`, is safe to run on a
+  database that already has data: flag `DROP`, a column type change, a rename
+  generated as drop and add, or a `NOT NULL` column added without a default
+- `drizzle/meta/` changes come only from `npm run db:generate` and match the
+  SQL, not hand edits
+- `drizzle-zod` schemas stay aligned with `src/db/schema.ts`
+- Storage policies change along with RLS when data access changes
+- Behavior changes come with a test where the area already has tests
