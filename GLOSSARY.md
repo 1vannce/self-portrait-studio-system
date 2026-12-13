@@ -47,8 +47,24 @@ An extra on a reservation, such as an extra person, extra print, raw soft copies
 _Avoid_: extra, upgrade, additional charge
 
 **Backdrop**:
-The background the customer picks for their session.
+The background the customer picks for their session. The colors are brown, white, black, and gray. A service can limit how many colors a reservation picks.
 _Avoid_: theme, background (used alone)
+
+**Extension**:
+A longer session made by reserving two or more back-to-back time slots at booking.
+_Avoid_: overtime, add time
+
+**Grace period**:
+The 10 minutes a guest may be late before their reservation can be forfeited.
+_Avoid_: buffer, allowance
+
+**Short notice**:
+A cancellation or reschedule told to the studio less than 3 working days before the time slot. After short notice or a no-show, the client's future reservations need full advance payment.
+_Avoid_: late cancellation
+
+**Quote-only service**:
+A service with no fixed price or duration, priced by quotation (the Custom Package).
+_Avoid_: custom booking, open package
 
 **Soft copy**:
 A digital photo file given to the customer.

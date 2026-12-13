@@ -4,30 +4,45 @@ import { services, inventoryItems } from "./schema";
 import { OH_MEDIA_PACKAGES } from "./oh-media-data";
 import { eq } from "drizzle-orm";
 
-export async function seedOhMedia() {
+export async function seedOhMedia(options: { updatePackages?: boolean } = {}) {
   console.log("🌱 Seeding OH MEDIA Studio packages and inventory...");
 
-  // 1. Seed Packages into `services` table
+  // 1. Seed packages into `services`. Existing rows are left alone unless
+  // `updatePackages` is set (npm run db:seed -- --update-packages), which
+  // resets their catalog details to the service guide. `isActive` is never
+  // changed on an existing row, so a package staff turned off stays off.
   for (const pkg of OH_MEDIA_PACKAGES) {
+    const values = {
+      name: pkg.name,
+      description: pkg.description,
+      durationMinutes: pkg.durationMinutes,
+      priceCents: pkg.priceCents,
+      requiresQuote: pkg.requiresQuote,
+      basePax: pkg.basePax,
+      maxPax: pkg.maxPax,
+      includedPrints: pkg.includedPrints,
+      fullLayoutPrints: pkg.fullLayoutPrints,
+      gridLayoutPrints: pkg.gridLayoutPrints,
+      includedSoftCopies: pkg.includedSoftCopies,
+      maxBackdrops: pkg.maxBackdrops,
+      selectionMinutes: pkg.selectionMinutes,
+    };
+
     const existing = await db
-      .select()
+      .select({ id: services.id })
       .from(services)
       .where(eq(services.name, pkg.name))
       .limit(1);
 
     if (existing.length === 0) {
-      await db.insert(services).values({
-        name: pkg.name,
-        description: pkg.description,
-        durationMinutes: pkg.durationMinutes,
-        priceCents: pkg.priceCents,
-        basePax: pkg.basePax,
-        maxPax: pkg.maxPax,
-        includedPrints: pkg.includedPrints,
-        includedSoftCopies: pkg.includedSoftCopies,
-        isActive: true,
-      });
+      await db.insert(services).values({ ...values, isActive: true });
       console.log(`  ✓ Inserted service package: ${pkg.name}`);
+    } else if (options.updatePackages) {
+      await db
+        .update(services)
+        .set(values)
+        .where(eq(services.id, existing[0].id));
+      console.log(`  ↻ Updated service package: ${pkg.name}`);
     } else {
       console.log(`  - Package already exists: ${pkg.name}`);
     }
@@ -81,7 +96,7 @@ export async function seedOhMedia() {
 
 // Allow running directly via tsx / node
 if (process.argv[1]?.includes("seed")) {
-  seedOhMedia()
+  seedOhMedia({ updatePackages: process.argv.includes("--update-packages") })
     .then(() => process.exit(0))
     .catch((err) => {
       console.error("❌ Seeding failed:", err);

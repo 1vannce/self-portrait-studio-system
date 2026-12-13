@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import {
   boolean,
+  check,
   date,
   integer,
   pgEnum,
@@ -53,6 +55,13 @@ export const addonType = pgEnum("addon_type", [
   "other",
 ]);
 
+export const backdropColor = pgEnum("backdrop_color", [
+  "brown",
+  "white",
+  "black",
+  "gray",
+]);
+
 export const paymentStatus = pgEnum("payment_status", [
   "pending",
   "completed",
@@ -92,38 +101,65 @@ export const profiles = pgTable("profiles", {
 // Subsystem 1: Booking & Reservation
 // ---------------------------------------------------------------------------
 
-export const services = pgTable("services", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: text("name").notNull(),
-  description: text("description"),
-  durationMinutes: integer("duration_minutes").notNull(),
-  priceCents: integer("price_cents").notNull(),
-  basePax: integer("base_pax").default(1).notNull(),
-  maxPax: integer("max_pax").default(8).notNull(),
-  includedPrints: integer("included_prints").default(0).notNull(),
-  includedSoftCopies: integer("included_soft_copies").default(0).notNull(),
-  isActive: boolean("is_active").default(true).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const services = pgTable(
+  "services",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    description: text("description"),
+    // Null only for quote-only services (the Custom Package).
+    durationMinutes: integer("duration_minutes"),
+    priceCents: integer("price_cents"),
+    requiresQuote: boolean("requires_quote").default(false).notNull(),
+    // basePax: people included in the price. maxPax: most people allowed,
+    // including extra people billed as add-ons.
+    basePax: integer("base_pax").default(1).notNull(),
+    maxPax: integer("max_pax").default(8).notNull(),
+    includedPrints: integer("included_prints").default(0).notNull(),
+    fullLayoutPrints: integer("full_layout_prints").default(0).notNull(),
+    gridLayoutPrints: integer("grid_layout_prints").default(0).notNull(),
+    includedSoftCopies: integer("included_soft_copies").default(0).notNull(),
+    // Null means unlimited backdrop colors.
+    maxBackdrops: integer("max_backdrops"),
+    selectionMinutes: integer("selection_minutes"),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "services_fixed_price_check",
+      sql`${table.requiresQuote} OR (${table.priceCents} IS NOT NULL AND ${table.durationMinutes} IS NOT NULL)`,
+    ),
+  ],
+);
 
-export const timeSlots = pgTable("time_slots", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  date: date("date", { mode: "string" }).notNull(),
-  startTime: time("start_time").notNull(),
-  endTime: time("end_time").notNull(),
-  isAvailable: boolean("is_available").default(true).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const timeSlots = pgTable(
+  "time_slots",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    date: date("date", { mode: "string" }).notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    isAvailable: boolean("is_available").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "time_slots_order_check",
+      sql`${table.endTime} > ${table.startTime}`,
+    ),
+  ],
+);
 
 export const reservations = pgTable("reservations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -133,6 +169,8 @@ export const reservations = pgTable("reservations", {
   serviceId: uuid("service_id")
     .notNull()
     .references(() => services.id, { onDelete: "restrict" }),
+  // First slot of the reservation. Every slot it holds, this one included,
+  // is also listed in reservation_time_slots (for back-to-back extensions).
   timeSlotId: uuid("time_slot_id")
     .notNull()
     .unique()
@@ -141,15 +179,50 @@ export const reservations = pgTable("reservations", {
   guestEmail: text("guest_email"),
   guestPhone: text("guest_phone"),
   totalPax: integer("total_pax").default(1).notNull(),
+  // Kids aged 6 to 12 (billed as extra kids).
   kidsCount: integer("kids_count").default(0).notNull(),
+  // Kids aged 5 and below (free).
+  freeKidsCount: integer("free_kids_count").default(0).notNull(),
   petsCount: integer("pets_count").default(0).notNull(),
+  // Deprecated: replaced by backdropColors. Drop once existing data is moved.
   backdropChoice: text("backdrop_choice"),
+  backdropColors: backdropColor("backdrop_colors")
+    .array()
+    .default(sql`'{}'::backdrop_color[]`)
+    .notNull(),
   status: reservationStatus("status").default("pending").notNull(),
+  // When the guest arrived; used for the 10-minute grace period.
+  checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
+  // When the client told the studio they would cancel or reschedule.
+  cancellationNoticeAt: timestamp("cancellation_notice_at", {
+    withTimezone: true,
+  }),
+  // Set after a no-show or short notice (less than 3 working days); the
+  // client's future slots then need full advance payment.
+  requiresAdvancePayment: boolean("requires_advance_payment")
+    .default(false)
+    .notNull(),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// Every slot a reservation holds. An extended session holds two or more
+// back-to-back slots, reserved at booking. A slot can belong to one reservation.
+export const reservationTimeSlots = pgTable("reservation_time_slots", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  reservationId: uuid("reservation_id")
+    .notNull()
+    .references(() => reservations.id, { onDelete: "cascade" }),
+  timeSlotId: uuid("time_slot_id")
+    .notNull()
+    .unique()
+    .references(() => timeSlots.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
@@ -325,7 +398,17 @@ export const insertProfileSchema = createInsertSchema(profiles);
 export const selectProfileSchema = createSelectSchema(profiles);
 
 // Services
-export const insertServiceSchema = createInsertSchema(services);
+// Mirrors services_fixed_price_check: a price and duration are required
+// unless the service is quote-only.
+export const insertServiceSchema = createInsertSchema(services).refine(
+  (service) =>
+    service.requiresQuote === true ||
+    (service.priceCents != null && service.durationMinutes != null),
+  {
+    message: "A price and duration are required unless the service is quote-only.",
+    path: ["priceCents"],
+  },
+);
 export const selectServiceSchema = createSelectSchema(services);
 
 // Time Slots
@@ -335,6 +418,12 @@ export const selectTimeSlotSchema = createSelectSchema(timeSlots);
 // Reservations
 export const insertReservationSchema = createInsertSchema(reservations);
 export const selectReservationSchema = createSelectSchema(reservations);
+
+// Reservation Time Slots
+export const insertReservationTimeSlotSchema =
+  createInsertSchema(reservationTimeSlots);
+export const selectReservationTimeSlotSchema =
+  createSelectSchema(reservationTimeSlots);
 
 // Reservation Addons
 export const insertReservationAddonSchema = createInsertSchema(reservationAddons);
