@@ -13,13 +13,18 @@ export type SlotTimes = { date: string; startTime: string; endTime: string };
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(:([0-5]\d))?$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Minutes after midnight for "HH:MM" or "HH:MM:SS". */
-export function toMinutes(time: string): number {
+/** Seconds after midnight for "HH:MM" or "HH:MM:SS". */
+export function toSeconds(time: string): number {
   const match = TIME_PATTERN.exec(time);
   if (!match) {
     throw new RangeError(`Invalid time: ${time}`);
   }
-  return Number(match[1]) * 60 + Number(match[2]);
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[4] ?? 0);
+}
+
+/** Whole minutes after midnight for "HH:MM" or "HH:MM:SS". */
+export function toMinutes(time: string): number {
+  return Math.floor(toSeconds(time) / 60);
 }
 
 function toTime(minutes: number): string {
@@ -49,10 +54,10 @@ function formatDate(date: Date): string {
 
 /** True when the slot starts and ends inside operating hours. The studio is open every day. */
 export function isWithinOperatingHours(slot: Pick<SlotTimes, "startTime" | "endTime">): boolean {
-  const open = toMinutes(STUDIO_CONFIG.operatingHours.openTime);
-  const close = toMinutes(STUDIO_CONFIG.operatingHours.closeTime);
-  const start = toMinutes(slot.startTime);
-  const end = toMinutes(slot.endTime);
+  const open = toSeconds(STUDIO_CONFIG.operatingHours.openTime);
+  const close = toSeconds(STUDIO_CONFIG.operatingHours.closeTime);
+  const start = toSeconds(slot.startTime);
+  const end = toSeconds(slot.endTime);
   return start >= open && end <= close && end > start;
 }
 
@@ -81,7 +86,7 @@ export function areBackToBack(slots: SlotTimes[]): boolean {
     return false;
   }
   const sorted = [...slots].sort(
-    (a, b) => toMinutes(a.startTime) - toMinutes(b.startTime),
+    (a, b) => toSeconds(a.startTime) - toSeconds(b.startTime),
   );
   return sorted.every((slot, index) => {
     if (slot.date !== sorted[0].date) {
@@ -90,7 +95,7 @@ export function areBackToBack(slots: SlotTimes[]): boolean {
     if (index === 0) {
       return true;
     }
-    return toMinutes(slot.startTime) === toMinutes(sorted[index - 1].endTime);
+    return toSeconds(slot.startTime) === toSeconds(sorted[index - 1].endTime);
   });
 }
 
@@ -104,8 +109,8 @@ export function areBackToBack(slots: SlotTimes[]): boolean {
  */
 export function isPastGracePeriod(slotStartTime: string, arrivalTime: string): boolean {
   return (
-    toMinutes(arrivalTime) - toMinutes(slotStartTime) >
-    STUDIO_CONFIG.gracePeriodMinutes
+    toSeconds(arrivalTime) - toSeconds(slotStartTime) >
+    STUDIO_CONFIG.gracePeriodMinutes * 60
   );
 }
 

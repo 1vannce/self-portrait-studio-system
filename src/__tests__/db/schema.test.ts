@@ -285,6 +285,11 @@ describe("Insert schemas — invalid input", () => {
     expect(result.success).toBe(false);
   });
 
+  it("insertServiceSchema rejects a fixed-price service with no price or duration", () => {
+    const result = insertServiceSchema.safeParse({ name: "No price" });
+    expect(result.success).toBe(false);
+  });
+
   it("insertReservationSchema rejects an unknown backdrop color", () => {
     const result = insertReservationSchema.safeParse({
       serviceId: "550e8400-e29b-41d4-a716-446655440001",

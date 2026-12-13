@@ -398,7 +398,17 @@ export const insertProfileSchema = createInsertSchema(profiles);
 export const selectProfileSchema = createSelectSchema(profiles);
 
 // Services
-export const insertServiceSchema = createInsertSchema(services);
+// Mirrors services_fixed_price_check: a price and duration are required
+// unless the service is quote-only.
+export const insertServiceSchema = createInsertSchema(services).refine(
+  (service) =>
+    service.requiresQuote === true ||
+    (service.priceCents != null && service.durationMinutes != null),
+  {
+    message: "A price and duration are required unless the service is quote-only.",
+    path: ["priceCents"],
+  },
+);
 export const selectServiceSchema = createSelectSchema(services);
 
 // Time Slots

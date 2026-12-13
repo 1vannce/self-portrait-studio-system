@@ -22,4 +22,4 @@ ALTER TABLE "services" ADD COLUMN "selection_minutes" integer;--> statement-brea
 ALTER TABLE "reservation_time_slots" ADD CONSTRAINT "reservation_time_slots_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reservation_time_slots" ADD CONSTRAINT "reservation_time_slots_time_slot_id_time_slots_id_fk" FOREIGN KEY ("time_slot_id") REFERENCES "public"."time_slots"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "services" ADD CONSTRAINT "services_fixed_price_check" CHECK ("services"."requires_quote" OR ("services"."price_cents" IS NOT NULL AND "services"."duration_minutes" IS NOT NULL));--> statement-breakpoint
-ALTER TABLE "time_slots" ADD CONSTRAINT "time_slots_order_check" CHECK ("time_slots"."end_time" > "time_slots"."start_time");
+ALTER TABLE "time_slots" ADD CONSTRAINT "time_slots_order_check" CHECK ("time_slots"."end_time" > "time_slots"."start_time") NOT VALID;
