@@ -8,12 +8,14 @@ import {
   paymentStatus,
   stockMovementType,
   addonType,
+  backdropColor,
   // Zod insert schemas
   insertProfileSchema,
   insertServiceSchema,
   insertTimeSlotSchema,
   insertReservationSchema,
   insertReservationAddonSchema,
+  insertReservationTimeSlotSchema,
   insertOrderSchema,
   insertOrderItemSchema,
   insertPaymentSchema,
@@ -70,6 +72,10 @@ describe("Enum definitions", () => {
       "usb",
       "other",
     ]);
+  });
+
+  it("backdropColor has the studio's four colors", () => {
+    expect(backdropColor.enumValues).toEqual(["brown", "white", "black", "gray"]);
   });
 
   it("paymentStatus has the expected values", () => {
@@ -132,6 +138,33 @@ describe("Insert schemas — valid input", () => {
       serviceId: "550e8400-e29b-41d4-a716-446655440001",
       timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
       status: "pending",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("insertReservationSchema accepts backdrop colors", () => {
+    const result = insertReservationSchema.safeParse({
+      serviceId: "550e8400-e29b-41d4-a716-446655440001",
+      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
+      guestName: "Guest Name",
+      backdropColors: ["brown", "gray"],
+      freeKidsCount: 1,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("insertServiceSchema accepts a quote-only service without a price", () => {
+    const result = insertServiceSchema.safeParse({
+      name: "Custom Package",
+      requiresQuote: true,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("insertReservationTimeSlotSchema accepts a slot link", () => {
+    const result = insertReservationTimeSlotSchema.safeParse({
+      reservationId: "550e8400-e29b-41d4-a716-446655440001",
+      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
     });
     expect(result.success).toBe(true);
   });
@@ -248,6 +281,15 @@ describe("Insert schemas — invalid input", () => {
       serviceId: "550e8400-e29b-41d4-a716-446655440001",
       timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
       status: "approved",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("insertReservationSchema rejects an unknown backdrop color", () => {
+    const result = insertReservationSchema.safeParse({
+      serviceId: "550e8400-e29b-41d4-a716-446655440001",
+      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
+      backdropColors: ["pink"],
     });
     expect(result.success).toBe(false);
   });

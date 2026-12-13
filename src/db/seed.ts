@@ -7,29 +7,41 @@ import { eq } from "drizzle-orm";
 export async function seedOhMedia() {
   console.log("🌱 Seeding OH MEDIA Studio packages and inventory...");
 
-  // 1. Seed Packages into `services` table
+  // 1. Seed packages into `services`. Existing rows are updated so the
+  // catalog always matches the client's service guide.
   for (const pkg of OH_MEDIA_PACKAGES) {
+    const values = {
+      name: pkg.name,
+      description: pkg.description,
+      durationMinutes: pkg.durationMinutes,
+      priceCents: pkg.priceCents,
+      requiresQuote: pkg.requiresQuote,
+      basePax: pkg.basePax,
+      maxPax: pkg.maxPax,
+      includedPrints: pkg.includedPrints,
+      fullLayoutPrints: pkg.fullLayoutPrints,
+      gridLayoutPrints: pkg.gridLayoutPrints,
+      includedSoftCopies: pkg.includedSoftCopies,
+      maxBackdrops: pkg.maxBackdrops,
+      selectionMinutes: pkg.selectionMinutes,
+      isActive: true,
+    };
+
     const existing = await db
-      .select()
+      .select({ id: services.id })
       .from(services)
       .where(eq(services.name, pkg.name))
       .limit(1);
 
     if (existing.length === 0) {
-      await db.insert(services).values({
-        name: pkg.name,
-        description: pkg.description,
-        durationMinutes: pkg.durationMinutes,
-        priceCents: pkg.priceCents,
-        basePax: pkg.basePax,
-        maxPax: pkg.maxPax,
-        includedPrints: pkg.includedPrints,
-        includedSoftCopies: pkg.includedSoftCopies,
-        isActive: true,
-      });
+      await db.insert(services).values(values);
       console.log(`  ✓ Inserted service package: ${pkg.name}`);
     } else {
-      console.log(`  - Package already exists: ${pkg.name}`);
+      await db
+        .update(services)
+        .set(values)
+        .where(eq(services.id, existing[0].id));
+      console.log(`  ↻ Updated service package: ${pkg.name}`);
     }
   }
 
