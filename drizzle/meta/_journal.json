@@ -15,6 +15,20 @@
       "when": 1795073270309,
       "tag": "0001_vengeful_tomas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797136203639,
+      "tag": "0002_cool_iron_lad",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797136209954,
+      "tag": "0003_backfill_reservation_slots",
+      "breakpoints": true
     }
   ]
 }
