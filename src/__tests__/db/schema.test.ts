@@ -1,312 +1,436 @@
+import { getTableName } from "drizzle-orm";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import {
-  // Enums
-  userRole,
-  reservationStatus,
-  orderStatus,
-  paymentMethod,
-  paymentStatus,
-  stockMovementType,
-  addonType,
-  backdropColor,
-  // Zod insert schemas
-  insertProfileSchema,
-  insertServiceSchema,
-  insertTimeSlotSchema,
-  insertReservationSchema,
-  insertReservationAddonSchema,
-  insertReservationTimeSlotSchema,
-  insertOrderSchema,
-  insertOrderItemSchema,
-  insertPaymentSchema,
-  insertReceiptSchema,
-  insertSupplierSchema,
-  insertInventoryItemSchema,
-  insertStockMovementSchema,
-} from "@/db/schema";
 
-// ---------------------------------------------------------------------------
-// Enum validation
-// ---------------------------------------------------------------------------
+import {
+    addons,
+    auditAction,
+    auditLogs,
+    customers,
+    packages,
+    paymentMethod,
+    payments,
+    reservationAddons,
+    reservations,
+    reservationStatus,
+    staff,
+    staffRole,
+} from "@/db/schemas";
+import * as compatibilityBarrel from "@/db/schema";
+
+function columnsOf(table: PgTable) {
+    return getTableConfig(table).columns;
+}
+
+function columnNames(table: PgTable) {
+    return columnsOf(table).map((column) => column.name);
+}
+
+function column(table: PgTable, name: string) {
+    const found = columnsOf(table).find((candidate) => candidate.name === name);
+    if (!found) {
+        throw new Error(`Column ${name} not found on ${getTableName(table)}`);
+    }
+    return found;
+}
+
+function foreignKeysOf(table: PgTable) {
+    return getTableConfig(table).foreignKeys.map((foreignKey) => {
+        const reference = foreignKey.reference();
+        return {
+            columns: reference.columns.map((candidate) => candidate.name),
+            foreignTable: getTableName(reference.foreignTable),
+            foreignColumns: reference.foreignColumns.map(
+                (candidate) => candidate.name,
+            ),
+            onDelete: foreignKey.onDelete ?? "no action",
+        };
+    });
+}
+
+function indexesOf(table: PgTable) {
+    return getTableConfig(table).indexes.map((tableIndex) => ({
+        name: tableIndex.config.name,
+        columns: tableIndex.config.columns.map((candidate) =>
+            "name" in candidate ? candidate.name : undefined,
+        ),
+    }));
+}
 
 describe("Enum definitions", () => {
-  it("userRole has the expected values", () => {
-    expect(userRole.enumValues).toEqual(["admin", "staff", "customer"]);
-  });
-
-  it("reservationStatus has the expected values", () => {
-    expect(reservationStatus.enumValues).toEqual([
-      "pending",
-      "confirmed",
-      "in_progress",
-      "completed",
-      "cancelled",
-      "no_show",
-    ]);
-  });
-
-  it("orderStatus has the expected values", () => {
-    expect(orderStatus.enumValues).toEqual(["open", "finalized", "voided"]);
-  });
-
-  it("paymentMethod has the expected values", () => {
-    expect(paymentMethod.enumValues).toEqual([
-      "cash",
-      "card",
-      "gcash",
-      "maya",
-      "gotyme",
-      "bank_transfer",
-      "other",
-    ]);
-  });
-
-  it("addonType has the expected values", () => {
-    expect(addonType.enumValues).toEqual([
-      "extra_person",
-      "extra_kid",
-      "extra_pet",
-      "extra_print",
-      "raw_soft_copies",
-      "advance_edit",
-      "usb",
-      "other",
-    ]);
-  });
-
-  it("backdropColor has the studio's four colors", () => {
-    expect(backdropColor.enumValues).toEqual(["brown", "white", "black", "gray"]);
-  });
-
-  it("paymentStatus has the expected values", () => {
-    expect(paymentStatus.enumValues).toEqual([
-      "pending",
-      "completed",
-      "failed",
-      "refunded",
-    ]);
-  });
-
-  it("stockMovementType has the expected values", () => {
-    expect(stockMovementType.enumValues).toEqual([
-      "received",
-      "sold",
-      "adjusted",
-      "returned",
-      "damaged",
-      "correction",
-    ]);
-  });
+    it("matches the ERD allowed values", () => {
+        expect(reservationStatus.enumValues).toEqual([
+            "confirmed",
+            "checked_in",
+            "in_session",
+            "completed",
+            "cancelled",
+            "no_show",
+        ]);
+        expect(paymentMethod.enumValues).toEqual(["cash", "qrph"]);
+        expect(staffRole.enumValues).toEqual(["staff", "admin"]);
+        expect(auditAction.enumValues).toEqual([
+            "create",
+            "update",
+            "deactivate",
+            "login",
+            "logout",
+            "login_failed",
+        ]);
+    });
 });
 
-// ---------------------------------------------------------------------------
-// Zod insert schema validation
-// ---------------------------------------------------------------------------
-
-describe("Insert schemas — valid input", () => {
-  it("insertProfileSchema accepts a valid profile", () => {
-    const result = insertProfileSchema.safeParse({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      role: "customer",
-      displayName: "Juan dela Cruz",
-      email: "juan@example.com",
+describe("ERD table mapping", () => {
+    it("maps every ERD entity to its table", () => {
+        expect(
+            [
+                customers,
+                packages,
+                addons,
+                reservations,
+                reservationAddons,
+                payments,
+                staff,
+                auditLogs,
+            ].map(getTableName),
+        ).toEqual([
+            "customers",
+            "packages",
+            "addons",
+            "reservations",
+            "reservation_addons",
+            "payments",
+            "staff",
+            "audit_logs",
+        ]);
     });
-    expect(result.success).toBe(true);
-  });
 
-  it("insertServiceSchema accepts a valid service", () => {
-    const result = insertServiceSchema.safeParse({
-      name: "Solo Portrait 30min",
-      durationMinutes: 30,
-      priceCents: 50000,
+    it("exposes the same entities through the compatibility barrel", () => {
+        expect(compatibilityBarrel.customers).toBe(customers);
+        expect(compatibilityBarrel.auditLogs).toBe(auditLogs);
     });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertTimeSlotSchema accepts a valid time slot", () => {
-    const result = insertTimeSlotSchema.safeParse({
-      date: "2026-10-15",
-      startTime: "09:00:00",
-      endTime: "09:30:00",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertReservationSchema accepts a valid reservation", () => {
-    const result = insertReservationSchema.safeParse({
-      profileId: "550e8400-e29b-41d4-a716-446655440000",
-      serviceId: "550e8400-e29b-41d4-a716-446655440001",
-      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
-      status: "pending",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertReservationSchema accepts backdrop colors", () => {
-    const result = insertReservationSchema.safeParse({
-      serviceId: "550e8400-e29b-41d4-a716-446655440001",
-      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
-      guestName: "Guest Name",
-      backdropColors: ["brown", "gray"],
-      freeKidsCount: 1,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertServiceSchema accepts a quote-only service without a price", () => {
-    const result = insertServiceSchema.safeParse({
-      name: "Custom Package",
-      requiresQuote: true,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertReservationTimeSlotSchema accepts a slot link", () => {
-    const result = insertReservationTimeSlotSchema.safeParse({
-      reservationId: "550e8400-e29b-41d4-a716-446655440001",
-      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertReservationAddonSchema accepts a valid addon", () => {
-    const result = insertReservationAddonSchema.safeParse({
-      reservationId: "550e8400-e29b-41d4-a716-446655440000",
-      addonType: "extra_pet",
-      quantity: 1,
-      unitPriceCents: 10000,
-      totalCents: 10000,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertOrderSchema accepts a valid order", () => {
-    const result = insertOrderSchema.safeParse({
-      profileId: "550e8400-e29b-41d4-a716-446655440000",
-      status: "open",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertOrderItemSchema accepts a valid order item", () => {
-    const result = insertOrderItemSchema.safeParse({
-      orderId: "550e8400-e29b-41d4-a716-446655440000",
-      description: "Photo print 4x6",
-      quantity: 2,
-      unitPriceCents: 5000,
-      totalCents: 10000,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertPaymentSchema accepts a valid payment", () => {
-    const result = insertPaymentSchema.safeParse({
-      orderId: "550e8400-e29b-41d4-a716-446655440000",
-      amountCents: 50000,
-      method: "gcash",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertReceiptSchema accepts a valid receipt", () => {
-    const result = insertReceiptSchema.safeParse({
-      orderId: "550e8400-e29b-41d4-a716-446655440000",
-      receiptNumber: "RCP-2026-0001",
-      issuedAt: new Date(),
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertSupplierSchema accepts a valid supplier", () => {
-    const result = insertSupplierSchema.safeParse({
-      name: "Photo Supplies Co.",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertInventoryItemSchema accepts a valid inventory item", () => {
-    const result = insertInventoryItemSchema.safeParse({
-      name: "Photo paper A4",
-      sku: "PP-A4-001",
-      unit: "pcs",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("insertStockMovementSchema accepts a valid stock movement", () => {
-    const result = insertStockMovementSchema.safeParse({
-      inventoryItemId: "550e8400-e29b-41d4-a716-446655440000",
-      movementType: "received",
-      quantityChange: 100,
-      quantityBefore: 0,
-      quantityAfter: 100,
-      reason: "Initial stock",
-    });
-    expect(result.success).toBe(true);
-  });
 });
 
-// ---------------------------------------------------------------------------
-// Zod insert schema rejection
-// ---------------------------------------------------------------------------
-
-describe("Insert schemas — invalid input", () => {
-  it("insertProfileSchema rejects an invalid role", () => {
-    const result = insertProfileSchema.safeParse({
-      id: "550e8400-e29b-41d4-a716-446655440000",
-      role: "superadmin",
+describe("Column definitions", () => {
+    it("customers has the expected columns and constraints", () => {
+        expect(columnNames(customers)).toEqual([
+            "id",
+            "full_name",
+            "email",
+            "mobile",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(customers.id.primary).toBe(true);
+        expect(customers.id.hasDefault).toBe(true);
+        expect(customers.mobile.isUnique).toBe(true);
+        expect(customers.fullName.notNull).toBe(true);
+        expect(customers.email.notNull).toBe(true);
+        expect(customers.createdAt.hasDefault).toBe(true);
+        expect(customers.updatedAt.hasDefault).toBe(true);
     });
-    expect(result.success).toBe(false);
-  });
 
-  it("insertServiceSchema rejects missing required fields", () => {
-    const result = insertServiceSchema.safeParse({
-      description: "Missing name and price",
+    it("packages has the expected columns, types, and defaults", () => {
+        expect(columnNames(packages)).toEqual([
+            "id",
+            "name",
+            "inclusions",
+            "price",
+            "max_pax",
+            "session_min",
+            "selection_min",
+            "overtime_interval_min",
+            "overtime_rate",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(packages.id.primary).toBe(true);
+        expect(packages.price.columnType).toBe("PgNumeric");
+        expect(packages.price.dataType).toBe("string");
+        expect(packages.overtimeRate.columnType).toBe("PgNumeric");
+        expect(packages.maxPax.columnType).toBe("PgInteger");
+        expect(packages.isActive.notNull).toBe(true);
+        expect(packages.isActive.default).toBe(true);
     });
-    expect(result.success).toBe(false);
-  });
 
-  it("insertPaymentSchema rejects invalid payment method", () => {
-    const result = insertPaymentSchema.safeParse({
-      orderId: "550e8400-e29b-41d4-a716-446655440000",
-      amountCents: 50000,
-      method: "bitcoin",
+    it("addons has the expected columns, types, and defaults", () => {
+        expect(columnNames(addons)).toEqual([
+            "id",
+            "name",
+            "description",
+            "price",
+            "unit",
+            "allows_quantity",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(addons.id.primary).toBe(true);
+        expect(addons.price.columnType).toBe("PgNumeric");
+        expect(addons.allowsQuantity.notNull).toBe(true);
+        expect(addons.isActive.default).toBe(true);
+        expect(addons.description.columnType).toBe("PgText");
     });
-    expect(result.success).toBe(false);
-  });
 
-  it("insertReservationSchema rejects invalid status", () => {
-    const result = insertReservationSchema.safeParse({
-      profileId: "550e8400-e29b-41d4-a716-446655440000",
-      serviceId: "550e8400-e29b-41d4-a716-446655440001",
-      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
-      status: "approved",
+    it("reservations has the expected columns, nullability, and defaults", () => {
+        expect(columnNames(reservations)).toEqual([
+            "id",
+            "code",
+            "customer_id",
+            "package_id",
+            "scheduled_at",
+            "pax",
+            "pets",
+            "occasion",
+            "backdrop",
+            "status",
+            "package_price",
+            "session_min",
+            "overtime_interval_min",
+            "overtime_rate",
+            "started_at",
+            "ended_at",
+            "overtime_charge",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(reservations.id.primary).toBe(true);
+        expect(reservations.code.isUnique).toBe(true);
+        expect(reservations.occasion.notNull).toBe(false);
+        expect(reservations.startedAt.notNull).toBe(false);
+        expect(reservations.endedAt.notNull).toBe(false);
+        expect(reservations.status.notNull).toBe(true);
+        expect(reservations.status.default).toBe("confirmed");
+        expect(reservations.packagePrice.columnType).toBe("PgNumeric");
+        expect(reservations.overtimeRate.columnType).toBe("PgNumeric");
+        expect(reservations.overtimeCharge.columnType).toBe("PgNumeric");
+        expect(reservations.overtimeCharge.default).toBe("0");
+        expect(reservations.overtimeCharge.notNull).toBe(true);
+        expect(reservations.scheduledAt.columnType).toBe("PgTimestamp");
     });
-    expect(result.success).toBe(false);
-  });
 
-  it("insertServiceSchema rejects a fixed-price service with no price or duration", () => {
-    const result = insertServiceSchema.safeParse({ name: "No price" });
-    expect(result.success).toBe(false);
-  });
+    it("reservation_addons has the expected columns, defaults, and composite uniqueness", () => {
+        expect(columnNames(reservationAddons)).toEqual([
+            "id",
+            "reservation_id",
+            "addon_id",
+            "quantity",
+            "unit_price",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(reservationAddons.id.primary).toBe(true);
+        expect(reservationAddons.quantity.default).toBe(1);
+        expect(reservationAddons.unitPrice.columnType).toBe("PgNumeric");
 
-  it("insertReservationSchema rejects an unknown backdrop color", () => {
-    const result = insertReservationSchema.safeParse({
-      serviceId: "550e8400-e29b-41d4-a716-446655440001",
-      timeSlotId: "550e8400-e29b-41d4-a716-446655440002",
-      backdropColors: ["pink"],
+        const uniqueConstraints =
+            getTableConfig(reservationAddons).uniqueConstraints;
+        expect(uniqueConstraints).toHaveLength(1);
+        expect(uniqueConstraints[0].name).toBe(
+            "reservation_addons_reservation_id_addon_id_unique",
+        );
+        expect(
+            uniqueConstraints[0].columns.map((candidate) => candidate.name),
+        ).toEqual(["reservation_id", "addon_id"]);
     });
-    expect(result.success).toBe(false);
-  });
 
-  it("insertStockMovementSchema rejects invalid movement type", () => {
-    const result = insertStockMovementSchema.safeParse({
-      inventoryItemId: "550e8400-e29b-41d4-a716-446655440000",
-      movementType: "stolen",
-      quantityChange: -5,
-      quantityBefore: 10,
-      quantityAfter: 5,
+    it("payments has the expected columns and nullability", () => {
+        expect(columnNames(payments)).toEqual([
+            "id",
+            "reservation_id",
+            "staff_id",
+            "method",
+            "amount",
+            "reference_no",
+            "paid_at",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(payments.id.primary).toBe(true);
+        expect(payments.amount.columnType).toBe("PgNumeric");
+        expect(payments.referenceNo.notNull).toBe(false);
+        expect(payments.paidAt.notNull).toBe(true);
+        expect(payments.paidAt.columnType).toBe("PgTimestamp");
     });
-    expect(result.success).toBe(false);
-  });
+
+    it("staff has the expected columns, uniqueness, and defaults", () => {
+        expect(columnNames(staff)).toEqual([
+            "id",
+            "full_name",
+            "email",
+            "role",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(staff.id.primary).toBe(true);
+        expect(staff.email.isUnique).toBe(true);
+        expect(staff.role.notNull).toBe(true);
+        expect(staff.isActive.default).toBe(true);
+    });
+
+    it("audit_logs has the expected columns and nullable fields", () => {
+        expect(columnNames(auditLogs)).toEqual([
+            "id",
+            "staff_id",
+            "action",
+            "table_name",
+            "record_id",
+            "old_values",
+            "new_values",
+            "ip_address",
+            "created_at",
+        ]);
+        expect(auditLogs.id.primary).toBe(true);
+        expect(auditLogs.staffId.notNull).toBe(false);
+        expect(auditLogs.recordId.notNull).toBe(false);
+        expect(auditLogs.oldValues.columnType).toBe("PgJsonb");
+        expect(auditLogs.newValues.columnType).toBe("PgJsonb");
+        expect(auditLogs.oldValues.notNull).toBe(false);
+        expect(auditLogs.newValues.notNull).toBe(false);
+        expect(auditLogs.ipAddress.notNull).toBe(false);
+        expect(auditLogs.action.notNull).toBe(true);
+        expect(auditLogs.tableName.notNull).toBe(true);
+        expect(auditLogs.createdAt.hasDefault).toBe(true);
+    });
+});
+
+describe("Foreign keys", () => {
+    it("reservations references customers and packages", () => {
+        expect(foreignKeysOf(reservations)).toEqual([
+            {
+                columns: ["customer_id"],
+                foreignTable: "customers",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+            {
+                columns: ["package_id"],
+                foreignTable: "packages",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+        ]);
+    });
+
+    it("reservation_addons references reservations and addons", () => {
+        expect(foreignKeysOf(reservationAddons)).toEqual([
+            {
+                columns: ["reservation_id"],
+                foreignTable: "reservations",
+                foreignColumns: ["id"],
+                onDelete: "cascade",
+            },
+            {
+                columns: ["addon_id"],
+                foreignTable: "addons",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+        ]);
+    });
+
+    it("payments references reservations and staff", () => {
+        expect(foreignKeysOf(payments)).toEqual([
+            {
+                columns: ["reservation_id"],
+                foreignTable: "reservations",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+            {
+                columns: ["staff_id"],
+                foreignTable: "staff",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+        ]);
+    });
+
+    it("audit_logs optionally references staff", () => {
+        expect(foreignKeysOf(auditLogs)).toEqual([
+            {
+                columns: ["staff_id"],
+                foreignTable: "staff",
+                foreignColumns: ["id"],
+                onDelete: "set null",
+            },
+        ]);
+    });
+
+    it("tables without foreign keys remain independent", () => {
+        expect(foreignKeysOf(customers)).toEqual([]);
+        expect(foreignKeysOf(packages)).toEqual([]);
+        expect(foreignKeysOf(addons)).toEqual([]);
+        expect(foreignKeysOf(staff)).toEqual([]);
+    });
+});
+
+describe("Indexes", () => {
+    it("indexes reservation foreign keys and scheduling field", () => {
+        expect(indexesOf(reservations)).toEqual([
+            { name: "reservations_customer_id_idx", columns: ["customer_id"] },
+            { name: "reservations_package_id_idx", columns: ["package_id"] },
+            {
+                name: "reservations_scheduled_at_idx",
+                columns: ["scheduled_at"],
+            },
+        ]);
+    });
+
+    it("indexes reservation_addons foreign keys", () => {
+        expect(indexesOf(reservationAddons)).toEqual([
+            {
+                name: "reservation_addons_reservation_id_idx",
+                columns: ["reservation_id"],
+            },
+            { name: "reservation_addons_addon_id_idx", columns: ["addon_id"] },
+        ]);
+    });
+
+    it("indexes payment and audit log foreign keys", () => {
+        expect(indexesOf(payments)).toEqual([
+            {
+                name: "payments_reservation_id_idx",
+                columns: ["reservation_id"],
+            },
+            { name: "payments_staff_id_idx", columns: ["staff_id"] },
+        ]);
+        expect(indexesOf(auditLogs)).toEqual([
+            { name: "audit_logs_staff_id_idx", columns: ["staff_id"] },
+        ]);
+    });
+
+    it("has no extra indexes on reference tables", () => {
+        expect(indexesOf(customers)).toEqual([]);
+        expect(indexesOf(packages)).toEqual([]);
+        expect(indexesOf(addons)).toEqual([]);
+        expect(indexesOf(staff)).toEqual([]);
+    });
+});
+
+describe("Database-level schema purity", () => {
+    it("does not place Zod or DTO definitions on Drizzle table objects", () => {
+        for (const table of [
+            customers,
+            packages,
+            addons,
+            reservations,
+            reservationAddons,
+            payments,
+            staff,
+            auditLogs,
+        ]) {
+            expect(Object.keys(table)).not.toContain("CreateDTO");
+            expect(Object.keys(table)).not.toContain("UpdateDTO");
+            expect(Object.keys(table)).not.toContain("ResponseDTO");
+        }
+    });
+
+    it("keeps column lookup sanity checks on the expected default columns", () => {
+        expect(column(customers, "id").primary).toBe(true);
+        expect(column(reservations, "code").isUnique).toBe(true);
+        expect(column(staff, "email").isUnique).toBe(true);
+    });
 });
