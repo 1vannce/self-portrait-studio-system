@@ -149,4 +149,5 @@ A change to this file is turned into SQL with `npm run db:generate`, which write
 | `npm run build` | Build for production (also checks TypeScript) |
 | `npm run db:generate` | Create a migration from changes in `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to the database in `DATABASE_URL` |
+| `npm run db:seed` | Insert idempotent demo data using `DATABASE_URL` |
 | `npm run db:studio` | Browse the database in Drizzle Studio |

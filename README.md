@@ -194,6 +194,7 @@ set of variable names without secrets.
 | `npm run build`       | Produce a production build and run TypeScript validation |
 | `npm run db:generate` | Generate Drizzle migrations from `src/db/schema.ts`      |
 | `npm run db:migrate`  | Apply Drizzle migrations using `DATABASE_URL`            |
+| `npm run db:seed`     | Insert idempotent demo data using `DATABASE_URL`         |
 | `npm run db:studio`   | Open Drizzle Studio using `DATABASE_URL`                 |
 
 ### UI development
