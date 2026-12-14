@@ -74,11 +74,11 @@ export async function logDatabaseConnectionStatus(
     const result = await pingDatabase(timeoutMs);
 
     if (result.connected) {
-        console.info(`- [database] ${result.message}`);
+        console.info(`[database] ${result.message}`);
     } else {
-        console.warn(`- [database] ${result.message}`);
+        console.warn(`[database] ${result.message}`);
         console.info(
-            "- [database] Check that the database server is running and DATABASE_URL is configured correctly.",
+            "[database] Check that the database server is running and DATABASE_URL is configured correctly.",
         );
     }
 
