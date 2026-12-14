@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1790056352292,
-      "tag": "0000_serious_human_cannonball",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795073270309,
-      "tag": "0001_vengeful_tomas",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797136203639,
-      "tag": "0002_cool_iron_lad",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797136209954,
-      "tag": "0003_backfill_reservation_slots",
+      "when": 1797263155417,
+      "tag": "0000_open_prodigy",
       "breakpoints": true
     }
   ]
