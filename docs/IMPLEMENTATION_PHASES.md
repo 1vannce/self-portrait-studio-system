@@ -1,0 +1,215 @@
+# Implementation Phases Checklist
+
+Chronological checklist for completing the entity modules after the schema,
+Zod DTOs, and seed data are in place. Work top to bottom; complete the shared
+checks for each entity before moving on.
+
+## Order overview
+
+| Phase | Entity              | Table                 | Depends on                | Current status        |
+| ----- | ------------------- | --------------------- | ------------------------- | --------------------- |
+| 1     | Staff               | `staff`               | None                      | In progress           |
+| 2     | Customer            | `customers`           | None                      | Not started           |
+| 3     | Package             | `packages`            | None                      | Not started           |
+| 4     | Addon               | `addons`              | None                      | Not started           |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Blocked on phases 2-3 |
+| 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Blocked on phases 4-5 |
+| 7     | Payment             | `payments`            | Reservation, Staff        | Blocked on phases 1, 5 |
+| 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | Blocked on earlier phases |
+
+Phases 2, 3, and 4 are independent roots and may be developed in parallel.
+Reservations and payments cannot be completed correctly until their
+dependencies exist.
+
+## Shared completion checklist
+
+Apply these items to every entity phase unless the phase says otherwise:
+
+- [ ] Repository functions in `src/modules/<entity>/<entity>.repository.ts`
+  use Drizzle only, run server-side, and validate inputs/outputs with the
+  existing Zod DTOs.
+- [ ] Service functions in `src/modules/<entity>/<entity>.service.ts` own
+  validation, business rules, authorization inputs, and orchestration.
+- [ ] Server actions or route handlers validate external input with Zod,
+  authenticate and authorize the actor on the server, and never trust an actor
+  ID or role sent by the browser.
+- [ ] Updates refresh `updated_at`; records are deactivated instead of hard
+  deleted where the glossary requires it.
+- [ ] Required RLS policies and any migration changes are reviewed before
+  exposing the entity to client-side access.
+- [ ] Focused tests cover validation, happy paths, business rules, and failure
+  behavior.
+- [ ] `npm run lint`, `npm run test:run`, and `npm run build` pass.
+- [ ] Relevant docs are updated when a boundary, workflow, or rule changes.
+
+## Phase 1: Staff
+
+Table: `staff` · Module: `src/modules/staff/`
+
+- [x] Repository CRUD (`insert`, list, get by ID, update, deactivate)
+- [x] Service wrappers with ID and DTO validation
+- [x] Server actions/route handlers (`staff.actions.ts`)
+- [x] Admin-only authorization for create, update, role changes, and deactivation
+- [x] Prevent duplicate email handling with a clear conflict response
+- [ ] Protect against deactivating the last active admin (confirm rule with owner)
+- [ ] Add focused repository/service tests
+- [ ] Wire staff mutations into audit logging in phase 8
+
+Role rules:
+
+- Staff accounts have role `staff` or `admin`.
+- Deactivation sets `isActive` to `false`; never hard delete a staff account.
+- Role changes and deactivation require an authenticated admin.
+
+## Phase 2: Customer
+
+Table: `customers` · Module: `src/modules/customer/`
+
+- [ ] Repository CRUD (insert, list, get by ID, get by mobile, update)
+- [ ] Service validation and duplicate-mobile handling
+- [ ] Server actions/route handlers with authenticated access
+- [ ] Decide whether deletion is forbidden; prefer explicit deactivation or
+  no-delete policy before adding any delete path
+- [ ] Add focused tests
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- `mobile` is unique and normalized.
+- Email is validated with the shared schema.
+- Customer contact details must not be logged or exposed to unauthorized users.
+
+## Phase 3: Package
+
+Table: `packages` · Module: `src/modules/package/`
+
+- [ ] Repository CRUD with list, get by ID, create, update, and deactivate
+- [ ] Service validation for prices, pax, session, selection, and overtime fields
+- [ ] Handle quote-only package (no fixed price or duration) explicitly
+- [ ] Server actions/route handlers restricted to admins
+- [ ] Add focused tests
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- Deactivate instead of deleting packages referenced by reservations.
+- Prices use the shared decimal/money validation, never floating-point math.
+- Later price changes must not alter existing reservation price snapshots.
+
+## Phase 4: Addon
+
+Table: `addons` · Module: `src/modules/addon/`
+
+- [ ] Repository CRUD with list, get by ID, create, update, and deactivate
+- [ ] Service validation for price, unit, description, and quantity behavior
+- [ ] Enforce quantity rules: add-ons that do not allow quantity are locked to 1
+- [ ] Server actions/route handlers restricted to admins
+- [ ] Add focused tests
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- Deactivate instead of deleting add-ons referenced by reservation add-ons.
+- Prices use the shared decimal/money validation.
+- Unit price is copied into reservation add-ons at booking time.
+
+## Phase 5: Reservation
+
+Table: `reservations` · Module: `src/modules/reservation/`
+
+- [ ] Repository CRUD with list, get by ID/code, create, and status updates
+- [ ] Service validation for customer, package, schedule, pax, pets, backdrop,
+  occasion, and status transitions
+- [ ] Generate unique reservation code
+- [ ] Copy package price, session length, and overtime terms into the reservation
+  as a price snapshot
+- [ ] Enforce opening hours (8:00 AM-6:00 PM, Asia/Manila), extensions, and
+  non-overlapping time-slot availability transactionally
+- [ ] Validate allowed status transitions: confirmed, checked_in, in_session,
+  completed, cancelled, no_show
+- [ ] Record session start/end times and derive overtime charge
+- [ ] Server actions/route handlers with authenticated staff/admin access
+- [ ] Add focused tests for overbooking prevention, transitions, and snapshots
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- Client cannot set arbitrary reservation status or overwrite price snapshots.
+- Cancellations and no-shows remain recorded; never hard delete reservations.
+- Cross-subsystem changes must run in one transaction or have a defined
+  compensating action.
+
+## Phase 6: Reservation addon
+
+Table: `reservation_addons` · Module: `src/modules/reservation-addon/`
+
+- [ ] Repository CRUD scoped to a reservation (list by reservation, create,
+  update quantity, remove before finalization if policy allows)
+- [ ] Service validation for reservation/addon ownership and quantity limits
+- [ ] Copy addon unit price into the reservation add-on record at creation
+- [ ] Reject quantity changes above 1 when the addon disallows quantity
+- [ ] Server actions/route handlers with authenticated staff/admin access
+- [ ] Add focused tests
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- Reservation add-ons are part of the reservation total calculation.
+- Unit price is a snapshot; later addon price changes do not affect existing rows.
+- Removing an add-on from a finalized reservation requires an explicit
+  correction/audit policy, not a silent delete.
+
+## Phase 7: Payment
+
+Table: `payments` · Module: `src/modules/payment/`
+
+- [ ] Repository CRUD with list by reservation, get by ID, create, and
+  correction/reversal support
+- [ ] Service validation for reservation, recording staff, method, amount,
+  reference number, and paid-at time
+- [ ] Calculate reservation total and balance from snapshots, add-ons, overtime,
+  and payments; never store payment status
+- [ ] Server actions/route handlers with authenticated staff/admin access
+- [ ] Add focused tests for amount validation, balances, and reversal rules
+- [ ] Wire mutations into audit logging
+
+Rules:
+
+- Methods are `cash` or `qrph`; require a reference number when applicable.
+- Money is stored and computed with fixed-precision/decimal validation.
+- Never delete finalized payments; use reversal or correction records.
+- Completed reservations can still be unpaid; payment status is always derived.
+
+## Phase 8: Audit log and cross-cutting integration
+
+Table: `audit_logs` · Module: `src/modules/audit-log/`
+
+- [ ] Append-only repository and service for creating and querying audit logs
+- [ ] Validate actor, action, table name, record ID, old/new values, and IP address
+- [ ] Record login, logout, and failed-login events separately from data changes
+- [ ] Save audit entries in the same transaction as each data change
+- [ ] Integrate audit writes into staff, customer, package, addon, reservation,
+  reservation-addon, and payment mutation paths
+- [ ] Restrict audit-log reads to authorized admins
+- [ ] Add tests ensuring audit records cannot be updated or deleted
+- [ ] Review RLS and storage policies across all exposed public tables
+
+Rules:
+
+- Audit logs are append-only; never expose update or delete operations.
+- Do not store secrets, tokens, or raw credentials in `old_values` or
+  `new_values`.
+- Cross-subsystem changes must include actor, time, source operation, previous
+  value where appropriate, and resulting value.
+
+## Final release gate
+
+- [ ] All entity repositories, services, actions/routes, and tests complete
+- [ ] Every public table exposed through Supabase has reviewed RLS policies with
+  both `USING` and `WITH CHECK` on updates
+- [ ] Storage assets are private and served through authorized signed URLs
+- [ ] Audit logging is transactional across all mutation paths
+- [ ] Financial, inventory, reservation, and audit invariants have tests
+- [ ] `npm run lint`, `npm run test:run`, and `npm run build` pass
+- [ ] `docs/ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md`, and this checklist
+  reflect the implemented state
