@@ -16,6 +16,17 @@ export const emailSchema = z
         error: "Email address must be 254 characters or fewer.",
     });
 
+export const passwordSchema = z
+    .string({
+        error: "Enter a password.",
+    })
+    .min(12, {
+        error: "Password must be at least 12 characters.",
+    })
+    .max(128, {
+        error: "Password must be 128 characters or fewer.",
+    });
+
 export const nameSchema = z
     .string({ error: "Enter a name." })
     .trim()

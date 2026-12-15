@@ -259,6 +259,7 @@ describe("Column definitions", () => {
             "id",
             "full_name",
             "email",
+            "password",
             "role",
             "is_active",
             "created_at",
@@ -266,6 +267,7 @@ describe("Column definitions", () => {
         ]);
         expect(staff.id.primary).toBe(true);
         expect(staff.email.isUnique).toBe(true);
+        expect(staff.password.notNull).toBe(true);
         expect(staff.role.notNull).toBe(true);
         expect(staff.isActive.default).toBe(true);
     });

@@ -382,6 +382,7 @@ describe("Staff DTOs", () => {
   const validStaff = {
     fullName: "Maria Santos",
     email: "maria@example.com",
+    password: "maria-password-123",
     role: "staff",
   };
 

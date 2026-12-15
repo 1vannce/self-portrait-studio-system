@@ -32,6 +32,7 @@ const baseStaff = {
     id: staffId,
     fullName: "Maria Santos",
     email: "maria@example.com",
+    password: "staff123-321-12",
     role: "staff" as const,
     isActive: true,
     createdAt: timestamp,
@@ -69,9 +70,7 @@ function createTx(options: {
     const updatedValues: unknown[] = [];
 
     const tx = {
-        select: vi.fn(() =>
-            selectBuilder(selectResults.shift() ?? []),
-        ),
+        select: vi.fn(() => selectBuilder(selectResults.shift() ?? [])),
         insert: vi.fn(() => ({
             values: vi.fn((values: unknown) => {
                 insertedValues.push(values);
@@ -111,6 +110,7 @@ describe("Staff repository", () => {
             {
                 fullName: "Maria Santos",
                 email: "maria@example.com",
+                password: "staff123-321-12",
                 role: "staff",
             },
             { actorId },
@@ -121,6 +121,7 @@ describe("Staff repository", () => {
         expect(insertedValues[0]).toEqual({
             fullName: "Maria Santos",
             email: "maria@example.com",
+            password: "staff123-321-12",
             role: "staff",
         });
         expect(auditMock).toHaveBeenCalledWith(

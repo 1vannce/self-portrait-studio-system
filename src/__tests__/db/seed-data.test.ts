@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildSeedData, validateSeedData } from "@/db/seed-data";
 
 const NOW = new Date("2026-12-15T02:00:00Z");
+process.env.SEEDED_USER_PASSWORD = "test-seeded-password-123";
 const data = buildSeedData(NOW);
 
 function cents(value: string): number {
@@ -12,6 +13,25 @@ function cents(value: string): number {
 describe("Seed data", () => {
     it("passes the shared response DTO validation", () => {
         expect(() => validateSeedData(data)).not.toThrow();
+    });
+
+    it("requires SEEDED_USER_PASSWORD and applies it to every staff account", () => {
+        const originalPassword = process.env.SEEDED_USER_PASSWORD;
+
+        try {
+            process.env.SEEDED_USER_PASSWORD = "another-seeded-password-123";
+            const seeded = buildSeedData(NOW);
+            expect(
+                seeded.staff.every(
+                    (row) => row.password === "another-seeded-password-123",
+                ),
+            ).toBe(true);
+
+            delete process.env.SEEDED_USER_PASSWORD;
+            expect(() => buildSeedData(NOW)).toThrow(/SEEDED_USER_PASSWORD/);
+        } finally {
+            process.env.SEEDED_USER_PASSWORD = originalPassword;
+        }
     });
 
     it("uses unique ids, contact details, codes, and reservation add-on pairs", () => {

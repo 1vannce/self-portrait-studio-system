@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
     booleanSchema,
     emailSchema,
+    passwordSchema,
     nameSchema,
     staffRoleSchema,
     timestampSchema,
@@ -12,6 +13,7 @@ import {
 const staffFields = {
     fullName: nameSchema,
     email: emailSchema,
+    password: passwordSchema,
     role: staffRoleSchema,
     isActive: booleanSchema("Active status"),
 };
@@ -43,6 +45,16 @@ export const ResponseStaffDTO = z.object(
     { error: "Staff data is in an invalid format." },
 );
 
+// LOGIN DTO
+export const StaffLoginFieldsDTO = z.strictObject(
+    {
+        email: emailSchema,
+        password: passwordSchema,
+    },
+    { error: "Invalid Email or Password" },
+);
+
 export type CreateStaffDTO = z.infer<typeof CreateStaffDTO>;
 export type UpdateStaffDTO = z.infer<typeof UpdateStaffDTO>;
+export type StaffLoginFieldsDTO = z.infer<typeof CreateStaffDTO>;
 export type ResponseStaffDTO = z.infer<typeof ResponseStaffDTO>;

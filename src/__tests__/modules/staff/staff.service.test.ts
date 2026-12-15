@@ -29,6 +29,7 @@ const staffRow = {
     id: staffId,
     fullName: "Maria Santos",
     email: "maria@example.com",
+    password: "maria-password-123",
     role: "staff" as const,
     isActive: true,
     createdAt: timestamp,
@@ -47,6 +48,7 @@ describe("Staff service", () => {
             {
                 fullName: "  Maria Santos  ",
                 email: "maria@example.com",
+                password: "maria-password-123",
                 role: "staff",
             },
             { actorId },
@@ -56,6 +58,7 @@ describe("Staff service", () => {
             {
                 fullName: "Maria Santos",
                 email: "maria@example.com",
+                password: "maria-password-123",
                 role: "staff",
             },
             { actorId },
@@ -68,6 +71,7 @@ describe("Staff service", () => {
             createStaff({
                 fullName: "",
                 email: "not-an-email",
+                password: "maria-password-123",
                 role: "staff",
             }),
         ).rejects.toThrow();

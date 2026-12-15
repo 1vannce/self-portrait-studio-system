@@ -28,7 +28,10 @@ type ReservationAddonSeed = Omit<
 > & {
     unitPrice: string;
 };
-type PaymentSeed = Omit<z.infer<typeof schemas.ResponsePaymentDTO>, "amount"> & {
+type PaymentSeed = Omit<
+    z.infer<typeof schemas.ResponsePaymentDTO>,
+    "amount"
+> & {
     amount: string;
 };
 type AuditLogSeed = z.infer<typeof schemas.ResponseAuditLogDTO>;
@@ -70,11 +73,7 @@ function addMinutes(date: Date, minutes: number): Date {
  * Builds a timestamp for a studio-local (Asia/Manila, UTC+8) calendar date
  * offset from `now`. The studio does not observe daylight saving time.
  */
-function manilaAt(
-    now: Date,
-    dayOffset: number,
-    time: string,
-): Date {
+function manilaAt(now: Date, dayOffset: number, time: string): Date {
     const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
     if (!match) {
         throw new RangeError(`Invalid studio-local time: ${time}`);
@@ -96,12 +95,19 @@ function manilaAt(
 export function buildSeedData(now: Date = new Date()): SeedData {
     const catalogCreatedAt = manilaAt(now, -30, "09:00");
     const inactiveStaffUpdatedAt = manilaAt(now, -4, "16:00");
+    const userPassword = process.env.SEEDED_USER_PASSWORD;
+    if (!userPassword) {
+        throw new Error(
+            "SEEDED_USER_PASSWORD is required to seed staff accounts.",
+        );
+    }
 
     const staff: StaffSeed[] = [
         {
             id: seedId(ID_GROUP.staff, 1),
             fullName: "Ava Reyes",
             email: "ava.reyes@ohmediastudio.ph",
+            password: userPassword,
             role: "admin",
             isActive: true,
             createdAt: catalogCreatedAt,
@@ -111,6 +117,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
             id: seedId(ID_GROUP.staff, 2),
             fullName: "Mika Santos",
             email: "mika.santos@ohmediastudio.ph",
+            password: userPassword,
             role: "staff",
             isActive: true,
             createdAt: catalogCreatedAt,
@@ -120,6 +127,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
             id: seedId(ID_GROUP.staff, 3),
             fullName: "Jules Cruz",
             email: "jules.cruz@ohmediastudio.ph",
+            password: userPassword,
             role: "staff",
             isActive: false,
             createdAt: catalogCreatedAt,
