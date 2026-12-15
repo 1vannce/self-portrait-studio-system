@@ -75,22 +75,55 @@ export const longTextSchema = z
     .min(1, { error: "This field is required." })
     .max(5000, { error: "This field must be 5,000 characters or fewer." });
 
-export const decimalMoneySchema = z.union(
-    [
-        z
-            .number({ error: "Enter an amount." })
-            .finite({ error: "Enter a valid amount." })
-            .nonnegative({ error: "Amount cannot be negative." })
-            .max(9_999_999_999.99, { error: "Amount is too large." }),
-        z
-            .string({ error: "Enter an amount." })
-            .trim()
-            .regex(/^\d{1,10}(?:\.\d{1,2})?$/, {
-                error: "Enter a non-negative amount with up to 2 decimal places.",
-            }),
-    ],
-    { error: "Enter a valid amount, such as 500.00." },
-);
+const decimalMoneyPattern = /^\d{1,10}(?:\.\d{1,2})?$/;
+
+function formatDecimalMoney(value: string): string {
+    const [wholePart, fractionPart] = value.split(".");
+    let fraction = "";
+
+    if (fractionPart !== undefined) {
+        fraction = fractionPart;
+    }
+
+    if (fraction.length === 0) {
+        fraction = "00";
+    } else if (fraction.length === 1) {
+        fraction = `${fraction}0`;
+    }
+
+    return `${wholePart}.${fraction}`;
+}
+
+export const decimalMoneySchema = z
+    .union(
+        [
+            z
+                .number({ error: "Enter an amount." })
+                .finite({ error: "Enter a valid amount." })
+                .nonnegative({ error: "Amount cannot be negative." })
+                .max(9_999_999_999.99, { error: "Amount is too large." })
+                .refine(
+                    (value) => decimalMoneyPattern.test(String(value)),
+                    {
+                        error: "Enter a non-negative amount with up to 2 decimal places.",
+                    },
+                ),
+            z
+                .string({ error: "Enter an amount." })
+                .trim()
+                .regex(decimalMoneyPattern, {
+                    error: "Enter a non-negative amount with up to 2 decimal places.",
+                }),
+        ],
+        { error: "Enter a valid amount, such as 500.00." },
+    )
+    .transform((value) => {
+        if (typeof value === "number") {
+            return formatDecimalMoney(String(value));
+        }
+
+        return formatDecimalMoney(value);
+    });
 
 export const timestampSchema = z.coerce.date({
     error: "Enter a valid date and time.",

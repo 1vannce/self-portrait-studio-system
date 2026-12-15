@@ -135,6 +135,7 @@ describe("Column definitions", () => {
             "id",
             "name",
             "inclusions",
+            "is_quote_only",
             "price",
             "max_pax",
             "session_min",
@@ -146,12 +147,19 @@ describe("Column definitions", () => {
             "updated_at",
         ]);
         expect(packages.id.primary).toBe(true);
+        expect(packages.isQuoteOnly.notNull).toBe(true);
+        expect(packages.isQuoteOnly.default).toBe(false);
         expect(packages.price.columnType).toBe("PgNumeric");
         expect(packages.price.dataType).toBe("string");
+        expect(packages.price.notNull).toBe(false);
+        expect(packages.sessionMin.notNull).toBe(false);
         expect(packages.overtimeRate.columnType).toBe("PgNumeric");
         expect(packages.maxPax.columnType).toBe("PgInteger");
         expect(packages.isActive.notNull).toBe(true);
         expect(packages.isActive.default).toBe(true);
+        expect(
+            getTableConfig(packages).checks.map((candidate) => candidate.name),
+        ).toEqual(["packages_quote_only_terms_check"]);
     });
 
     it("addons has the expected columns, types, and defaults", () => {

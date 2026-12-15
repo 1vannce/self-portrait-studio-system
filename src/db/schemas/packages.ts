@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
     boolean,
+    check,
     integer,
     numeric,
     pgTable,
@@ -8,24 +10,34 @@ import {
     uuid,
 } from "drizzle-orm/pg-core";
 
-export const packages = pgTable("packages", {
-    id: uuid("id").defaultRandom().primaryKey(),
-    name: text("name").notNull(),
-    inclusions: text("inclusions").notNull(),
-    price: numeric("price", { precision: 12, scale: 2 }).notNull(),
-    maxPax: integer("max_pax").notNull(),
-    sessionMin: integer("session_min").notNull(),
-    selectionMin: integer("selection_min").notNull(),
-    overtimeIntervalMin: integer("overtime_interval_min").notNull(),
-    overtimeRate: numeric("overtime_rate", {
-        precision: 12,
-        scale: 2,
-    }).notNull(),
-    isActive: boolean("is_active").default(true).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-        .defaultNow()
-        .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-        .defaultNow()
-        .notNull(),
-});
+export const packages = pgTable(
+    "packages",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        name: text("name").notNull(),
+        inclusions: text("inclusions").notNull(),
+        isQuoteOnly: boolean("is_quote_only").default(false).notNull(),
+        price: numeric("price", { precision: 12, scale: 2 }),
+        maxPax: integer("max_pax").notNull(),
+        sessionMin: integer("session_min"),
+        selectionMin: integer("selection_min").notNull(),
+        overtimeIntervalMin: integer("overtime_interval_min").notNull(),
+        overtimeRate: numeric("overtime_rate", {
+            precision: 12,
+            scale: 2,
+        }).notNull(),
+        isActive: boolean("is_active").default(true).notNull(),
+        createdAt: timestamp("created_at", { withTimezone: true })
+            .defaultNow()
+            .notNull(),
+        updatedAt: timestamp("updated_at", { withTimezone: true })
+            .defaultNow()
+            .notNull(),
+    },
+    (table) => [
+        check(
+            "packages_quote_only_terms_check",
+            sql`(${table.isQuoteOnly} = true AND ${table.price} IS NULL AND ${table.sessionMin} IS NULL) OR (${table.isQuoteOnly} = false AND ${table.price} IS NOT NULL AND ${table.sessionMin} IS NOT NULL)`,
+        ),
+    ],
+);

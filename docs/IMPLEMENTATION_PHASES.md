@@ -10,7 +10,7 @@ checks for each entity before moving on.
 | ----- | ------------------- | --------------------- | ------------------------- | --------------------- |
 | 1     | Staff               | `staff`               | None                      | In progress           |
 | 2     | Customer            | `customers`           | None                      | Complete              |
-| 3     | Package             | `packages`            | None                      | Not started           |
+| 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Not started           |
 | 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Blocked on phases 2-3 |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Blocked on phases 4-5 |
@@ -85,17 +85,19 @@ Rules:
 
 Table: `packages` · Module: `src/modules/package/`
 
-- [ ] Repository CRUD with list, get by ID, create, update, and deactivate
-- [ ] Service validation for prices, pax, session, selection, and overtime fields
-- [ ] Handle quote-only package (no fixed price or duration) explicitly
-- [ ] Server actions/route handlers restricted to admins
-- [ ] Add focused tests
-- [ ] Wire mutations into audit logging
+- [x] Repository CRUD with list, get by ID, create, update, and deactivate
+- [x] Service validation for prices, pax, session, selection, and overtime fields
+- [x] Handle quote-only package (no fixed price or duration) explicitly
+- [x] Server actions/route handlers restricted to admins
+- [x] Add focused tests
+- [x] Wire mutations into audit logging
 
 Rules:
 
 - Deactivate instead of deleting packages referenced by reservations.
 - Prices use the shared decimal/money validation, never floating-point math.
+- Quote-only packages store no fixed price or session length; fixed packages
+  require both. A database check constraint enforces the pairing.
 - Later price changes must not alter existing reservation price snapshots.
 
 ## Phase 4: Addon
