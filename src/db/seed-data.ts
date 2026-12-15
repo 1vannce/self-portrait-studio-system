@@ -28,7 +28,10 @@ type ReservationAddonSeed = Omit<
 > & {
     unitPrice: string;
 };
-type PaymentSeed = Omit<z.infer<typeof schemas.ResponsePaymentDTO>, "amount"> & {
+type PaymentSeed = Omit<
+    z.infer<typeof schemas.ResponsePaymentDTO>,
+    "amount"
+> & {
     amount: string;
 };
 type AuditLogSeed = z.infer<typeof schemas.ResponseAuditLogDTO>;
@@ -70,11 +73,7 @@ function addMinutes(date: Date, minutes: number): Date {
  * Builds a timestamp for a studio-local (Asia/Manila, UTC+8) calendar date
  * offset from `now`. The studio does not observe daylight saving time.
  */
-function manilaAt(
-    now: Date,
-    dayOffset: number,
-    time: string,
-): Date {
+function manilaAt(now: Date, dayOffset: number, time: string): Date {
     const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
     if (!match) {
         throw new RangeError(`Invalid studio-local time: ${time}`);

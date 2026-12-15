@@ -190,6 +190,8 @@ set of variable names without secrets.
 | -------------------------------------- | ---------------------- | ----------------------------- | ------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`             | Browser and server     | Yes                           | Supabase project URL; safe to expose to the browser                       |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server     | Yes                           | Supabase publishable key; safe to expose when RLS is correctly configured |
+| `SUPABASE_SECRET_KEY`                  | Server only            | For staff administration      | Supabase secret key for Auth admin calls; never expose to the browser     |
+| `SEEDED_USER_PASSWORD`                 | Seed script only       | For `npm run db:seed`         | Password assigned to seeded staff Auth users; never commit a real value   |
 | `DATABASE_URL`                         | Server and Drizzle Kit | For database commands/queries | PostgreSQL connection string; never expose to the browser                 |
 | `BOTCAKE_BASE_URL`                     | Server                 | When Botcake is enabled       | Provider endpoint                                                         |
 | `BOTCAKE_API_KEY`                      | Server                 | When Botcake is enabled       | Provider secret                                                           |
@@ -236,6 +238,8 @@ The Supabase shadcn block provides:
 - `src/lib/client.ts` for browser components
 - `src/lib/server.ts` for server components, route handlers, and server actions
 - `src/lib/proxy.ts` for session-refresh behavior, called from `src/proxy.ts`
+- `src/lib/supabase-admin.ts` for server-only staff Auth administration using
+  `SUPABASE_SECRET_KEY` (never import it from client components)
 
 ## Database workflow
 
@@ -248,8 +252,10 @@ tables.
 `npm run db:seed` inserts demo data from
 [`src/db/seed-data.ts`](./src/db/seed-data.ts): staff accounts, customers, the
 Solo/Duo, Squad, and Custom packages, add-ons, reservations, payments, and audit
-log entries. Every seed row has a fixed ID, so re-running the seed skips
-existing rows instead of duplicating or overwriting them.
+log entries. It also creates the matching Supabase Auth users through the
+server-only admin client using `SEEDED_USER_PASSWORD`, then links them to the
+`staff.auth_user_id` column. Every seed row has a fixed ID, so re-running the
+seed skips existing rows instead of duplicating or overwriting them.
 
 When the server starts, `src/instrumentation.ts` pings the database and logs
 whether it is connected. A failed ping never stops the server.

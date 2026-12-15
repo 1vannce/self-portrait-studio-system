@@ -121,10 +121,12 @@ A change to this file is turned into SQL with `npm run db:generate`, which write
 ## Follow one action: signing in
 
 1. The user opens `/auth/login`. `src/proxy.ts` runs first and refreshes any existing session.
-2. `src/app/auth/login/page.tsx` sends the email and password to Supabase Auth using the browser client in `src/lib/client.ts`.
-3. Supabase checks the password and sets a session cookie.
-4. On later requests, server code uses `src/lib/server.ts` to read that cookie and know who is logged in.
+2. The login form calls `signInStaffAction` in `src/modules/staff/staff.auth.actions.ts`, which sends the email and password to Supabase Auth using the server client in `src/lib/server.ts`.
+3. Supabase checks the password and sets a session cookie. The action verifies the linked active `staff` row and records the login or failed login in `audit_logs`.
+4. On later requests, server code uses `src/lib/server.ts` to read that cookie and `staff.auth_user_id` to resolve the active staff account.
 5. When business pages are added, server code will read and write data through `src/db/index.ts`, never from the browser.
+
+Staff sign-in accounts are created and updated through the server-only Admin API helper in `src/lib/supabase-admin.ts`, which requires `SUPABASE_SECRET_KEY`. The password is passed to Supabase Auth and is never stored in a database table.
 
 ## Where to find things
 

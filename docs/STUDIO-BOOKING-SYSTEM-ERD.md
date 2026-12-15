@@ -88,6 +88,7 @@ erDiagram
   }
   STAFF {
     uuid id PK
+    uuid auth_user_id FK "nullable; references auth.users.id"
     string full_name
     string email UK
     string role

@@ -257,6 +257,7 @@ describe("Column definitions", () => {
     it("staff has the expected columns, uniqueness, and defaults", () => {
         expect(columnNames(staff)).toEqual([
             "id",
+            "auth_user_id",
             "full_name",
             "email",
             "role",
@@ -265,9 +266,19 @@ describe("Column definitions", () => {
             "updated_at",
         ]);
         expect(staff.id.primary).toBe(true);
+        expect(staff.authUserId.notNull).toBe(false);
+        expect(staff.authUserId.isUnique).toBe(true);
         expect(staff.email.isUnique).toBe(true);
         expect(staff.role.notNull).toBe(true);
         expect(staff.isActive.default).toBe(true);
+        expect(foreignKeysOf(staff)).toEqual([
+            {
+                columns: ["auth_user_id"],
+                foreignTable: "users",
+                foreignColumns: ["id"],
+                onDelete: "set null",
+            },
+        ]);
     });
 
     it("audit_logs has the expected columns and nullable fields", () => {
@@ -363,7 +374,6 @@ describe("Foreign keys", () => {
         expect(foreignKeysOf(customers)).toEqual([]);
         expect(foreignKeysOf(packages)).toEqual([]);
         expect(foreignKeysOf(addons)).toEqual([]);
-        expect(foreignKeysOf(staff)).toEqual([]);
     });
 });
 

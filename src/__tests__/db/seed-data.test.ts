@@ -14,6 +14,12 @@ describe("Seed data", () => {
         expect(() => validateSeedData(data)).not.toThrow();
     });
 
+    it("does not store passwords in staff seed data", () => {
+        expect(
+            data.staff.every((row) => !("password" in row)),
+        ).toBe(true);
+    });
+
     it("uses unique ids, contact details, codes, and reservation add-on pairs", () => {
         const allIds = [
             ...data.staff,

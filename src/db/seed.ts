@@ -1,7 +1,10 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { and, eq, isNull } from "drizzle-orm";
 import dotenv from "dotenv";
+
+import { ensureStaffAuthUser } from "../lib/supabase-admin";
 
 import { buildSeedData, validateSeedData } from "./seed-data";
 
@@ -17,14 +20,30 @@ export type SeedSummary = Record<keyof ReturnType<typeof buildSeedData>, SeedTab
 
 /**
  * Inserts the demo dataset idempotently. Every seed row has a stable UUID, and
- * existing rows are left untouched so re-running the seed never duplicates or
- * overwrites studio data.
+ * existing rows are left untouched except for linking a missing staff Auth user
+ * id, so re-running the seed never duplicates or overwrites studio data.
  */
 export async function seedDatabase(
     now: Date = new Date(),
 ): Promise<SeedSummary> {
     const data = buildSeedData(now);
     validateSeedData(data);
+
+    const userPassword = process.env.SEEDED_USER_PASSWORD;
+    if (!userPassword) {
+        throw new Error(
+            "SEEDED_USER_PASSWORD is required to seed staff sign-in accounts.",
+        );
+    }
+
+    const staffAuthUserIds = new Map<string, string>();
+    for (const staffMember of data.staff) {
+        const authUser = await ensureStaffAuthUser({
+            email: staffMember.email,
+            password: userPassword,
+        });
+        staffAuthUserIds.set(staffMember.id, authUser.id);
+    }
 
     const [{ db }, schema] = await Promise.all([
         import("./index"),
@@ -74,7 +93,30 @@ export async function seedDatabase(
                 };
             }
 
-            await insertRows("staff", schema.staff, data.staff);
+            await insertRows(
+                "staff",
+                schema.staff,
+                data.staff.map((staffMember) => ({
+                    ...staffMember,
+                    authUserId: staffAuthUserIds.get(staffMember.id),
+                })),
+            );
+            for (const staffMember of data.staff) {
+                const authUserId = staffAuthUserIds.get(staffMember.id);
+                if (!authUserId) {
+                    continue;
+                }
+
+                await tx
+                    .update(schema.staff)
+                    .set({ authUserId })
+                    .where(
+                        and(
+                            eq(schema.staff.id, staffMember.id),
+                            isNull(schema.staff.authUserId),
+                        ),
+                    );
+            }
             await insertRows("customers", schema.customers, data.customers);
             await insertRows("packages", schema.packages, data.packages);
             await insertRows("addons", schema.addons, data.addons);
