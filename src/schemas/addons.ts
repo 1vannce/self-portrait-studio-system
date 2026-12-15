@@ -52,6 +52,14 @@ export const ResponseAddonDTO = z.object(
     { error: "Add-on data is in an invalid format." },
 );
 
+// INTERNAL COMPLETE STATE DTO
+export const AddonStateDTO = z.object(addonFields, {
+    error: "Add-on details are in an invalid format.",
+});
+
+export type CreateAddonInput = z.input<typeof CreateAddonDTO>;
 export type CreateAddonDTO = z.infer<typeof CreateAddonDTO>;
+export type UpdateAddonInput = z.input<typeof UpdateAddonDTO>;
 export type UpdateAddonDTO = z.infer<typeof UpdateAddonDTO>;
+export type AddonStateDTO = z.infer<typeof AddonStateDTO>;
 export type ResponseAddonDTO = z.infer<typeof ResponseAddonDTO>;
