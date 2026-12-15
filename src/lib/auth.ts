@@ -1,7 +1,7 @@
 import "server-only";
 
-import { getStaffByEmail } from "@/modules/staff/staff.service";
-import { emailSchema, type ResponseStaffDTO } from "@/schemas";
+import { getStaffByAuthUserId } from "@/modules/staff/staff.service";
+import { uuidSchema, type ResponseStaffDTO } from "@/schemas";
 
 import { ActionError } from "./actions";
 import { createClient } from "./server";
@@ -9,24 +9,24 @@ import { createClient } from "./server";
 export async function requireActiveStaff(): Promise<ResponseStaffDTO> {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getClaims();
-    const rawEmail = data?.claims?.email;
+    const rawAuthUserId = data?.claims?.sub;
 
-    if (error || typeof rawEmail !== "string") {
+    if (error || typeof rawAuthUserId !== "string") {
         throw new ActionError(
             "UNAUTHORIZED",
             "You must sign in with an active staff account.",
         );
     }
 
-    const parsedEmail = emailSchema.safeParse(rawEmail);
-    if (!parsedEmail.success) {
+    const parsedAuthUserId = uuidSchema.safeParse(rawAuthUserId);
+    if (!parsedAuthUserId.success) {
         throw new ActionError(
             "UNAUTHORIZED",
             "You must sign in with an active staff account.",
         );
     }
 
-    const actor = await getStaffByEmail(parsedEmail.data);
+    const actor = await getStaffByAuthUserId(parsedAuthUserId.data);
     if (!actor || !actor.isActive) {
         throw new ActionError(
             "UNAUTHORIZED",

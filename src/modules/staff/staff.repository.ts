@@ -5,7 +5,12 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "@/db";
 import { staff } from "@/db/schemas";
 import { insertAuditLogRepo } from "@/modules/audit-log/audit-log.repository";
-import { CreateStaffDTO, ResponseStaffDTO, UpdateStaffDTO } from "@/schemas";
+import {
+    CreateStaffRecordDTO,
+    ResponseStaffDTO,
+    UpdateStaffDTO,
+    uuidSchema,
+} from "@/schemas";
 
 import { LastActiveAdminError } from "./staff.errors";
 
@@ -14,7 +19,19 @@ export type StaffMutationContext = {
     ipAddress?: string | null;
 };
 
+export type StaffRecord = ResponseStaffDTO & {
+    authUserId: string | null;
+};
+
+const StaffRecordDTO = ResponseStaffDTO.extend({
+    authUserId: uuidSchema.nullable(),
+});
+
 const defaultMutationContext: StaffMutationContext = { actorId: null };
+
+function parseStaffRecord(row: unknown): StaffRecord {
+    return StaffRecordDTO.parse(row);
+}
 
 function toAuditValues(row: ResponseStaffDTO): Record<string, unknown> {
     return {
@@ -38,14 +55,14 @@ async function lockActiveAdmins(tx: DbTransaction) {
 }
 
 export async function insertStaffRepo(
-    staffData: CreateStaffDTO,
+    staffData: CreateStaffRecordDTO,
     context: StaffMutationContext = defaultMutationContext,
-): Promise<ResponseStaffDTO> {
-    const input = CreateStaffDTO.parse(staffData);
+): Promise<StaffRecord> {
+    const input = CreateStaffRecordDTO.parse(staffData);
 
     const created = await db.transaction(async (tx) => {
         const [row] = await tx.insert(staff).values(input).returning();
-        const staffRow = ResponseStaffDTO.parse(row);
+        const staffRow = parseStaffRecord(row);
 
         await insertAuditLogRepo(
             {
@@ -66,27 +83,27 @@ export async function insertStaffRepo(
     return created;
 }
 
-export async function getAllStaffRepo(): Promise<ResponseStaffDTO[]> {
+export async function getAllStaffRepo(): Promise<StaffRecord[]> {
     const rows = await db.select().from(staff).orderBy(asc(staff.fullName));
 
-    return rows.map((row) => ResponseStaffDTO.parse(row));
+    return rows.map((row) => parseStaffRecord(row));
 }
 
 export async function getStaffByIdRepo(
     id: string,
-): Promise<ResponseStaffDTO | null> {
+): Promise<StaffRecord | null> {
     const [found] = await db
         .select()
         .from(staff)
         .where(eq(staff.id, id))
         .limit(1);
 
-    return found ? ResponseStaffDTO.parse(found) : null;
+    return found ? parseStaffRecord(found) : null;
 }
 
 export async function getStaffByEmailRepo(
     email: string,
-): Promise<ResponseStaffDTO | null> {
+): Promise<StaffRecord | null> {
     const normalizedEmail = email.trim().toLowerCase();
     const [found] = await db
         .select()
@@ -94,14 +111,27 @@ export async function getStaffByEmailRepo(
         .where(sql`lower(${staff.email}) = ${normalizedEmail}`)
         .limit(1);
 
-    return found ? ResponseStaffDTO.parse(found) : null;
+    return found ? parseStaffRecord(found) : null;
+}
+
+export async function getStaffByAuthUserIdRepo(
+    authUserId: string,
+): Promise<StaffRecord | null> {
+    const parsedAuthUserId = uuidSchema.parse(authUserId);
+    const [found] = await db
+        .select()
+        .from(staff)
+        .where(eq(staff.authUserId, parsedAuthUserId))
+        .limit(1);
+
+    return found ? parseStaffRecord(found) : null;
 }
 
 export async function updateStaffRepo(
     id: string,
     staffData: UpdateStaffDTO,
     context: StaffMutationContext = defaultMutationContext,
-): Promise<ResponseStaffDTO | null> {
+): Promise<StaffRecord | null> {
     const input = UpdateStaffDTO.parse(staffData);
 
     return db.transaction(async (tx) => {
@@ -116,7 +146,7 @@ export async function updateStaffRepo(
             return null;
         }
 
-        const existing = ResponseStaffDTO.parse(existingRow);
+        const existing = parseStaffRecord(existingRow);
         const nextRole = input.role ?? existing.role;
         const nextIsActive = input.isActive ?? existing.isActive;
         const removesActiveAdmin =
@@ -138,7 +168,7 @@ export async function updateStaffRepo(
             return null;
         }
 
-        const updated = ResponseStaffDTO.parse(updatedRow);
+        const updated = parseStaffRecord(updatedRow);
 
         await insertAuditLogRepo(
             {
@@ -163,7 +193,7 @@ export async function updateStaffRepo(
 export async function deactivateStaffRepo(
     id: string,
     context: StaffMutationContext = defaultMutationContext,
-): Promise<ResponseStaffDTO | null> {
+): Promise<StaffRecord | null> {
     return db.transaction(async (tx) => {
         const activeAdmins = await lockActiveAdmins(tx);
         const [existingRow] = await tx
@@ -176,7 +206,7 @@ export async function deactivateStaffRepo(
             return null;
         }
 
-        const existing = ResponseStaffDTO.parse(existingRow);
+        const existing = parseStaffRecord(existingRow);
 
         if (
             existing.role === "admin" &&
@@ -196,7 +226,7 @@ export async function deactivateStaffRepo(
             return null;
         }
 
-        const deactivated = ResponseStaffDTO.parse(deactivatedRow);
+        const deactivated = parseStaffRecord(deactivatedRow);
 
         await insertAuditLogRepo(
             {

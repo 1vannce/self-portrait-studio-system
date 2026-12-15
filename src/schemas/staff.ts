@@ -3,8 +3,9 @@ import { z } from "zod";
 import {
     booleanSchema,
     emailSchema,
-    passwordSchema,
+    loginPasswordSchema,
     nameSchema,
+    passwordSchema,
     staffRoleSchema,
     timestampSchema,
     uuidSchema,
@@ -13,7 +14,6 @@ import {
 const staffFields = {
     fullName: nameSchema,
     email: emailSchema,
-    password: passwordSchema,
     role: staffRoleSchema,
     isActive: booleanSchema("Active status"),
 };
@@ -22,9 +22,17 @@ const staffFields = {
 export const CreateStaffDTO = z.strictObject(
     {
         ...staffFields,
+        password: passwordSchema,
         isActive: staffFields.isActive.optional(),
     },
     { error: "Provide staff details using only the supported fields." },
+);
+
+// DATABASE INSERT DTO (password is sent to Supabase Auth, never stored here)
+export const CreateStaffRecordDTO = CreateStaffDTO.omit({ password: true }).extend(
+    {
+        authUserId: uuidSchema,
+    },
 );
 
 // UPDATE DTO
@@ -49,12 +57,13 @@ export const ResponseStaffDTO = z.object(
 export const StaffLoginFieldsDTO = z.strictObject(
     {
         email: emailSchema,
-        password: passwordSchema,
+        password: loginPasswordSchema,
     },
-    { error: "Invalid Email or Password" },
+    { error: "Enter a valid email and password." },
 );
 
 export type CreateStaffDTO = z.infer<typeof CreateStaffDTO>;
+export type CreateStaffRecordDTO = z.infer<typeof CreateStaffRecordDTO>;
 export type UpdateStaffDTO = z.infer<typeof UpdateStaffDTO>;
-export type StaffLoginFieldsDTO = z.infer<typeof CreateStaffDTO>;
+export type StaffLoginFieldsDTO = z.infer<typeof StaffLoginFieldsDTO>;
 export type ResponseStaffDTO = z.infer<typeof ResponseStaffDTO>;

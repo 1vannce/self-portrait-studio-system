@@ -1,8 +1,12 @@
-"user-client";
+"use client";
 
-import { useState } from "react";
-import { createClient } from "@/lib/client";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { StaffLoginFieldsDTO } from "@/schemas";
+import { signInStaffAction } from "@/modules/staff/staff.auth.actions";
+
+const invalidCredentialsMessage = "Invalid email or password.";
 
 export default function LogInForm() {
     const [email, setEmail] = useState("");
@@ -14,22 +18,29 @@ export default function LogInForm() {
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setError(null);
-        setLoading(true);
 
-        const supabase = createClient();
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        });
-
-        if (signInError) {
-            setError(signInError.message);
-            setLoading(false);
+        const parsed = StaffLoginFieldsDTO.safeParse({ email, password });
+        if (!parsed.success) {
+            setError(invalidCredentialsMessage);
             return;
         }
 
-        router.push("/");
-        router.refresh();
+        setLoading(true);
+
+        try {
+            const result = await signInStaffAction(parsed.data);
+            if (!result.success) {
+                setError(result.error);
+                return;
+            }
+
+            router.push("/");
+            router.refresh();
+        } catch {
+            setError("Unable to sign in. Please try again.");
+        } finally {
+            setLoading(false);
+        }
     }
 
     return (
@@ -73,9 +84,7 @@ export default function LogInForm() {
             </div>
 
             {error && (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                    {error}
-                </p>
+                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
             )}
 
             <button

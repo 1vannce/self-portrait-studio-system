@@ -27,6 +27,11 @@ export const passwordSchema = z
         error: "Password must be 128 characters or fewer.",
     });
 
+export const loginPasswordSchema = z
+    .string({ error: "Enter a password." })
+    .min(1, { error: "Enter a password." })
+    .max(128, { error: "Password must be 128 characters or fewer." });
+
 export const nameSchema = z
     .string({ error: "Enter a name." })
     .trim()

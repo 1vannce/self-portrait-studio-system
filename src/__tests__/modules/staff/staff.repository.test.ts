@@ -24,15 +24,16 @@ import {
 } from "@/modules/staff/staff.repository";
 
 const staffId = "550e8400-e29b-41d4-a716-446655440000";
+const authUserId = "550e8400-e29b-41d4-a716-446655440003";
 const otherStaffId = "550e8400-e29b-41d4-a716-446655440001";
 const actorId = "550e8400-e29b-41d4-a716-446655440002";
 const timestamp = new Date("2026-12-15T02:00:00Z");
 
 const baseStaff = {
     id: staffId,
+    authUserId,
     fullName: "Maria Santos",
     email: "maria@example.com",
-    password: "staff123-321-12",
     role: "staff" as const,
     isActive: true,
     createdAt: timestamp,
@@ -110,8 +111,8 @@ describe("Staff repository", () => {
             {
                 fullName: "Maria Santos",
                 email: "maria@example.com",
-                password: "staff123-321-12",
                 role: "staff",
+                authUserId,
             },
             { actorId },
         );
@@ -121,8 +122,8 @@ describe("Staff repository", () => {
         expect(insertedValues[0]).toEqual({
             fullName: "Maria Santos",
             email: "maria@example.com",
-            password: "staff123-321-12",
             role: "staff",
+            authUserId,
         });
         expect(auditMock).toHaveBeenCalledWith(
             expect.objectContaining({

@@ -95,19 +95,12 @@ function manilaAt(now: Date, dayOffset: number, time: string): Date {
 export function buildSeedData(now: Date = new Date()): SeedData {
     const catalogCreatedAt = manilaAt(now, -30, "09:00");
     const inactiveStaffUpdatedAt = manilaAt(now, -4, "16:00");
-    const userPassword = process.env.SEEDED_USER_PASSWORD;
-    if (!userPassword) {
-        throw new Error(
-            "SEEDED_USER_PASSWORD is required to seed staff accounts.",
-        );
-    }
 
     const staff: StaffSeed[] = [
         {
             id: seedId(ID_GROUP.staff, 1),
             fullName: "Ava Reyes",
             email: "ava.reyes@ohmediastudio.ph",
-            password: userPassword,
             role: "admin",
             isActive: true,
             createdAt: catalogCreatedAt,
@@ -117,7 +110,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
             id: seedId(ID_GROUP.staff, 2),
             fullName: "Mika Santos",
             email: "mika.santos@ohmediastudio.ph",
-            password: userPassword,
             role: "staff",
             isActive: true,
             createdAt: catalogCreatedAt,
@@ -127,7 +119,6 @@ export function buildSeedData(now: Date = new Date()): SeedData {
             id: seedId(ID_GROUP.staff, 3),
             fullName: "Jules Cruz",
             email: "jules.cruz@ohmediastudio.ph",
-            password: userPassword,
             role: "staff",
             isActive: false,
             createdAt: catalogCreatedAt,

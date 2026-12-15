@@ -1,6 +1,4 @@
-"use client";
-
-import LogInForm from "@/modules/staff/components/loginForm";
+import LogInForm from "@/modules/staff/components/login-form";
 
 export default function LoginPage() {
     return (

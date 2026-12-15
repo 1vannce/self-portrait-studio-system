@@ -9,6 +9,7 @@ import {
   CreateReservationAddonDTO,
   CreateReservationDTO,
   CreateStaffDTO,
+  StaffLoginFieldsDTO,
   ResponseAddonDTO,
   ResponseAuditLogDTO,
   ResponseCustomerDTO,
@@ -382,33 +383,44 @@ describe("Staff DTOs", () => {
   const validStaff = {
     fullName: "Maria Santos",
     email: "maria@example.com",
-    password: "maria-password-123",
     role: "staff",
+  };
+  const validCreateStaff = {
+    ...validStaff,
+    password: "maria-password-123",
   };
 
   it("validates create input and allowed roles", () => {
-    expect(CreateStaffDTO.safeParse(validStaff).success).toBe(true);
+    expect(CreateStaffDTO.safeParse(validCreateStaff).success).toBe(true);
     expect(
-      CreateStaffDTO.safeParse({ ...validStaff, role: "admin" }).success,
+      CreateStaffDTO.safeParse({ ...validCreateStaff, role: "admin" }).success,
     ).toBe(true);
     expect(
-      CreateStaffDTO.safeParse({ ...validStaff, role: "owner" }).success,
+      CreateStaffDTO.safeParse({ ...validCreateStaff, role: "owner" }).success,
     ).toBe(false);
     expect(
-      CreateStaffDTO.safeParse({ ...validStaff, email: "invalid" }).success,
+      CreateStaffDTO.safeParse({ ...validCreateStaff, email: "invalid" })
+        .success,
     ).toBe(false);
-    expect(CreateStaffDTO.safeParse({ ...validStaff, id: uuid }).success).toBe(
-      false,
-    );
+    expect(
+      CreateStaffDTO.safeParse({ ...validCreateStaff, password: "short" })
+        .success,
+    ).toBe(false);
+    expect(
+      CreateStaffDTO.safeParse({ ...validCreateStaff, id: uuid }).success,
+    ).toBe(false);
   });
 
-  it("supports partial updates and deactivation", () => {
+  it("supports partial updates and deactivation without accepting passwords", () => {
     expect(UpdateStaffDTO.safeParse({ isActive: false }).success).toBe(true);
     expect(UpdateStaffDTO.safeParse({ role: "admin" }).success).toBe(true);
     expect(UpdateStaffDTO.safeParse({ role: "customer" }).success).toBe(false);
+    expect(
+      UpdateStaffDTO.safeParse({ password: "maria-password-123" }).success,
+    ).toBe(false);
   });
 
-  it("validates API responses", () => {
+  it("validates API responses without exposing credentials", () => {
     expect(
       ResponseStaffDTO.safeParse({
         id: uuid,
@@ -418,6 +430,21 @@ describe("Staff DTOs", () => {
         updatedAt: timestamp,
       }).success,
     ).toBe(true);
+  });
+
+  it("validates login input with a non-empty password", () => {
+    expect(
+      StaffLoginFieldsDTO.safeParse({
+        email: "maria@example.com",
+        password: "short",
+      }).success,
+    ).toBe(true);
+    expect(
+      StaffLoginFieldsDTO.safeParse({
+        email: "maria@example.com",
+        password: "",
+      }).success,
+    ).toBe(false);
   });
 });
 

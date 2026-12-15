@@ -134,6 +134,13 @@ set it in each update path before relying on it as a last-modified timestamp.
 
 ## Authentication and access model
 
+Supabase Auth owns credentials and sessions; passwords are never stored in
+application tables. Each staff account links to its Auth user through
+`staff.auth_user_id`, and server authorization resolves the current Auth claim
+to that staff row to check `is_active` and `role`. Staff Auth users are created
+through the server-only Admin API using `SUPABASE_SECRET_KEY`; the seed script
+uses the same Admin API with `SEEDED_USER_PASSWORD`.
+
 The initial schema defines tables only; migrations and Row Level Security
 policies must be added before client-side access is enabled. Policies must
 reflect the actual business role and ownership/tenant model. A policy for an
