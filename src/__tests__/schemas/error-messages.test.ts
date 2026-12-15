@@ -64,6 +64,7 @@ describe("User-friendly validation messages", () => {
         CreatePackageDTO.safeParse({
           name: "Solo/Duo",
           inclusions: "2 prints",
+          isQuoteOnly: false,
           price: "-500",
           maxPax: 0,
           sessionMin: 15,

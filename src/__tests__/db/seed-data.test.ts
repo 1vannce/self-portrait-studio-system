@@ -52,6 +52,26 @@ describe("Seed data", () => {
         expect(new Set(addonPairs).size).toBe(addonPairs.length);
     });
 
+    it("models the Custom Package as quote-only without placeholder terms", () => {
+        const customPackage = data.packages.find(
+            (row) => row.name === "Custom Package",
+        );
+        expect(customPackage).toBeDefined();
+        expect(customPackage!.isQuoteOnly).toBe(true);
+        expect(customPackage!.price).toBeNull();
+        expect(customPackage!.sessionMin).toBeNull();
+
+        for (const row of data.packages) {
+            if (row.isQuoteOnly) {
+                expect(row.price).toBeNull();
+                expect(row.sessionMin).toBeNull();
+            } else {
+                expect(row.price).not.toBeNull();
+                expect(row.sessionMin).not.toBeNull();
+            }
+        }
+    });
+
     it("keeps every foreign key and snapshot consistent", () => {
         const staffIds = new Set(data.staff.map((row) => row.id));
         const customerIds = new Set(data.customers.map((row) => row.id));

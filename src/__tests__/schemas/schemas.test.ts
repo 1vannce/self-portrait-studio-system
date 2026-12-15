@@ -79,6 +79,7 @@ describe("Package DTOs", () => {
   const validPackage = {
     name: "Solo/Duo",
     inclusions: "2 prints, 5 soft copies",
+    isQuoteOnly: false,
     price: "500.00",
     maxPax: 2,
     sessionMin: 15,
@@ -87,20 +88,28 @@ describe("Package DTOs", () => {
     overtimeRate: "150.00",
   };
 
-  it("validates create input with string or numeric decimals", () => {
+  it("validates create input and normalizes decimal money without float math", () => {
     expect(CreatePackageDTO.safeParse(validPackage).success).toBe(true);
-    expect(
-      CreatePackageDTO.safeParse({
-        ...validPackage,
-        price: 500,
-        overtimeRate: 150.5,
-      }).success,
-    ).toBe(true);
+
+    const parsed = CreatePackageDTO.parse({
+      ...validPackage,
+      price: 500,
+      overtimeRate: 150.5,
+    });
+    expect(parsed.price).toBe("500.00");
+    expect(parsed.overtimeRate).toBe("150.50");
+
     expect(
       CreatePackageDTO.safeParse({ ...validPackage, price: "-1" }).success,
     ).toBe(false);
     expect(
       CreatePackageDTO.safeParse({ ...validPackage, price: "500.999" }).success,
+    ).toBe(false);
+    expect(
+      CreatePackageDTO.safeParse({ ...validPackage, price: 500.999 }).success,
+    ).toBe(false);
+    expect(
+      CreatePackageDTO.safeParse({ ...validPackage, price: 0.000001 }).success,
     ).toBe(false);
     expect(
       CreatePackageDTO.safeParse({ ...validPackage, maxPax: 0 }).success,
@@ -110,13 +119,49 @@ describe("Package DTOs", () => {
     ).toBe(false);
   });
 
+  it("allows quote-only packages without price or duration", () => {
+    const { price, sessionMin, ...quoteBase } = validPackage;
+    expect(price).toBe("500.00");
+    expect(sessionMin).toBe(15);
+    expect(
+      CreatePackageDTO.safeParse({ ...quoteBase, isQuoteOnly: true }).success,
+    ).toBe(true);
+    expect(
+      CreatePackageDTO.safeParse({
+        ...quoteBase,
+        isQuoteOnly: true,
+        price: null,
+        sessionMin: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      CreatePackageDTO.safeParse({
+        ...quoteBase,
+        isQuoteOnly: true,
+        price: "500.00",
+      }).success,
+    ).toBe(false);
+    expect(
+      CreatePackageDTO.safeParse({
+        ...quoteBase,
+        isQuoteOnly: true,
+        sessionMin: 30,
+      }).success,
+    ).toBe(false);
+    expect(
+      CreatePackageDTO.safeParse({ ...quoteBase, isQuoteOnly: false }).success,
+    ).toBe(false);
+  });
+
   it("allows partial updates and deactivation", () => {
     expect(UpdatePackageDTO.safeParse({ price: "650.00" }).success).toBe(true);
+    expect(UpdatePackageDTO.safeParse({ price: null }).success).toBe(true);
+    expect(UpdatePackageDTO.safeParse({ sessionMin: null }).success).toBe(true);
     expect(UpdatePackageDTO.safeParse({ isActive: false }).success).toBe(true);
     expect(UpdatePackageDTO.safeParse({ sessionMin: -1 }).success).toBe(false);
   });
 
-  it("validates API responses", () => {
+  it("validates fixed and quote-only API responses", () => {
     expect(
       ResponsePackageDTO.safeParse({
         id: uuid,
@@ -126,6 +171,28 @@ describe("Package DTOs", () => {
         updatedAt: timestamp,
       }).success,
     ).toBe(true);
+    expect(
+      ResponsePackageDTO.safeParse({
+        id: uuid,
+        ...validPackage,
+        isQuoteOnly: true,
+        price: null,
+        sessionMin: null,
+        isActive: true,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      }).success,
+    ).toBe(true);
+    expect(
+      ResponsePackageDTO.safeParse({
+        id: uuid,
+        ...validPackage,
+        isActive: true,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        price: null,
+      }).success,
+    ).toBe(false);
   });
 });
 

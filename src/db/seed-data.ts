@@ -8,8 +8,18 @@ type PackageSeed = Omit<
     z.infer<typeof schemas.ResponsePackageDTO>,
     "price" | "overtimeRate"
 > & {
-    price: string;
+    price: string | null;
     overtimeRate: string;
+};
+type FixedPackageSeed = PackageSeed & {
+    isQuoteOnly: false;
+    price: string;
+    sessionMin: number;
+};
+type QuoteOnlyPackageSeed = PackageSeed & {
+    isQuoteOnly: true;
+    price: null;
+    sessionMin: null;
 };
 type AddonSeed = Omit<z.infer<typeof schemas.ResponseAddonDTO>, "price"> & {
     price: string;
@@ -177,11 +187,12 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         },
     ];
 
-    const soloDuoPackage: PackageSeed = {
+    const soloDuoPackage: FixedPackageSeed = {
         id: seedId(ID_GROUP.packages, 1),
         name: "Solo/Duo",
         inclusions:
             "2 pax included, 1 full-layout print, 1 grid-layout print, 5 soft copies, 1 backdrop color",
+        isQuoteOnly: false,
         price: "500.00",
         maxPax: 8,
         sessionMin: 15,
@@ -193,11 +204,12 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         updatedAt: catalogCreatedAt,
     };
 
-    const squadPackage: PackageSeed = {
+    const squadPackage: FixedPackageSeed = {
         id: seedId(ID_GROUP.packages, 2),
         name: "Squad",
         inclusions:
             "4 pax included, 2 full-layout prints, 2 grid-layout prints, 10 soft copies, unlimited backdrop colors",
+        isQuoteOnly: false,
         price: "1000.00",
         maxPax: 8,
         sessionMin: 30,
@@ -209,15 +221,15 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         updatedAt: catalogCreatedAt,
     };
 
-    const customPackage: PackageSeed = {
+    const customPackage: QuoteOnlyPackageSeed = {
         id: seedId(ID_GROUP.packages, 3),
         name: "Custom Package",
         inclusions:
             "Quote-only session; group size, time, prints, soft copies, and selection window are agreed per client",
-        // The database requires concrete values for quote-only packages.
-        price: "0.00",
+        isQuoteOnly: true,
+        price: null,
         maxPax: 8,
-        sessionMin: 60,
+        sessionMin: null,
         selectionMin: 30,
         overtimeIntervalMin: 15,
         overtimeRate: "150.00",
