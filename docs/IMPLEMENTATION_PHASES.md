@@ -51,9 +51,9 @@ Table: `staff` · Module: `src/modules/staff/`
 - [x] Server actions/route handlers (`staff.actions.ts`)
 - [x] Admin-only authorization for create, update, role changes, and deactivation
 - [x] Prevent duplicate email handling with a clear conflict response
-- [ ] Protect against deactivating the last active admin (confirm rule with owner)
-- [ ] Add focused repository/service tests
-- [ ] Wire staff mutations into audit logging in phase 8
+- [x] Protect against deactivating the last active admin
+- [x] Add focused repository/service tests
+- [x] Wire staff mutations into audit logging in phase 8
 
 Role rules:
 
