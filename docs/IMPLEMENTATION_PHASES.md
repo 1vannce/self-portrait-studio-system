@@ -9,7 +9,7 @@ checks for each entity before moving on.
 | Phase | Entity              | Table                 | Depends on                | Current status        |
 | ----- | ------------------- | --------------------- | ------------------------- | --------------------- |
 | 1     | Staff               | `staff`               | None                      | In progress           |
-| 2     | Customer            | `customers`           | None                      | Not started           |
+| 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Not started           |
 | 4     | Addon               | `addons`              | None                      | Not started           |
 | 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Blocked on phases 2-3 |
@@ -63,21 +63,23 @@ Role rules:
 
 ## Phase 2: Customer
 
-Table: `customers` · Module: `src/modules/customer/`
+Table: `customers` · Module: `src/modules/customers/`
 
-- [ ] Repository CRUD (insert, list, get by ID, get by mobile, update)
-- [ ] Service validation and duplicate-mobile handling
-- [ ] Server actions/route handlers with authenticated access
-- [ ] Decide whether deletion is forbidden; prefer explicit deactivation or
+- [x] Repository CRUD (insert, list, get by ID, get by mobile, update)
+- [x] Service validation and duplicate-mobile handling
+- [x] Server actions/route handlers with authenticated access
+- [x] Decide whether deletion is forbidden; prefer explicit deactivation or
   no-delete policy before adding any delete path
-- [ ] Add focused tests
-- [ ] Wire mutations into audit logging
+- [x] Add focused tests
+- [x] Wire mutations into audit logging
 
 Rules:
 
 - `mobile` is unique and normalized.
 - Email is validated with the shared schema.
 - Customer contact details must not be logged or exposed to unauthorized users.
+- Customers are never hard deleted: reservations reference them with
+  `ON DELETE RESTRICT`, and the table has no deactivation flag yet.
 
 ## Phase 3: Package
 

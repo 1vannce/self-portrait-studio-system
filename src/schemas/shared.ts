@@ -38,6 +38,21 @@ export const nameSchema = z
     .min(1, { error: "Name is required." })
     .max(150, { error: "Name must be 150 characters or fewer." });
 
+export function normalizeMobile(value: string): string {
+    const trimmed = value.trim();
+    const digits = trimmed.replace(/\D/g, "");
+
+    if (digits.startsWith("63") && digits.length === 12) {
+        return `0${digits.slice(2)}`;
+    }
+
+    if (trimmed.startsWith("+")) {
+        return `+${digits}`;
+    }
+
+    return digits;
+}
+
 export const phoneSchema = z
     .string({ error: "Enter a mobile number." })
     .trim()
@@ -45,7 +60,8 @@ export const phoneSchema = z
     .max(30, { error: "Mobile number must be 30 characters or fewer." })
     .regex(/^[+0-9()\-\s]+$/, {
         error: "Enter a valid mobile number using digits, spaces, +, -, or parentheses.",
-    });
+    })
+    .transform(normalizeMobile);
 
 export const shortTextSchema = z
     .string({ error: "Enter a value." })
