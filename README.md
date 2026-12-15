@@ -1,27 +1,30 @@
 # Self Portrait Studio
 
-A Next.js operations application with three connected business subsystems:
-Booking & Reservation, Point of Sale (POS) & Billing, and Inventory & Supply
-Management.
+A Next.js booking and studio operations application for OH MEDIA Studio.
+Customers book a session package and optional add-ons. Staff check customers
+in, run the session timer, and record payments after the session. Admins manage
+packages and add-ons, and every data change is written to an audit log.
 
 > **Project architecture:** [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) explains every folder in plain language, with comments, a request walkthrough, and a "where to find things" table.
 
 > **Project background:** OH MEDIA Studio is a self-portrait photography studio that
 > provides customers with studio sessions and related photography services. The studio
-> manages customer bookings, schedules, studio resources, and inventory as part of
-> its daily operations.
-> The proposed Self-Portrait Studio System aims to organize the studio's booking and
-> inventory processes in one system to reduce manual work, improve information
+> manages customer bookings, schedules, sessions, and payments as part of its
+> daily operations.
+> The Self-Portrait Studio System organizes the studio's booking, session, and
+> payment processes in one system to reduce manual work, improve information
 > tracking, and support better business workflow.
 
-> **Project status:** foundation stage. The application shell, Supabase clients,
-> Drizzle bootstrap schema, validation helpers, and provider configuration
-> contracts are in place. The domain data model and workflows for the three
-> subsystems are still to be implemented.
+> **Project status:** data layer in place. The application shell, Supabase
+> clients, the booking data model (8 tables), Zod validation schemas, idempotent
+> seed data, a database connection check at server startup, and tests are done.
+> The screens and workflows (booking portal, staff check-in and session timer,
+> payments, admin management) are still to be implemented.
 
 ## Table of contents
 
 - [Technology](#technology)
+- [What the system covers](#what-the-system-covers)
 - [Architecture and documentation](#architecture-and-documentation)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
@@ -48,35 +51,52 @@ Management.
 | Providers      | Botcake, payment service, Contavo | Future messaging, payments, and operational workflows              |
 | Deployment     | AWS (planned)                     | Runtime hosting and operations                                     |
 
-## Business subsystems
+## What the system covers
 
-### 1. Booking & Reservation
+The source of truth for the data model and business rules is
+[docs/STUDIO-BOOKING-SYSTEM-ERD.md](./docs/STUDIO-BOOKING-SYSTEM-ERD.md).
+Read it before changing a table, status, or rule. In short:
 
-Owns availability, reservations, customer or guest details, reservation status,
-and reservation history. Availability checks and reservation creation must be
-transactional so concurrent requests cannot create an overbooking.
+### Tables
 
-### 2. Point of Sale (POS) & Billing
+| Table                | Purpose                                        |
+| -------------------- | ---------------------------------------------- |
+| `customers`          | Contact details for booking and photo delivery |
+| `packages`           | Session packages managed by admins             |
+| `addons`             | Extra items and their descriptions             |
+| `reservations`       | One booking and its session timer              |
+| `reservation_addons` | Add-ons attached to a booking                  |
+| `payments`           | Payments recorded by staff after the session   |
+| `staff`              | Staff and admin accounts                       |
+| `audit_logs`         | Append-only history of data changes and logins |
 
-Owns orders, line items, bills, payments, receipts, and payment lifecycle.
-Monetary values must be stored as integer minor units or fixed-precision
-numerics; never use floating-point values. Finalized financial records are
-reversed or corrected, not deleted.
+### Booking statuses
 
-### 3. Inventory & Supply Management
+`confirmed` → `checked_in` → `in_session` → `completed`. A `confirmed` booking
+can also become `cancelled`, or `no_show` when the customer has not arrived by
+closing. A guest more than 10 minutes late may be moved to the next open slot
+and stays `confirmed`.
 
-Owns items, suppliers, stock levels, receiving, adjustments, replenishment, and
-stock movement history. Every stock change needs an audit trail with its actor,
-reason, source operation, and resulting quantity.
+### Key rules
 
-### Working across subsystems
+- Booking is free. Customers pay after the session, by `cash` or `qrph`, and one
+  reservation can have many payments.
+- Payment status (`unpaid`, `partial`, `paid`) is computed from the balance, not
+  stored.
+- Package price, session length, and overtime terms are copied into each
+  reservation at booking time, and each add-on's unit price is copied into the
+  reservation add-on, so later price changes never alter past bookings.
+- Only admins create, update, or deactivate packages and add-ons. Records are
+  deactivated with `is_active = false`, never hard deleted.
+- Save each data change and its audit log entry in one transaction.
+- Never let the browser decide prices, payment status, or reservation status.
 
-Explicitly design any flow that crosses these boundaries — for example,
-reservation fulfilment, payment completion, cancellation, or stock deduction.
-Define the transaction boundary, retry behavior, and compensating action before
-implementation. Do not join independent pages with client-side state or allow a
-browser to decide prices, inventory quantities, payment status, or reservation
-status.
+### Studio schedule
+
+[`src/db/studio-schedule.ts`](./src/db/studio-schedule.ts) holds the scheduling
+rules: the studio is open 8:00 AM to 6:00 PM every day (Asia/Manila time), late
+arrivals have a 10-minute grace period, and a booking made less than 3 working
+days before the slot counts as short notice.
 
 ## Architecture and documentation
 
@@ -84,8 +104,10 @@ The detailed documentation is maintained in [`docs/`](./docs):
 
 - [Project structure guide](./docs/PROJECT_STRUCTURE.md): plain-language,
   folder-by-folder tour of the repository (start here).
+- [Studio booking system ERD](./docs/STUDIO-BOOKING-SYSTEM-ERD.md) — tables,
+  allowed values, status lifecycle, business rules, and open client questions.
 - [Architecture](./docs/ARCHITECTURE.md) — application boundaries, data flow,
-  directory map, current data model, and integration strategy.
+  directory map, and integration strategy.
 - [Agent instructions](./docs/AGENT_INSTRUCTIONS.md) — coding, security,
   validation, and completion rules for contributors and coding agents.
 - [AI prompt library](./prompt/README.md) — reusable briefs for features, bug
@@ -155,6 +177,7 @@ security policy, external integration, or team workflow.
 
    ```bash
    npm run lint
+   npm run test:run
    npm run build
    ```
 
@@ -192,7 +215,9 @@ set of variable names without secrets.
 | `npm run dev`         | Start the local Next.js development server               |
 | `npm run lint`        | Run ESLint across the project                            |
 | `npm run build`       | Produce a production build and run TypeScript validation |
-| `npm run db:generate` | Generate Drizzle migrations from `src/db/schema.ts`      |
+| `npm run test`        | Run the Vitest suite in watch mode                       |
+| `npm run test:run`    | Run the Vitest suite once                                |
+| `npm run db:generate` | Generate Drizzle migrations from `src/db/schemas/`       |
 | `npm run db:migrate`  | Apply Drizzle migrations using `DATABASE_URL`            |
 | `npm run db:seed`     | Insert idempotent demo data using `DATABASE_URL`         |
 | `npm run db:studio`   | Open Drizzle Studio using `DATABASE_URL`                 |
@@ -210,33 +235,31 @@ The Supabase shadcn block provides:
 
 - `src/lib/client.ts` for browser components
 - `src/lib/server.ts` for server components, route handlers, and server actions
-- `src/lib/middleware.ts` for session-refresh behavior
-
-Existing equivalent helpers also live in `src/lib/supabase/`. Do not mix the
-two helper patterns within a feature. Consolidate callers onto one convention
-before removing the unused helper set.
+- `src/lib/proxy.ts` for session-refresh behavior, called from `src/proxy.ts`
 
 ## Database workflow
 
-The Drizzle schema lives in [`src/db/schema.ts`](./src/db/schema.ts). The
-current `profiles` and portrait-oriented tables are bootstrap placeholders, not
-the target model. Replace them with reviewed models for the three subsystems;
-do not reuse the `portraits` table for reservation, billing, or inventory data.
+The Drizzle tables live in [`src/db/schemas/`](./src/db/schemas), one file per
+table, with shared enums in `enums.ts`. `src/db/schema.ts` re-exports them for
+older imports. The Zod schemas that validate incoming data (DTOs) are kept
+separately in [`src/schemas/`](./src/schemas) and are not derived from the
+tables.
 
-The target data model must cover:
+`npm run db:seed` inserts demo data from
+[`src/db/seed-data.ts`](./src/db/seed-data.ts): staff accounts, customers, the
+Solo/Duo, Squad, and Custom packages, add-ons, reservations, payments, and audit
+log entries. Every seed row has a fixed ID, so re-running the seed skips
+existing rows instead of duplicating or overwriting them.
 
-| Subsystem                     | Core domain records                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| Booking & Reservation         | Availability, reservations, status transitions, and customer/guest records   |
-| POS & Billing                 | Orders, line items, bills, payments, receipts, and payment events            |
-| Inventory & Supply Management | Items, suppliers, stock movements, adjustments, receiving, and replenishment |
+When the server starts, `src/instrumentation.ts` pings the database and logs
+whether it is connected. A failed ping never stops the server.
 
 ### Making a schema change
 
 1. Confirm the change belongs in the relational database and determine its
    authorization model before editing the schema.
-2. Update `src/db/schema.ts`, including any `drizzle-zod` schema that callers
-   use.
+2. Update the table file in `src/db/schemas/` and the matching Zod schema in
+   `src/schemas/`, and update the ERD document if a rule or field changes.
 3. Generate a migration with `npm run db:generate`.
 4. Review the generated SQL carefully, including destructive operations,
    defaults, indexes, foreign keys, and RLS implications.
@@ -254,21 +277,31 @@ hand. Do not apply unreviewed or destructive changes to shared databases.
 
 ```text
 src/
-├── app/                     # App Router pages, layouts, and route handlers
-│   └── api/health/           # Liveness endpoint
+├── app/                      # App Router pages, layouts, and route handlers
+│   ├── api/health/           # Liveness endpoint
+│   └── auth/                 # Login page and auth callback
 ├── components/ui/            # shadcn/ui primitives
 ├── db/
 │   ├── index.ts              # Server-only Drizzle client
-│   └── schema.ts             # Tables, enums, and drizzle-zod schemas
-└── lib/
-    ├── client.ts             # Supabase browser client
-    ├── server.ts             # Supabase server client
-    ├── middleware.ts         # Supabase session refresh helper
-    ├── integrations/         # Server-only provider configuration contracts
-    └── supabase/             # Existing Supabase helpers from the initial scaffold
+│   ├── schemas/              # One Drizzle table file per table, plus enums
+│   ├── schema.ts             # Re-exports ./schemas for older imports
+│   ├── ping.ts               # Database connection check
+│   ├── seed.ts               # Seed runner (npm run db:seed)
+│   ├── seed-data.ts          # Demo data and its validation
+│   └── studio-schedule.ts    # Opening hours, slots, grace period, short notice
+├── schemas/                  # Zod DTO schemas for validating incoming data
+├── lib/
+│   ├── client.ts             # Supabase browser client
+│   ├── server.ts             # Supabase server client
+│   ├── proxy.ts              # Supabase session refresh helper
+│   └── integrations/         # Server-only provider configuration contracts
+├── instrumentation.ts        # Runs the database ping at server startup
+├── proxy.ts                  # Next.js proxy that refreshes the session
+└── __tests__/                # Vitest tests
 
-docs/                        # Team architecture, agent guidance, and templates
-prompt/                      # Reusable prompts for AI-assisted development work
+docs/                         # ERD, architecture, agent guidance, and templates
+drizzle/                      # Generated SQL migrations
+prompt/                       # Reusable prompts for AI-assisted development work
 drizzle.config.ts             # Drizzle Kit configuration
 components.json               # shadcn/ui configuration and Supabase registry
 ```
@@ -301,7 +334,7 @@ components.json               # shadcn/ui configuration and Supabase registry
 
 - Validate every route parameter, mutation payload, webhook payload, and
   provider response with Zod.
-- Validate money, quantities, reservation dates, status transitions, and
+- Validate money, add-on quantities, reservation dates, status transitions, and
   permitted Storage paths before persistence or provider calls.
 - Verify payment and provider webhook signatures against the raw request body.
 - Make webhook handlers idempotent: providers may retry the same event.
@@ -335,21 +368,23 @@ When introducing a provider client:
 
 - Read the architecture and agent instructions for the affected area.
 - Search for existing routes, components, schemas, and integration contracts.
-- Write down the owning subsystem, user outcome, authorization rule, data
-  impact, cross-subsystem behavior, and validation plan. Use the
+- Write down the affected area, user outcome, authorization rule, data
+  impact, audit-log behavior, and validation plan. Use the
   [AI prompt library](./prompt/README.md) for scoped work.
 
 ### Pull requests
 
 Keep pull requests focused and include:
 
-- a clear description of the user-visible behavior and owning subsystem;
+- a clear description of the user-visible behavior and the affected area
+  (booking, sessions, payments, or admin);
 - database migrations and RLS/Storage changes when data access changes;
-- transaction, audit, reversal, and retry behavior for financial, stock, or
-  cross-subsystem changes;
-- test coverage where test infrastructure exists;
+- transaction, audit-log, and retry behavior for booking, payment, or status
+  changes;
+- tests for new or changed behavior (Vitest);
 - documentation updates when boundaries or workflows change; and
-- confirmation that `npm run lint` and `npm run build` passed.
+- confirmation that `npm run lint`, `npm run test:run`, and `npm run build`
+  passed.
 
 Request review before applying migrations to a shared environment. Flag changes
 that can affect existing users, data retention, payment flows, or provider

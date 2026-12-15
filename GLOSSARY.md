@@ -1,115 +1,121 @@
 # Self Portrait Studio System
 
-The operations app for OH MEDIA Studio, a self-portrait photography studio. It covers three subsystems: Booking & Reservation, Point of Sale (POS) & Billing, and Inventory & Supply Management. Source: `docs/ARCHITECTURE.md` and `src/db/schema.ts`.
+The booking and studio operations app for OH MEDIA Studio, a self-portrait photography studio. Customers book a package and add-ons, staff run the session and record payments, and admins manage packages and add-ons. Source: `docs/STUDIO-BOOKING-SYSTEM-ERD.md` and `src/db/schemas/`.
 
 ## People
 
-**Profile**:
-A signed-in person's account record. Its role is admin, staff, or customer.
-_Avoid_: user, account
-
 **Customer**:
-A profile with the customer role, who books sessions for themselves.
-_Avoid_: client
-
-**Guest**:
-A person on a reservation who has no profile, stored by name, email, and phone.
-_Avoid_: walk-in, anonymous customer
+A person who books a session, stored by full name, email, and mobile number. The mobile number is unique.
+_Avoid_: client, guest, user
 
 **Staff**:
-The role that runs daily studio work: reservations, orders, payments, and stock.
+A studio team member who checks customers in, runs the session timer, and records payments. Also the name of the table that holds staff and admin accounts.
 _Avoid_: employee, cashier
 
 **Admin**:
-The role that manages the studio's setup and data on top of staff work.
+A staff account with the admin role. Admins also create, update, and deactivate packages and add-ons.
 _Avoid_: owner, superuser
 
-## Booking & Reservation
+## Booking
 
-**Service**:
-A type of studio session the customer can reserve, with a duration, price, pax limits, and included prints and soft copies.
-_Avoid_: package, session type, product
+**Package**:
+A type of studio session the customer can book, with its inclusions, price, max pax, session length, photo selection time, and overtime terms.
+_Avoid_: service, session type, product
 
-**Time slot**:
-A date with a start and end time that a reservation can take.
-_Avoid_: schedule, booking slot, appointment
+**Quote-only package**:
+A package with no fixed price or duration, priced by quotation (the Custom Package).
+_Avoid_: custom booking, open package
 
 **Reservation**:
-One customer's or guest's claim on a service at a time slot. "Booking" is used only in the subsystem name.
-_Avoid_: booking, appointment
+One customer's booking of a package at a scheduled time. It has a unique reservation code.
+_Avoid_: appointment
+
+**Time slot**:
+A date with a start and end time that a reservation can take, within opening hours (8:00 AM to 6:00 PM, Asia/Manila).
+_Avoid_: schedule, booking slot
 
 **Pax**:
-The number of people in a session. A service has a base pax and a max pax.
+The number of people in a session. A package sets the max pax. Pets are counted separately.
 _Avoid_: headcount, party size
 
-**Add-on**:
-An extra on a reservation, such as an extra person, extra print, raw soft copies, or a USB.
-_Avoid_: extra, upgrade, additional charge
+**Occasion**:
+The optional reason for the session, such as a birthday.
+_Avoid_: event, theme
 
 **Backdrop**:
-The background the customer picks for their session. The colors are brown, white, black, and gray. A service can limit how many colors a reservation picks.
+The background color the customer picks, such as brown, white, black, or gray. For a package with unlimited colors (Squad), it stores the starting color.
 _Avoid_: theme, background (used alone)
+
+**Add-on**:
+An extra on a reservation, such as an extra person, extra print, raw soft copies, or a USB. Some add-ons allow a quantity; the others are locked to 1.
+_Avoid_: extra, upgrade, additional charge
 
 **Extension**:
 A longer session made by reserving two or more back-to-back time slots at booking.
 _Avoid_: overtime, add time
 
-**Grace period**:
-The 10 minutes a guest may be late before their reservation can be forfeited.
-_Avoid_: buffer, allowance
+**Overtime**:
+Time a session runs past its package length, billed per overtime interval at the overtime rate.
+_Avoid_: extension, extra time
 
-**Short notice**:
-A cancellation or reschedule told to the studio less than 3 working days before the time slot. After short notice or a no-show, the client's future reservations need full advance payment.
-_Avoid_: late cancellation
-
-**Quote-only service**:
-A service with no fixed price or duration, priced by quotation (the Custom Package).
-_Avoid_: custom booking, open package
+**Price snapshot**:
+The package price, session length, and overtime terms copied into a reservation, and the unit price copied into each reservation add-on, at booking time. Later price changes do not affect it.
+_Avoid_: locked price, historical price
 
 **Soft copy**:
 A digital photo file given to the customer.
 _Avoid_: digital copy, file
 
+## Session and status
+
+**Reservation status**:
+Where a reservation is: confirmed, checked in, in session, completed, cancelled, or no-show.
+_Avoid_: booking state, stage
+
+**Check-in**:
+Staff marking that the customer has arrived. The status moves from confirmed to checked in.
+_Avoid_: arrival, sign-in
+
+**Session timer**:
+The start and end times staff record when the session begins and ends. They are used to work out overtime.
+_Avoid_: stopwatch, clock
+
+**Grace period**:
+The 10 minutes a customer may be late. After that, staff may move them to the next open slot and the reservation stays confirmed.
+_Avoid_: buffer, allowance
+
+**Short notice**:
+A cancellation or reschedule told to the studio less than 3 working days before the time slot.
+_Avoid_: late cancellation
+
 **No-show**:
-A reservation whose customer never arrived. It is a final status.
+A confirmed reservation whose customer never arrived. The system sets it at closing. It is a final status.
 _Avoid_: cancelled (they are different statuses)
 
-## POS & Billing
-
-**Order**:
-The bill for one customer, usually linked to a reservation. Its status is open, finalized, or voided.
-_Avoid_: bill, invoice, transaction
-
-**Order item**:
-One line on an order, with a description, quantity, and price.
-_Avoid_: line, product
+## Payments
 
 **Payment**:
-Money recorded against an order by method, such as cash, GCash, or card.
-_Avoid_: transaction (used alone)
+Money a staff member records against a reservation after the session, by cash or QRPh, with a reference number when there is one. One reservation can have many payments.
+_Avoid_: transaction (used alone), order
 
-**Receipt**:
-The numbered proof of payment issued for an order.
-_Avoid_: invoice, OR
+**Total**:
+The package price, plus each add-on's quantity times its unit price, plus the overtime charge.
+_Avoid_: bill, invoice
 
-**Voided**:
-An order that was cancelled after it was made. Voided orders are kept, not deleted.
-_Avoid_: deleted, cancelled
+**Balance**:
+The total minus all payments made.
+_Avoid_: amount due, remaining
 
-## Inventory & Supply
+**Payment status**:
+Unpaid, partial, or paid, worked out from the balance and never stored. A completed reservation can still be unpaid.
+_Avoid_: billing status
 
-**Inventory item**:
-A product or supply the studio keeps in stock, such as frames or prints.
-_Avoid_: product, stock (used alone)
+## Records
 
-**Supplier**:
-An outside business that sells inventory items to the studio.
-_Avoid_: vendor
+**Deactivate**:
+Hide a package, add-on, or staff account by setting it inactive. Records are never hard deleted.
+_Avoid_: delete, archive
 
-**Stock movement**:
-One recorded change to an item's quantity, with its type, before and after amounts, reason, and actor. It is never edited or deleted.
-_Avoid_: stock log, inventory transaction
-
-**Reorder level**:
-The quantity at or below which an item should be restocked.
-_Avoid_: reorder point, minimum stock
+**Audit log**:
+An append-only record of each data change, login, logout, and failed login, with the old and new values. It is saved in the same transaction as the change.
+_Avoid_: history, activity log
