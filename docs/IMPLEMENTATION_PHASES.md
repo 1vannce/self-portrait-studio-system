@@ -11,7 +11,7 @@ checks for each entity before moving on.
 | 1     | Staff               | `staff`               | None                      | In progress           |
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
-| 4     | Addon               | `addons`              | None                      | Not started           |
+| 4     | Addon               | `addons`              | None                      | Complete              |
 | 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Blocked on phases 2-3 |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Blocked on phases 4-5 |
 | 7     | Payment             | `payments`            | Reservation, Staff        | Blocked on phases 1, 5 |
@@ -104,12 +104,12 @@ Rules:
 
 Table: `addons` · Module: `src/modules/addon/`
 
-- [ ] Repository CRUD with list, get by ID, create, update, and deactivate
-- [ ] Service validation for price, unit, description, and quantity behavior
-- [ ] Enforce quantity rules: add-ons that do not allow quantity are locked to 1
-- [ ] Server actions/route handlers restricted to admins
-- [ ] Add focused tests
-- [ ] Wire mutations into audit logging
+- [x] Repository CRUD with list, get by ID, create, update, and deactivate
+- [x] Service validation for price, unit, description, and quantity behavior
+- [x] Enforce quantity rules: add-ons that do not allow quantity are locked to 1
+- [x] Server actions/route handlers restricted to admins
+- [x] Add focused tests
+- [x] Wire mutations into audit logging
 
 Rules:
 
