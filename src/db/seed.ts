@@ -59,6 +59,7 @@ export async function seedDatabase(
         reservationAddons: { inserted: 0, skipped: 0 },
         payments: { inserted: 0, skipped: 0 },
         auditLogs: { inserted: 0, skipped: 0 },
+        blockedDates: { inserted: 0, skipped: 0 },
     };
 
     try {
@@ -73,7 +74,8 @@ export async function seedDatabase(
                     | typeof schema.reservations
                     | typeof schema.reservationAddons
                     | typeof schema.payments
-                    | typeof schema.auditLogs,
+                    | typeof schema.auditLogs
+                    | typeof schema.blockedDates,
                 rows: unknown[],
             ) {
                 if (rows.length === 0) {
@@ -132,6 +134,11 @@ export async function seedDatabase(
             );
             await insertRows("payments", schema.payments, data.payments);
             await insertRows("auditLogs", schema.auditLogs, data.auditLogs);
+            await insertRows(
+                "blockedDates",
+                schema.blockedDates,
+                data.blockedDates,
+            );
         });
 
         return summary;

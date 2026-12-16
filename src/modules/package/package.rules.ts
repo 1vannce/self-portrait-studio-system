@@ -15,6 +15,7 @@ export function buildNewPackageState(
     let price: string | null = null;
     let sessionMin: number | null = null;
     let isActive = true;
+    let includedPax = 1;
 
     if (input.isQuoteOnly) {
         price = null;
@@ -33,12 +34,17 @@ export function buildNewPackageState(
         isActive = input.isActive;
     }
 
+    if (input.includedPax !== undefined) {
+        includedPax = input.includedPax;
+    }
+
     return PackageStateDTO.parse({
         name: input.name,
         inclusions: input.inclusions,
         isQuoteOnly: input.isQuoteOnly,
         price,
         maxPax: input.maxPax,
+        includedPax,
         sessionMin,
         selectionMin: input.selectionMin,
         overtimeIntervalMin: input.overtimeIntervalMin,
@@ -73,6 +79,10 @@ export function applyPackageUpdate(
 
     if (input.maxPax !== undefined) {
         next.maxPax = input.maxPax;
+    }
+
+    if (input.includedPax !== undefined) {
+        next.includedPax = input.includedPax;
     }
 
     if (input.sessionMin !== undefined) {

@@ -1,0 +1,19 @@
+import { date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+// Dates the studio is closed: holidays and dates an admin blocks, such as a
+// team event. No time slot can be booked on a blocked date. There is no admin
+// screen yet; rows are added by the seed script or by hand.
+//
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
+export const blockedDates = pgTable("blocked_dates", {
+    id: uuid("id").defaultRandom().primaryKey(),
+    date: date("date", { mode: "string" }).notNull().unique(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+        .defaultNow()
+        .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+        .defaultNow()
+        .notNull(),
+}).enableRLS();

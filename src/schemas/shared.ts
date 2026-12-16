@@ -129,6 +129,11 @@ export const timestampSchema = z.coerce.date({
     error: "Enter a valid date and time.",
 });
 
+/** A calendar date as "YYYY-MM-DD", read in studio local time (Asia/Manila). */
+export const studioDateSchema = z.iso.date({
+    error: "Enter a valid date (YYYY-MM-DD).",
+});
+
 export const jsonObjectSchema = z.record(z.string(), z.unknown(), {
     error: "Enter a valid JSON object.",
 });

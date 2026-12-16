@@ -6,6 +6,7 @@ import {
     addons,
     auditAction,
     auditLogs,
+    blockedDates,
     customers,
     packages,
     paymentMethod,
@@ -138,6 +139,7 @@ describe("Column definitions", () => {
             "is_quote_only",
             "price",
             "max_pax",
+            "included_pax",
             "session_min",
             "selection_min",
             "overtime_interval_min",
@@ -157,9 +159,32 @@ describe("Column definitions", () => {
         expect(packages.maxPax.columnType).toBe("PgInteger");
         expect(packages.isActive.notNull).toBe(true);
         expect(packages.isActive.default).toBe(true);
+        expect(packages.includedPax.columnType).toBe("PgInteger");
+        expect(packages.includedPax.notNull).toBe(true);
+        expect(packages.includedPax.default).toBe(1);
         expect(
             getTableConfig(packages).checks.map((candidate) => candidate.name),
-        ).toEqual(["packages_quote_only_terms_check"]);
+        ).toEqual([
+            "packages_quote_only_terms_check",
+            "packages_included_pax_check",
+        ]);
+    });
+
+    it("blocked_dates has one row per date and RLS enabled", () => {
+        expect(getTableName(blockedDates)).toBe("blocked_dates");
+        expect(columnNames(blockedDates)).toEqual([
+            "id",
+            "date",
+            "reason",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(blockedDates.id.primary).toBe(true);
+        expect(blockedDates.date.columnType).toBe("PgDateString");
+        expect(blockedDates.date.notNull).toBe(true);
+        expect(blockedDates.date.isUnique).toBe(true);
+        expect(blockedDates.reason.notNull).toBe(true);
+        expect(getTableConfig(blockedDates).enableRLS).toBe(true);
     });
 
     it("addons has the expected columns, types, and defaults", () => {
@@ -394,7 +419,20 @@ describe("Indexes", () => {
                 name: "reservations_scheduled_at_idx",
                 columns: ["scheduled_at"],
             },
+            {
+                name: "reservations_held_scheduled_at_key",
+                columns: ["scheduled_at"],
+            },
         ]);
+    });
+
+    it("lets only one held reservation start at a given time", () => {
+        const heldIndex = getTableConfig(reservations).indexes.find(
+            (tableIndex) =>
+                tableIndex.config.name === "reservations_held_scheduled_at_key",
+        );
+        expect(heldIndex?.config.unique).toBe(true);
+        expect(heldIndex?.config.where).toBeDefined();
     });
 
     it("indexes reservation_addons foreign keys", () => {

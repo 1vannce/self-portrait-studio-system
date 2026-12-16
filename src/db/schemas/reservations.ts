@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
     index,
     integer,
@@ -5,6 +6,7 @@ import {
     pgTable,
     text,
     timestamp,
+    uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core";
 
@@ -57,5 +59,14 @@ export const reservations = pgTable(
         index("reservations_customer_id_idx").on(table.customerId),
         index("reservations_package_id_idx").on(table.packageId),
         index("reservations_scheduled_at_idx").on(table.scheduledAt),
+        // Two reservations that still hold their time slot cannot start at
+        // the same time. Keep the status list in step with
+        // RELEASED_RESERVATION_STATUSES below.
+        uniqueIndex("reservations_held_scheduled_at_key")
+            .on(table.scheduledAt)
+            .where(sql`"status" NOT IN ('cancelled', 'no_show')`),
     ],
 );
+
+/** Statuses whose reservation no longer holds its time slot. */
+export const RELEASED_RESERVATION_STATUSES = ["cancelled", "no_show"] as const;

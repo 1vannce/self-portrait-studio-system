@@ -72,6 +72,27 @@ describe("Seed data", () => {
         }
     });
 
+    it("sets the people included in each package price", () => {
+        const includedPax = Object.fromEntries(
+            data.packages.map((row) => [row.name, row.includedPax]),
+        );
+        expect(includedPax).toEqual({
+            "Solo/Duo": 2,
+            Squad: 4,
+            "Custom Package": 1,
+        });
+        for (const row of data.packages) {
+            expect(row.includedPax).toBeLessThanOrEqual(row.maxPax);
+        }
+    });
+
+    it("seeds unique blocked dates with a reason", () => {
+        expect(data.blockedDates.length).toBeGreaterThan(0);
+        const dates = data.blockedDates.map((row) => row.date);
+        expect(new Set(dates).size).toBe(dates.length);
+        expect(dates).toContain("2026-12-25");
+    });
+
     it("keeps every foreign key and snapshot consistent", () => {
         const staffIds = new Set(data.staff.map((row) => row.id));
         const customerIds = new Set(data.customers.map((row) => row.id));

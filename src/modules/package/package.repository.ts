@@ -34,6 +34,7 @@ function toAuditValues(row: ResponsePackageDTO): Record<string, unknown> {
         isQuoteOnly: row.isQuoteOnly,
         price: row.price,
         maxPax: row.maxPax,
+        includedPax: row.includedPax,
         sessionMin: row.sessionMin,
         selectionMin: row.selectionMin,
         overtimeIntervalMin: row.overtimeIntervalMin,
