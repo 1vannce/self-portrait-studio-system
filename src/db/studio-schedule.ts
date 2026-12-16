@@ -14,6 +14,18 @@ export const STUDIO_SCHEDULE_CONFIG = {
     gracePeriodMinutes: 10,
     /** Notice given less than this many working days before the slot is short notice. */
     advanceNoticeWorkingDays: 3,
+    /**
+     * Reservations start on the hour and each holds one hour, which covers the
+     * session and the photo selection.
+     */
+    bookingIntervalMinutes: 60,
+    /**
+     * No reservation starts during the lunch break. Assumed to be 12:00 to
+     * 1:00 PM every day until the studio confirms the time.
+     */
+    lunchBreak: { startTime: "12:00", endTime: "13:00" },
+    /** Studio local time is Asia/Manila, UTC+8 all year (no daylight saving). */
+    utcOffsetMinutes: 8 * 60,
 } as const;
 
 export type SlotTimes = { date: string; startTime: string; endTime: string };
@@ -96,6 +108,124 @@ export function generateDaySlots(
         });
     }
     return slots;
+}
+
+// ---------------------------------------------------------------------------
+// Booking start times (on the hour, minus lunch, blocked dates, and held hours)
+// ---------------------------------------------------------------------------
+
+/** Whether a customer can still pick a start time. */
+export type StartTimeStatus = "open" | "booked" | "past";
+
+export type StartTimeAvailability = {
+    /** Studio local time, "HH:MM". */
+    startTime: string;
+    /** The same moment as an instant, ready for `reservations.scheduled_at`. */
+    scheduledAt: Date;
+    status: StartTimeStatus;
+};
+
+export type DayAvailability = {
+    date: string;
+    /** A holiday or a date an admin blocked. Blocked days list no start times. */
+    isBlocked: boolean;
+    startTimes: StartTimeAvailability[];
+};
+
+const MINUTE_MS = 60 * 1000;
+
+/** The instant at which a studio local date and time happens. */
+export function toStudioInstant(date: string, time: string): Date {
+    const midnightUtc = parseDate(date).getTime();
+    return new Date(
+        midnightUtc +
+            toSeconds(time) * 1000 -
+            STUDIO_SCHEDULE_CONFIG.utcOffsetMinutes * MINUTE_MS,
+    );
+}
+
+/** The studio local date ("YYYY-MM-DD") of an instant. */
+export function toStudioDate(instant: Date): string {
+    return formatDate(
+        new Date(
+            instant.getTime() +
+                STUDIO_SCHEDULE_CONFIG.utcOffsetMinutes * MINUTE_MS,
+        ),
+    );
+}
+
+/** The first instant of a studio local day and the first instant of the next one. */
+export function studioDayBounds(date: string): { start: Date; end: Date } {
+    const start = toStudioInstant(date, "00:00");
+    return { start, end: new Date(start.getTime() + 24 * 60 * MINUTE_MS) };
+}
+
+/**
+ * Hourly start times from opening to the last hour that ends by closing
+ * (8:00 AM to 5:00 PM), without any hour that overlaps the lunch break.
+ */
+export function listBookingStartTimes(): string[] {
+    const { operatingHours, bookingIntervalMinutes, lunchBreak } =
+        STUDIO_SCHEDULE_CONFIG;
+    const open = toMinutes(operatingHours.openTime);
+    const close = toMinutes(operatingHours.closeTime);
+    const lunchStart = toMinutes(lunchBreak.startTime);
+    const lunchEnd = toMinutes(lunchBreak.endTime);
+    const startTimes: string[] = [];
+    for (
+        let start = open;
+        start + bookingIntervalMinutes <= close;
+        start += bookingIntervalMinutes
+    ) {
+        const end = start + bookingIntervalMinutes;
+        if (start < lunchEnd && end > lunchStart) {
+            continue;
+        }
+        startTimes.push(toTime(start));
+    }
+    return startTimes;
+}
+
+/**
+ * The start times of one studio day and whether each can be booked.
+ *
+ * `heldStarts` are the `scheduled_at` values of reservations that still hold
+ * their time slot (not cancelled or no-show). Each holds one booking interval,
+ * so a reservation at 10:20 also takes the 11:00 start. A start time at or
+ * before `now` is past.
+ */
+export function getDayAvailability(input: {
+    date: string;
+    now: Date;
+    isBlocked: boolean;
+    heldStarts: Date[];
+}): DayAvailability {
+    parseDate(input.date);
+    if (input.isBlocked) {
+        return { date: input.date, isBlocked: true, startTimes: [] };
+    }
+    const intervalMs =
+        STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes * MINUTE_MS;
+    const startTimes = listBookingStartTimes().map(
+        (startTime): StartTimeAvailability => {
+            const scheduledAt = toStudioInstant(input.date, startTime);
+            const start = scheduledAt.getTime();
+            let status: StartTimeStatus = "open";
+            if (start <= input.now.getTime()) {
+                status = "past";
+            } else if (
+                input.heldStarts.some(
+                    (held) =>
+                        held.getTime() < start + intervalMs &&
+                        start < held.getTime() + intervalMs,
+                )
+            ) {
+                status = "booked";
+            }
+            return { startTime, scheduledAt, status };
+        },
+    );
+    return { date: input.date, isBlocked: false, startTimes };
 }
 
 // ---------------------------------------------------------------------------
