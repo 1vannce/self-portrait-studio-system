@@ -112,6 +112,10 @@ export function generateDaySlots(
 
 // ---------------------------------------------------------------------------
 // Booking start times (on the hour, minus lunch, blocked dates, and held hours)
+//
+// Each reservation holds one booking interval. An extension is a second
+// reservation in the next hour, so it holds its own interval. Overtime past
+// the hour is not modelled here.
 // ---------------------------------------------------------------------------
 
 /** Whether a customer can still pick a start time. */
@@ -127,7 +131,7 @@ export type StartTimeAvailability = {
 
 export type DayAvailability = {
     date: string;
-    /** A holiday or a date an admin blocked. Blocked days list no start times. */
+    /** A blocked date, such as a public holiday or a team event. It lists no start times. */
     isBlocked: boolean;
     startTimes: StartTimeAvailability[];
 };
@@ -229,7 +233,7 @@ export function getDayAvailability(input: {
 }
 
 // ---------------------------------------------------------------------------
-// Session extensions (two or more back-to-back slots, reserved at booking)
+// Back-to-back slots (an extension books each slot as its own reservation)
 // ---------------------------------------------------------------------------
 
 /** True when the slots are on one day and each starts when the previous one ends. */

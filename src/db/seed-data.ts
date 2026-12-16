@@ -351,7 +351,9 @@ export function buildSeedData(now: Date = new Date()): SeedData {
 
     const confirmedScheduledAt = manilaAt(now, 2, "10:00");
 
-    const checkedInScheduledAt = addMinutes(now, 20);
+    // An hour after the in-session reservation starts, so their one-hour
+    // holds do not overlap (reservations_no_overlapping_holds).
+    const checkedInScheduledAt = addMinutes(now, 60);
     const checkedInUpdatedAt = addMinutes(now, -2);
 
     const inSessionStartedAt = addMinutes(now, -5);
@@ -743,7 +745,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         },
     ];
 
-    // Holidays and admin-blocked dates when no reservation can start.
+    // Blocked dates: public holidays and dates the studio closes.
     const blockedDates: BlockedDateSeed[] = [
         ["2026-12-25", "Christmas Day"],
         ["2026-12-30", "Rizal Day"],

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { getTableName } from "drizzle-orm";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
@@ -11,6 +14,7 @@ import {
     packages,
     paymentMethod,
     payments,
+    RELEASED_RESERVATION_STATUSES,
     reservationAddons,
     reservations,
     reservationStatus,
@@ -18,6 +22,7 @@ import {
     staffRole,
 } from "@/db/schemas";
 import * as compatibilityBarrel from "@/db/schema";
+import { STUDIO_SCHEDULE_CONFIG } from "@/db/studio-schedule";
 
 function columnsOf(table: PgTable) {
     return getTableConfig(table).columns;
@@ -419,20 +424,27 @@ describe("Indexes", () => {
                 name: "reservations_scheduled_at_idx",
                 columns: ["scheduled_at"],
             },
-            {
-                name: "reservations_held_scheduled_at_key",
-                columns: ["scheduled_at"],
-            },
         ]);
     });
 
-    it("lets only one held reservation start at a given time", () => {
-        const heldIndex = getTableConfig(reservations).indexes.find(
-            (tableIndex) =>
-                tableIndex.config.name === "reservations_held_scheduled_at_key",
+    it("stops overlapping held reservations in the custom migration", () => {
+        const migration = readFileSync(
+            path.resolve(
+                __dirname,
+                "../../../drizzle/0006_reservation_hold_overlap.sql",
+            ),
+            "utf8",
         );
-        expect(heldIndex?.config.unique).toBe(true);
-        expect(heldIndex?.config.where).toBeDefined();
+        const releasedList = RELEASED_RESERVATION_STATUSES.map(
+            (status) => `'${status}'`,
+        ).join(", ");
+        expect(migration).toContain(
+            `EXCLUDE USING gist ("reservation_hold_range"("scheduled_at") WITH &&) WHERE ("status" NOT IN (${releasedList}))`,
+        );
+        expect(migration).toContain(
+            `interval '${STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes / 60} hour'`,
+        );
+        expect(STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes % 60).toBe(0);
     });
 
     it("indexes reservation_addons foreign keys", () => {

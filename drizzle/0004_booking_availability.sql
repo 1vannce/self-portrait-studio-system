@@ -9,5 +9,4 @@ CREATE TABLE "blocked_dates" (
 --> statement-breakpoint
 ALTER TABLE "blocked_dates" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "packages" ADD COLUMN "included_pax" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
-CREATE UNIQUE INDEX "reservations_held_scheduled_at_key" ON "reservations" USING btree ("scheduled_at") WHERE "status" NOT IN ('cancelled', 'no_show');--> statement-breakpoint
 ALTER TABLE "packages" ADD CONSTRAINT "packages_included_pax_check" CHECK ("packages"."included_pax" >= 1 AND "packages"."included_pax" <= "packages"."max_pax");

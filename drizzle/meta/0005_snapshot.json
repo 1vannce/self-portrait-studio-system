@@ -1,6 +1,6 @@
 {
-  "id": "69c944f4-a442-4fd9-ad30-0be7375878c2",
-  "prevId": "6448f6e1-e889-40fa-a07f-8d4a899293b8",
+  "id": "3eb93957-02d0-4cfd-bbe6-c20a6b340d08",
+  "prevId": "f741d5dc-397b-48f6-9709-e05dd83d041c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -825,22 +825,6 @@
           "isUnique": false,
           "with": {},
           "method": "btree",
-          "concurrently": false
-        },
-        "reservations_held_scheduled_at_key": {
-          "name": "reservations_held_scheduled_at_key",
-          "columns": [
-            {
-              "expression": "scheduled_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"status\" NOT IN ('cancelled', 'no_show')",
           "concurrently": false
         }
       },

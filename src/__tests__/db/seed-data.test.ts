@@ -86,6 +86,19 @@ describe("Seed data", () => {
         }
     });
 
+    it("never overlaps two reservations that hold their time slot", () => {
+        const holdMs = 60 * 60 * 1000;
+        const held = data.reservations
+            .filter((row) => !["cancelled", "no_show"].includes(row.status))
+            .map((row) => row.scheduledAt.getTime())
+            .sort((a, b) => a - b);
+        for (let index = 1; index < held.length; index += 1) {
+            expect(held[index] - held[index - 1]).toBeGreaterThanOrEqual(
+                holdMs,
+            );
+        }
+    });
+
     it("seeds unique blocked dates with a reason", () => {
         expect(data.blockedDates.length).toBeGreaterThan(0);
         const dates = data.blockedDates.map((row) => row.date);
