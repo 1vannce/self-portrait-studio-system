@@ -34,7 +34,7 @@ export default function LogInForm() {
                 return;
             }
 
-            router.push("/");
+            router.push("/today");
             router.refresh();
         } catch {
             setError("Unable to sign in. Please try again.");

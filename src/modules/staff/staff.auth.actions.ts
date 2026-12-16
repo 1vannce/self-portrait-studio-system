@@ -96,3 +96,17 @@ export async function signInStaffAction(
 
     return { success: true, data: staffMember };
 }
+
+export async function signOutStaffAction(): Promise<ActionResult<null>> {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+        const localResult = await supabase.auth.signOut({ scope: "local" });
+        if (localResult.error) {
+            return failure("UNKNOWN", "Unable to sign out. Please try again.");
+        }
+    }
+
+    return { success: true, data: null };
+}
