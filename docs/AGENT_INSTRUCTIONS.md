@@ -50,6 +50,9 @@ authenticated` alone is not authorization. Updates require `USING` and
 14. **Document meaningful changes.** Update architecture, setup instructions,
     or the prompt template whenever a data boundary, integration, or workflow
     changes.
+15. **Avoid ternary operators.** Use `if/else`, early returns, or lookup maps,
+    even when it takes more lines. Do not swap ternaries for `&&`/`||` chains
+    or other one-line workarounds.
 
 ## Implementation checklist
 
