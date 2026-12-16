@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { db } from "./index";
+import { getDb } from "./index";
 
 const DEFAULT_PING_TIMEOUT_MS = 3_000;
 
@@ -34,6 +34,8 @@ export async function pingDatabase(
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
     try {
+        const db = getDb();
+
         await Promise.race([
             db.execute(sql`select 1`),
             new Promise<never>((_, reject) => {

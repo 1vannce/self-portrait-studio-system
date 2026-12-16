@@ -10,7 +10,7 @@ const dbMocks = vi.hoisted(() => ({
 const auditMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/db", () => ({
-    db: { transaction: dbMocks.transaction },
+    getDb: () => ({ transaction: dbMocks.transaction }),
 }));
 
 vi.mock("@/modules/audit-log/audit-log.repository", () => ({

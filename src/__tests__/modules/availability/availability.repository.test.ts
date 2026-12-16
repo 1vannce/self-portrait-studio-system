@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({ select: vi.fn() }));
 
-vi.mock("@/db", () => ({ db: { select: dbMocks.select } }));
+vi.mock("@/db", () => ({
+    getDb: () => ({ select: dbMocks.select }),
+}));
 
 import {
     getBlockedDatesRepo,

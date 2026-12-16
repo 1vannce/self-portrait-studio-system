@@ -2,7 +2,7 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { packages } from "@/db/schemas";
 import {
     PackageStateDTO,
@@ -50,6 +50,7 @@ export async function insertPackageRepo(
     context: PackageMutationContext = defaultMutationContext,
 ): Promise<ResponsePackageDTO> {
     const input = PackageStateDTO.parse(packageData);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [row] = await tx.insert(packages).values(input).returning();
@@ -76,6 +77,7 @@ export async function getAllPackagesRepo(
     limit?: number,
     offset?: number,
 ): Promise<ResponsePackageDTO[]> {
+    const db = getDb();
     let rows: ResponsePackageDTO[];
 
     if (limit !== undefined) {
@@ -106,6 +108,7 @@ export async function getActivePackagesRepo(
     limit?: number,
     offset?: number,
 ): Promise<ResponsePackageDTO[]> {
+    const db = getDb();
     let rows: ResponsePackageDTO[];
 
     if (limit !== undefined) {
@@ -138,6 +141,7 @@ export async function getPackageByIdRepo(
     id: string,
 ): Promise<ResponsePackageDTO | null> {
     const packageId = uuidSchema.parse(id);
+    const db = getDb();
     const [found] = await db
         .select()
         .from(packages)
@@ -158,6 +162,7 @@ export async function updatePackageRepo(
 ): Promise<ResponsePackageDTO | null> {
     const packageId = uuidSchema.parse(id);
     const input = UpdatePackageDTO.parse(packageData);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [existingRow] = await tx
@@ -214,6 +219,7 @@ export async function deactivatePackageRepo(
     context: PackageMutationContext = defaultMutationContext,
 ): Promise<ResponsePackageDTO | null> {
     const packageId = uuidSchema.parse(id);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [existingRow] = await tx
