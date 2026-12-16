@@ -2,7 +2,7 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { customers } from "@/db/schemas";
 import {
     CreateCustomerDTO,
@@ -40,6 +40,7 @@ export async function insertCustomerRepo(
     context: CustomerMutationContext = defaultMutationContext,
 ): Promise<ResponseCustomerDTO> {
     const input = CreateCustomerDTO.parse(customer);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [row] = await tx.insert(customers).values(input).returning();
@@ -66,6 +67,7 @@ export async function getAllCustomersRepo(
     limit?: number,
     offset?: number,
 ): Promise<ResponseCustomerDTO[]> {
+    const db = getDb();
     let rows: ResponseCustomerDTO[];
 
     if (limit !== undefined) {
@@ -89,6 +91,7 @@ export async function getCustomerByIdRepo(
     id: string,
 ): Promise<ResponseCustomerDTO | null> {
     const customerId = uuidSchema.parse(id);
+    const db = getDb();
     const [found] = await db
         .select()
         .from(customers)
@@ -102,6 +105,7 @@ export async function getCustomerByMobileRepo(
     mobile: string,
 ): Promise<ResponseCustomerDTO | null> {
     const normalizedMobile = phoneSchema.parse(mobile);
+    const db = getDb();
     const [found] = await db
         .select()
         .from(customers)
@@ -118,6 +122,7 @@ export async function updateCustomerRepo(
 ): Promise<ResponseCustomerDTO | null> {
     const customerId = uuidSchema.parse(id);
     const input = UpdateCustomerDTO.parse(customer);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [existingRow] = await tx

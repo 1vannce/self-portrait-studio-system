@@ -3,18 +3,33 @@ import postgres from "postgres";
 
 import * as schema from "./schemas";
 
-const connectionString = process.env.DATABASE_URL;
+function createDb() {
+    const connectionString = process.env.DATABASE_URL;
 
-if (!connectionString) {
-    throw new Error("DATABASE_URL is required to connect to the database.");
+    if (!connectionString) {
+        throw new Error(
+            "DATABASE_URL is required to connect to the database.",
+        );
+    }
+
+    const client = postgres(connectionString, { prepare: false });
+
+    return drizzle({ client, schema });
 }
 
-const client = postgres(connectionString, { prepare: false });
+let database: ReturnType<typeof createDb> | undefined;
 
-export const db = drizzle({ client, schema });
+export function getDb() {
+    if (database) {
+        return database;
+    }
 
-export type Database = typeof db;
+    database = createDb();
+    return database;
+}
+
+export type Database = ReturnType<typeof getDb>;
 export type DbTransaction = Parameters<
-    Parameters<typeof db.transaction>[0]
+    Parameters<Database["transaction"]>[0]
 >[0];
 export type DatabaseExecutor = Database | DbTransaction;

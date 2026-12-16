@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, sql } from "drizzle-orm";
 
-import { db, type DbTransaction } from "@/db";
+import { getDb, type DbTransaction } from "@/db";
 import { staff } from "@/db/schemas";
 import { insertAuditLogRepo } from "@/modules/audit-log/audit-log.repository";
 import {
@@ -59,6 +59,7 @@ export async function insertStaffRepo(
     context: StaffMutationContext = defaultMutationContext,
 ): Promise<StaffRecord> {
     const input = CreateStaffRecordDTO.parse(staffData);
+    const db = getDb();
 
     const created = await db.transaction(async (tx) => {
         const [row] = await tx.insert(staff).values(input).returning();
@@ -84,6 +85,7 @@ export async function insertStaffRepo(
 }
 
 export async function getAllStaffRepo(): Promise<StaffRecord[]> {
+    const db = getDb();
     const rows = await db.select().from(staff).orderBy(asc(staff.fullName));
 
     return rows.map((row) => parseStaffRecord(row));
@@ -92,6 +94,7 @@ export async function getAllStaffRepo(): Promise<StaffRecord[]> {
 export async function getStaffByIdRepo(
     id: string,
 ): Promise<StaffRecord | null> {
+    const db = getDb();
     const [found] = await db
         .select()
         .from(staff)
@@ -105,6 +108,7 @@ export async function getStaffByEmailRepo(
     email: string,
 ): Promise<StaffRecord | null> {
     const normalizedEmail = email.trim().toLowerCase();
+    const db = getDb();
     const [found] = await db
         .select()
         .from(staff)
@@ -118,6 +122,7 @@ export async function getStaffByAuthUserIdRepo(
     authUserId: string,
 ): Promise<StaffRecord | null> {
     const parsedAuthUserId = uuidSchema.parse(authUserId);
+    const db = getDb();
     const [found] = await db
         .select()
         .from(staff)
@@ -133,6 +138,7 @@ export async function updateStaffRepo(
     context: StaffMutationContext = defaultMutationContext,
 ): Promise<StaffRecord | null> {
     const input = UpdateStaffDTO.parse(staffData);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const activeAdmins = await lockActiveAdmins(tx);
@@ -194,6 +200,8 @@ export async function deactivateStaffRepo(
     id: string,
     context: StaffMutationContext = defaultMutationContext,
 ): Promise<StaffRecord | null> {
+    const db = getDb();
+
     return db.transaction(async (tx) => {
         const activeAdmins = await lockActiveAdmins(tx);
         const [existingRow] = await tx

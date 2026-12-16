@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const executeMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/db/index", () => ({
-  db: { execute: executeMock },
+  getDb: () => ({ execute: executeMock }),
 }));
 
 import { logDatabaseConnectionStatus, pingDatabase } from "@/db/ping";

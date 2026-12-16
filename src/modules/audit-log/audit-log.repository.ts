@@ -1,6 +1,6 @@
 import "server-only";
 
-import { db, type DatabaseExecutor } from "@/db";
+import { getDb, type DatabaseExecutor } from "@/db";
 import { auditLogs } from "@/db/schemas";
 import {
     CreateAuditLogDTO,
@@ -10,7 +10,7 @@ import {
 
 export async function insertAuditLogRepo(
     auditData: CreateAuditLogInput,
-    executor: DatabaseExecutor = db,
+    executor: DatabaseExecutor = getDb(),
 ): Promise<ResponseAuditLogDTO> {
     const input = CreateAuditLogDTO.parse(auditData);
     const [created] = await executor

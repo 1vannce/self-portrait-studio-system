@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, gte, lt, lte, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { db } from "@/db";
+import { getDb } from "@/db";
 import {
     blockedDates,
     RELEASED_RESERVATION_STATUSES,
@@ -19,6 +19,7 @@ export async function getBlockedDatesRepo(
     from: string,
     to: string,
 ): Promise<string[]> {
+    const db = getDb();
     const rows = await db
         .select({ date: blockedDates.date })
         .from(blockedDates)
@@ -33,6 +34,7 @@ export async function getBlockedDatesRepo(
  * reservations that still hold their time slot.
  */
 export async function getHeldStartsRepo(from: Date, to: Date): Promise<Date[]> {
+    const db = getDb();
     const rows = await db
         .select({ scheduledAt: reservations.scheduledAt })
         .from(reservations)

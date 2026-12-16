@@ -2,7 +2,7 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { addons } from "@/db/schemas";
 import {
     AddonStateDTO,
@@ -45,6 +45,7 @@ export async function insertAddonRepo(
     context: AddonMutationContext = defaultMutationContext,
 ): Promise<ResponseAddonDTO> {
     const input = AddonStateDTO.parse(addonData);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [row] = await tx.insert(addons).values(input).returning();
@@ -71,6 +72,8 @@ export async function getAllAddonsRepo(
     limit?: number,
     offset?: number,
 ): Promise<ResponseAddonDTO[]> {
+    const db = getDb();
+
     if (limit === undefined) {
         const selected = await db
             .select()
@@ -99,6 +102,8 @@ export async function getActiveAddonsRepo(
     limit?: number,
     offset?: number,
 ): Promise<ResponseAddonDTO[]> {
+    const db = getDb();
+
     if (limit === undefined) {
         const selected = await db
             .select()
@@ -129,6 +134,7 @@ export async function getAddonByIdRepo(
     id: string,
 ): Promise<ResponseAddonDTO | null> {
     const addonId = uuidSchema.parse(id);
+    const db = getDb();
     const [found] = await db
         .select()
         .from(addons)
@@ -149,6 +155,7 @@ export async function updateAddonRepo(
 ): Promise<ResponseAddonDTO | null> {
     const addonId = uuidSchema.parse(id);
     const input = UpdateAddonDTO.parse(addonData);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [existingRow] = await tx
@@ -205,6 +212,7 @@ export async function deactivateAddonRepo(
     context: AddonMutationContext = defaultMutationContext,
 ): Promise<ResponseAddonDTO | null> {
     const addonId = uuidSchema.parse(id);
+    const db = getDb();
 
     return db.transaction(async (tx) => {
         const [existingRow] = await tx

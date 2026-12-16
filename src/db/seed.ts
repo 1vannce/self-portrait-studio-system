@@ -45,10 +45,11 @@ export async function seedDatabase(
         staffAuthUserIds.set(staffMember.id, authUser.id);
     }
 
-    const [{ db }, schema] = await Promise.all([
+    const [{ getDb }, schema] = await Promise.all([
         import("./index"),
         import("./schemas"),
     ]);
+    const db = getDb();
 
     const summary: SeedSummary = {
         staff: { inserted: 0, skipped: 0 },
