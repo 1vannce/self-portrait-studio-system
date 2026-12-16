@@ -45,6 +45,7 @@ type PaymentSeed = Omit<
     amount: string;
 };
 type AuditLogSeed = z.infer<typeof schemas.ResponseAuditLogDTO>;
+type BlockedDateSeed = z.infer<typeof schemas.ResponseBlockedDateDTO>;
 
 export type SeedData = {
     staff: StaffSeed[];
@@ -55,6 +56,7 @@ export type SeedData = {
     reservationAddons: ReservationAddonSeed[];
     payments: PaymentSeed[];
     auditLogs: AuditLogSeed[];
+    blockedDates: BlockedDateSeed[];
 };
 
 const MINUTE_MS = 60 * 1000;
@@ -69,6 +71,7 @@ const ID_GROUP = {
     reservationAddons: 6,
     payments: 7,
     auditLogs: 8,
+    blockedDates: 9,
 } as const;
 
 function seedId(group: number, index: number): string {
@@ -195,6 +198,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         isQuoteOnly: false,
         price: "500.00",
         maxPax: 8,
+        includedPax: 2,
         sessionMin: 15,
         selectionMin: 10,
         overtimeIntervalMin: 15,
@@ -212,6 +216,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         isQuoteOnly: false,
         price: "1000.00",
         maxPax: 8,
+        includedPax: 4,
         sessionMin: 30,
         selectionMin: 20,
         overtimeIntervalMin: 15,
@@ -229,6 +234,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         isQuoteOnly: true,
         price: null,
         maxPax: 8,
+        includedPax: 1,
         sessionMin: null,
         selectionMin: 30,
         overtimeIntervalMin: 15,
@@ -345,7 +351,9 @@ export function buildSeedData(now: Date = new Date()): SeedData {
 
     const confirmedScheduledAt = manilaAt(now, 2, "10:00");
 
-    const checkedInScheduledAt = addMinutes(now, 20);
+    // An hour after the in-session reservation starts, so their one-hour
+    // holds do not overlap (reservations_no_overlapping_holds).
+    const checkedInScheduledAt = addMinutes(now, 60);
     const checkedInUpdatedAt = addMinutes(now, -2);
 
     const inSessionStartedAt = addMinutes(now, -5);
@@ -737,6 +745,20 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         },
     ];
 
+    // Blocked dates: public holidays and dates the studio closes.
+    const blockedDates: BlockedDateSeed[] = [
+        ["2026-12-25", "Christmas Day"],
+        ["2026-12-30", "Rizal Day"],
+        ["2026-12-31", "Last day of the year"],
+        ["2027-01-01", "New Year's Day"],
+    ].map(([date, reason], index) => ({
+        id: seedId(ID_GROUP.blockedDates, index + 1),
+        date,
+        reason,
+        createdAt: catalogCreatedAt,
+        updatedAt: catalogCreatedAt,
+    }));
+
     return {
         staff,
         customers,
@@ -746,6 +768,7 @@ export function buildSeedData(now: Date = new Date()): SeedData {
         reservationAddons,
         payments,
         auditLogs,
+        blockedDates,
     };
 }
 
@@ -773,6 +796,7 @@ export function validateSeedData(data: SeedData): void {
         ],
         ["payments", schemas.ResponsePaymentDTO, data.payments],
         ["auditLogs", schemas.ResponseAuditLogDTO, data.auditLogs],
+        ["blockedDates", schemas.ResponseBlockedDateDTO, data.blockedDates],
     ];
 
     for (const [name, schema, rows] of checks) {

@@ -31,12 +31,20 @@ One customer's booking of a package at a scheduled time. It has a unique reserva
 _Avoid_: appointment
 
 **Time slot**:
-A date with a start and end time that a reservation can take, within opening hours (8:00 AM to 6:00 PM, Asia/Manila).
+A date with a start and end time that a reservation can take, within opening hours (8:00 AM to 6:00 PM, Asia/Manila). Reservations start on the hour and each holds one hour; none starts during the lunch break or on a blocked date.
 _Avoid_: schedule, booking slot
 
 **Pax**:
 The number of people in a session. A package sets the max pax. Pets are counted separately.
 _Avoid_: headcount, party size
+
+**Included pax**:
+The number of people a package price covers, such as 2 for Solo/Duo and 4 for Squad. Kids aged 6 to 12 fill these places first; only people beyond it need an add-on.
+_Avoid_: free pax, base pax
+
+**Blocked date**:
+A date the studio is closed, such as a holiday or a team event an admin blocks. No reservation can start on it.
+_Avoid_: closed day, holiday (used alone)
 
 **Occasion**:
 The optional reason for the session, such as a birthday.

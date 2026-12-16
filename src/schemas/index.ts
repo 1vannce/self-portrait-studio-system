@@ -1,5 +1,6 @@
 export * from "./addons";
 export * from "./audit-logs";
+export * from "./blocked-dates";
 export * from "./customers";
 export * from "./packages";
 export * from "./payments";

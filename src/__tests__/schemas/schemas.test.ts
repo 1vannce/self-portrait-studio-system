@@ -12,6 +12,7 @@ import {
   StaffLoginFieldsDTO,
   ResponseAddonDTO,
   ResponseAuditLogDTO,
+  ResponseBlockedDateDTO,
   ResponseCustomerDTO,
   ResponsePackageDTO,
   ResponsePaymentDTO,
@@ -82,6 +83,7 @@ describe("Package DTOs", () => {
     isQuoteOnly: false,
     price: "500.00",
     maxPax: 2,
+    includedPax: 2,
     sessionMin: 15,
     selectionMin: 10,
     overtimeIntervalMin: 15,
@@ -575,5 +577,82 @@ describe("Audit Log DTOs", () => {
         createdAt: timestamp,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("Package included pax", () => {
+  const fixedPackage = {
+    name: "Squad",
+    inclusions: "4 pax included",
+    isQuoteOnly: false,
+    price: "1000.00",
+    maxPax: 8,
+    sessionMin: 30,
+    selectionMin: 20,
+    overtimeIntervalMin: 15,
+    overtimeRate: "150.00",
+  };
+
+  it("is optional on create and must be at least 1", () => {
+    expect(CreatePackageDTO.safeParse(fixedPackage).success).toBe(true);
+    expect(
+      CreatePackageDTO.safeParse({ ...fixedPackage, includedPax: 4 }).success,
+    ).toBe(true);
+    expect(
+      CreatePackageDTO.safeParse({ ...fixedPackage, includedPax: 0 }).success,
+    ).toBe(false);
+  });
+
+  it("cannot be more than the max pax", () => {
+    const result = CreatePackageDTO.safeParse({
+      ...fixedPackage,
+      maxPax: 2,
+      includedPax: 4,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["includedPax"]);
+  });
+
+  it("is required on package responses", () => {
+    const response = {
+      ...fixedPackage,
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    expect(ResponsePackageDTO.safeParse(response).success).toBe(false);
+    expect(
+      ResponsePackageDTO.safeParse({ ...response, includedPax: 4 }).success,
+    ).toBe(true);
+  });
+});
+
+describe("Blocked date DTO", () => {
+  const blockedDate = {
+    id: "550e8400-e29b-41d4-a716-446655440000",
+    date: "2026-12-25",
+    reason: "Christmas Day",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  it("accepts a calendar date with a reason", () => {
+    expect(ResponseBlockedDateDTO.safeParse(blockedDate).success).toBe(true);
+  });
+
+  it("rejects malformed dates and an empty reason", () => {
+    expect(
+      ResponseBlockedDateDTO.safeParse({ ...blockedDate, date: "2026-02-30" })
+        .success,
+    ).toBe(false);
+    expect(
+      ResponseBlockedDateDTO.safeParse({ ...blockedDate, date: "25/12/2026" })
+        .success,
+    ).toBe(false);
+    expect(
+      ResponseBlockedDateDTO.safeParse({ ...blockedDate, reason: " " })
+        .success,
+    ).toBe(false);
   });
 });

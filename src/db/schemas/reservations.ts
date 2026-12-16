@@ -59,3 +59,14 @@ export const reservations = pgTable(
         index("reservations_scheduled_at_idx").on(table.scheduledAt),
     ],
 );
+
+/**
+ * Statuses whose reservation no longer holds its time slot.
+ *
+ * The exclusion constraint `reservations_no_overlapping_holds` (custom SQL in
+ * drizzle/0006_reservation_hold_overlap.sql, which Drizzle cannot express)
+ * stops two reservations that still hold their time slot from overlapping.
+ * Each holds one hour from `scheduled_at`. Its status list must match this
+ * constant; a test checks that.
+ */
+export const RELEASED_RESERVATION_STATUSES = ["cancelled", "no_show"] as const;

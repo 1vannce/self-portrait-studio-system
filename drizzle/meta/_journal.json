@@ -29,6 +29,27 @@
       "when": 1797351675729,
       "tag": "0003_luxuriant_magdalene",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797396349787,
+      "tag": "0004_booking_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797396352592,
+      "tag": "0005_backfill_included_pax",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797396355606,
+      "tag": "0006_reservation_hold_overlap",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,11 @@ import {
     uuidSchema,
 } from "./shared";
 
+type IncludedPaxValue = {
+    maxPax?: number;
+    includedPax?: number;
+};
+
 type QuoteOnlyTermsValue = {
     isQuoteOnly: boolean;
     price?: string | null;
@@ -17,6 +22,7 @@ type QuoteOnlyTermsValue = {
 };
 
 const maximumPaxSchema = integerSchema("Maximum guests", 1);
+const includedPaxSchema = integerSchema("Included guests", 1);
 const sessionDurationSchema = integerSchema("Session length", 1);
 const selectionTimeSchema = integerSchema("Selection time", 0);
 const overtimeIntervalSchema = integerSchema("Overtime interval", 1);
@@ -64,6 +70,23 @@ function validateQuoteOnlyTerms(
     }
 }
 
+function validateIncludedPax(
+    value: IncludedPaxValue,
+    context: z.RefinementCtx,
+): void {
+    if (
+        value.maxPax !== undefined &&
+        value.includedPax !== undefined &&
+        value.includedPax > value.maxPax
+    ) {
+        context.addIssue({
+            code: "custom",
+            path: ["includedPax"],
+            message: "Included guests cannot be more than the maximum guests.",
+        });
+    }
+}
+
 // CREATE DTO
 export const CreatePackageDTO = z
     .strictObject(
@@ -73,6 +96,7 @@ export const CreatePackageDTO = z
             isQuoteOnly: quoteOnlySchema,
             price: decimalMoneySchema.nullable().optional(),
             maxPax: maximumPaxSchema,
+            includedPax: includedPaxSchema.optional(),
             sessionMin: sessionDurationSchema.nullable().optional(),
             selectionMin: selectionTimeSchema,
             overtimeIntervalMin: overtimeIntervalSchema,
@@ -81,7 +105,8 @@ export const CreatePackageDTO = z
         },
         { error: "Provide package details using only the supported fields." },
     )
-    .superRefine(validateQuoteOnlyTerms);
+    .superRefine(validateQuoteOnlyTerms)
+    .superRefine(validateIncludedPax);
 
 // UPDATE DTO
 export const UpdatePackageDTO = z
@@ -92,6 +117,7 @@ export const UpdatePackageDTO = z
             isQuoteOnly: quoteOnlySchema,
             price: decimalMoneySchema.nullable(),
             maxPax: maximumPaxSchema,
+            includedPax: includedPaxSchema,
             sessionMin: sessionDurationSchema.nullable(),
             selectionMin: selectionTimeSchema,
             overtimeIntervalMin: overtimeIntervalSchema,
@@ -111,6 +137,7 @@ export const PackageStateDTO = z
             isQuoteOnly: quoteOnlySchema,
             price: decimalMoneySchema.nullable(),
             maxPax: maximumPaxSchema,
+            includedPax: includedPaxSchema,
             sessionMin: sessionDurationSchema.nullable(),
             selectionMin: selectionTimeSchema,
             overtimeIntervalMin: overtimeIntervalSchema,
@@ -119,7 +146,8 @@ export const PackageStateDTO = z
         },
         { error: "Package details are in an invalid format." },
     )
-    .superRefine(validateQuoteOnlyTerms);
+    .superRefine(validateQuoteOnlyTerms)
+    .superRefine(validateIncludedPax);
 
 // RESPONSE DTO
 export const ResponsePackageDTO = z
@@ -131,6 +159,7 @@ export const ResponsePackageDTO = z
             isQuoteOnly: quoteOnlySchema,
             price: decimalMoneySchema.nullable(),
             maxPax: maximumPaxSchema,
+            includedPax: includedPaxSchema,
             sessionMin: sessionDurationSchema.nullable(),
             selectionMin: selectionTimeSchema,
             overtimeIntervalMin: overtimeIntervalSchema,
@@ -141,7 +170,8 @@ export const ResponsePackageDTO = z
         },
         { error: "Package data is in an invalid format." },
     )
-    .superRefine(validateQuoteOnlyTerms);
+    .superRefine(validateQuoteOnlyTerms)
+    .superRefine(validateIncludedPax);
 
 export type CreatePackageDTO = z.infer<typeof CreatePackageDTO>;
 export type CreatePackageInput = z.input<typeof CreatePackageDTO>;

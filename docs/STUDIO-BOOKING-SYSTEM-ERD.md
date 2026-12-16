@@ -26,6 +26,7 @@ erDiagram
     text inclusions
     decimal price
     int max_pax
+    int included_pax
     int session_min
     int selection_min
     int overtime_interval_min
@@ -107,6 +108,13 @@ erDiagram
     string ip_address
     timestamp created_at
   }
+  BLOCKED_DATES {
+    uuid id PK
+    date date UK
+    string reason
+    timestamp created_at
+    timestamp updated_at
+  }
 ```
 
 ## Tables
@@ -121,6 +129,7 @@ erDiagram
 | `PAYMENTS`           | Payments recorded by staff after the session   |
 | `STAFF`              | Staff and admin accounts                       |
 | `AUDIT_LOGS`         | History of data changes and logins             |
+| `BLOCKED_DATES`      | Dates the studio is closed (holidays, events)  |
 
 ## Allowed values
 
@@ -167,6 +176,19 @@ stateDiagram-v2
 - Total = `package_price` + sum of (`quantity` x `unit_price`) + `overtime_charge`.
 - Balance = total minus sum of payments.
 - One reservation can have many payments.
+
+### Time slots
+
+- A reservation starts on the hour and holds one hour (session plus photo selection). Start times run from 8:00 AM to 5:00 PM, Asia/Manila.
+- No reservation starts during the lunch break, assumed to be 12:00 to 1:00 PM until the studio confirms it (`STUDIO_SCHEDULE_CONFIG.lunchBreak`).
+- No reservation starts on a date in `blocked_dates`.
+- The exclusion constraint `reservations_no_overlapping_holds` stops two reservations that are not `cancelled` or `no_show` from overlapping, each holding one hour from `scheduled_at` (custom SQL in `drizzle/0006_reservation_hold_overlap.sql`). A conflicting insert fails with SQLSTATE `23P01`.
+- An extension is a second reservation in the next hour, each at the full package price.
+
+### Included pax
+
+- `included_pax` is the number of people the package price covers (Solo/Duo 2, Squad 4). It cannot exceed `max_pax`.
+- Kids aged 6 to 12 fill the included pax first. Only people beyond it need the extra-person or extra-kid add-on.
 
 ### Occasion and backdrop
 

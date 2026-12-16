@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { getTableName } from "drizzle-orm";
 import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
@@ -6,10 +9,12 @@ import {
     addons,
     auditAction,
     auditLogs,
+    blockedDates,
     customers,
     packages,
     paymentMethod,
     payments,
+    RELEASED_RESERVATION_STATUSES,
     reservationAddons,
     reservations,
     reservationStatus,
@@ -17,6 +22,7 @@ import {
     staffRole,
 } from "@/db/schemas";
 import * as compatibilityBarrel from "@/db/schema";
+import { STUDIO_SCHEDULE_CONFIG } from "@/db/studio-schedule";
 
 function columnsOf(table: PgTable) {
     return getTableConfig(table).columns;
@@ -138,6 +144,7 @@ describe("Column definitions", () => {
             "is_quote_only",
             "price",
             "max_pax",
+            "included_pax",
             "session_min",
             "selection_min",
             "overtime_interval_min",
@@ -157,9 +164,32 @@ describe("Column definitions", () => {
         expect(packages.maxPax.columnType).toBe("PgInteger");
         expect(packages.isActive.notNull).toBe(true);
         expect(packages.isActive.default).toBe(true);
+        expect(packages.includedPax.columnType).toBe("PgInteger");
+        expect(packages.includedPax.notNull).toBe(true);
+        expect(packages.includedPax.default).toBe(1);
         expect(
             getTableConfig(packages).checks.map((candidate) => candidate.name),
-        ).toEqual(["packages_quote_only_terms_check"]);
+        ).toEqual([
+            "packages_quote_only_terms_check",
+            "packages_included_pax_check",
+        ]);
+    });
+
+    it("blocked_dates has one row per date and RLS enabled", () => {
+        expect(getTableName(blockedDates)).toBe("blocked_dates");
+        expect(columnNames(blockedDates)).toEqual([
+            "id",
+            "date",
+            "reason",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(blockedDates.id.primary).toBe(true);
+        expect(blockedDates.date.columnType).toBe("PgDateString");
+        expect(blockedDates.date.notNull).toBe(true);
+        expect(blockedDates.date.isUnique).toBe(true);
+        expect(blockedDates.reason.notNull).toBe(true);
+        expect(getTableConfig(blockedDates).enableRLS).toBe(true);
     });
 
     it("addons has the expected columns, types, and defaults", () => {
@@ -395,6 +425,26 @@ describe("Indexes", () => {
                 columns: ["scheduled_at"],
             },
         ]);
+    });
+
+    it("stops overlapping held reservations in the custom migration", () => {
+        const migration = readFileSync(
+            path.resolve(
+                __dirname,
+                "../../../drizzle/0006_reservation_hold_overlap.sql",
+            ),
+            "utf8",
+        );
+        const releasedList = RELEASED_RESERVATION_STATUSES.map(
+            (status) => `'${status}'`,
+        ).join(", ");
+        expect(migration).toContain(
+            `EXCLUDE USING gist ("reservation_hold_range"("scheduled_at") WITH &&) WHERE ("status" NOT IN (${releasedList}))`,
+        );
+        expect(migration).toContain(
+            `interval '${STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes / 60} hour'`,
+        );
+        expect(STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes % 60).toBe(0);
     });
 
     it("indexes reservation_addons foreign keys", () => {

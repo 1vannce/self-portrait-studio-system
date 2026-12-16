@@ -72,6 +72,40 @@ describe("Seed data", () => {
         }
     });
 
+    it("sets the people included in each package price", () => {
+        const includedPax = Object.fromEntries(
+            data.packages.map((row) => [row.name, row.includedPax]),
+        );
+        expect(includedPax).toEqual({
+            "Solo/Duo": 2,
+            Squad: 4,
+            "Custom Package": 1,
+        });
+        for (const row of data.packages) {
+            expect(row.includedPax).toBeLessThanOrEqual(row.maxPax);
+        }
+    });
+
+    it("never overlaps two reservations that hold their time slot", () => {
+        const holdMs = 60 * 60 * 1000;
+        const held = data.reservations
+            .filter((row) => !["cancelled", "no_show"].includes(row.status))
+            .map((row) => row.scheduledAt.getTime())
+            .sort((a, b) => a - b);
+        for (let index = 1; index < held.length; index += 1) {
+            expect(held[index] - held[index - 1]).toBeGreaterThanOrEqual(
+                holdMs,
+            );
+        }
+    });
+
+    it("seeds unique blocked dates with a reason", () => {
+        expect(data.blockedDates.length).toBeGreaterThan(0);
+        const dates = data.blockedDates.map((row) => row.date);
+        expect(new Set(dates).size).toBe(dates.length);
+        expect(dates).toContain("2026-12-25");
+    });
+
     it("keeps every foreign key and snapshot consistent", () => {
         const staffIds = new Set(data.staff.map((row) => row.id));
         const customerIds = new Set(data.customers.map((row) => row.id));
