@@ -41,7 +41,9 @@ export async function issueBookingLink(
         customerId: uuidSchema.parse(customerId),
         tokenHash: hashToken(token),
         expiresAt,
-        createdByStaffId,
+        createdByStaffId:
+            createdByStaffId === null ? null : uuidSchema.parse(createdByStaffId),
+        now,
     });
 
     return { token, expiresAt };

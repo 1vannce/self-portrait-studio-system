@@ -5,25 +5,43 @@ import { z } from "zod";
 
 import { getDb } from "@/db";
 import { bookingLinks, customers } from "@/db/schemas";
-import { nameSchema, timestampSchema, uuidSchema } from "@/schemas";
+import { timestampSchema, uuidSchema } from "@/schemas";
 
 const linkRowSchema = z.object({
     linkId: uuidSchema,
     customerId: uuidSchema,
-    customerName: nameSchema,
+    // Plain text: a stored name that fails the name rules must not break a valid link.
+    customerName: z.string(),
     expiresAt: timestampSchema,
 });
 
 export type OpenBookingLink = z.infer<typeof linkRowSchema>;
 
+/**
+ * Stores a new link and retires the customer's earlier open ones in the same
+ * transaction, so a customer has one live link at a time.
+ */
 export async function insertBookingLinkRepo(input: {
     customerId: string;
     tokenHash: string;
     expiresAt: Date;
     createdByStaffId: string | null;
+    now: Date;
 }): Promise<void> {
+    const { now, ...values } = input;
     const db = getDb();
-    await db.insert(bookingLinks).values(input);
+    await db.transaction(async (tx) => {
+        await tx
+            .update(bookingLinks)
+            .set({ usedAt: now })
+            .where(
+                and(
+                    eq(bookingLinks.customerId, values.customerId),
+                    isNull(bookingLinks.usedAt),
+                ),
+            );
+        await tx.insert(bookingLinks).values(values);
+    });
 }
 
 /** The link for a token hash, only while it is unused and not expired. */
