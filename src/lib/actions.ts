@@ -85,6 +85,19 @@ export function isUniqueViolation(error: unknown): boolean {
     return "cause" in error && isUniqueViolation(error.cause);
 }
 
+/** True for SQLSTATE 23P01, such as two reservations holding the same time slot. */
+export function isExclusionViolation(error: unknown): boolean {
+    if (typeof error !== "object" || error === null) {
+        return false;
+    }
+
+    if ("code" in error && error.code === "23P01") {
+        return true;
+    }
+
+    return "cause" in error && isExclusionViolation(error.cause);
+}
+
 export function handleActionError(
     error: unknown,
     options: HandleActionErrorOptions,
