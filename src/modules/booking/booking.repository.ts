@@ -68,8 +68,9 @@ export async function createBookingRepo(
                     action: "update",
                     tableName: "customers",
                     recordId: plan.customerId,
-                    oldValues: { email: customer.email },
-                    newValues: { email: plan.email },
+                    // Contact details are not written to the audit log.
+                    oldValues: null,
+                    newValues: { changedFields: ["email"] },
                 },
                 tx,
             );

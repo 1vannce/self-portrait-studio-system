@@ -68,4 +68,10 @@ describe("Booking rules", () => {
         expect(pickBackdrop(["white", "black"], true)).toBe("white");
         expect(pickBackdrop([], true)).toBeNull();
     });
+
+    it("rejects a backdrop the studio does not have, and repeats", () => {
+        expect(pickBackdrop(["neon"], true)).toBeNull();
+        expect(pickBackdrop(["brown", "<script>"], true)).toBeNull();
+        expect(pickBackdrop(["brown", "brown"], true)).toBeNull();
+    });
 });

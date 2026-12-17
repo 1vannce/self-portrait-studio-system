@@ -7,7 +7,7 @@ import {
     isExclusionViolation,
     isUniqueViolation,
 } from "@/lib/actions";
-import { toMinutes } from "@/db/studio-schedule";
+import { STUDIO_SCHEDULE_CONFIG, toMinutes } from "@/db/studio-schedule";
 import { CreateBookingDTO, type ResponseAddonDTO } from "@/schemas";
 
 import { getActiveAddons } from "../addon/addon.service";
@@ -37,9 +37,21 @@ export type BookingConfirmation = {
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_ATTEMPTS = 5;
 const EXTRA_ADDON_UNITS = { adult: "person", child: "kid", pet: "pet" } as const;
+const CODE_CONSTRAINT = "reservations_code_unique";
 const invalidLinkMessage =
     "This booking link is no longer valid. Ask the studio for a new one.";
 const takenMessage = "That time was just taken. Please pick another time.";
+
+/** True only when the insert failed because the random reservation code already exists. */
+function isCodeCollision(error: unknown): boolean {
+    if (typeof error !== "object" || error === null) {
+        return false;
+    }
+    if ("constraint_name" in error && error.constraint_name === CODE_CONSTRAINT) {
+        return true;
+    }
+    return "cause" in error && isCodeCollision(error.cause);
+}
 
 function newReservationCode(): string {
     let suffix = "";
@@ -49,8 +61,10 @@ function newReservationCode(): string {
     return `RES-${suffix}`;
 }
 
+/** Pesos as a decimal string ("150.00") to whole centavos, without float maths. */
 function toCents(amount: string): number {
-    return Math.round(Number(amount) * 100);
+    const [pesos, centavos = ""] = amount.split(".");
+    return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
 }
 
 function formatCents(cents: number): string {
@@ -58,7 +72,9 @@ function formatCents(cents: number): string {
 }
 
 function nextStartTime(startTime: string): string {
-    const next = toMinutes(startTime) + 60;
+    // An extension is a second reservation in the next booking interval.
+    const next =
+        toMinutes(startTime) + STUDIO_SCHEDULE_CONFIG.bookingIntervalMinutes;
     const hours = String(Math.floor(next / 60)).padStart(2, "0");
     const minutes = String(next % 60).padStart(2, "0");
     return `${hours}:${minutes}`;
@@ -80,6 +96,9 @@ function findAddonByUnit(addons: ResponseAddonDTO[], unit: string) {
  * price, time, and identity is read on the server: the customer from the
  * link, the package terms and add-on prices from the database, and the time
  * slot from the availability rules.
+ *
+ * Callers (the booking route or action) must rate limit it, because anyone can
+ * submit a token, and must never log the raw token.
  */
 export async function createBooking(
     input: CreateBookingDTO,
@@ -217,8 +236,13 @@ export async function createBooking(
             if (isExclusionViolation(error)) {
                 throw new ActionError("CONFLICT", takenMessage);
             }
-            // A code collision is the only unique constraint this insert can hit.
-            if (!isUniqueViolation(error) || attempt === CODE_ATTEMPTS) {
+            if (isUniqueViolation(error) && !isCodeCollision(error)) {
+                throw new ActionError(
+                    "CONFLICT",
+                    "Some of these details are already in use. Please check them.",
+                );
+            }
+            if (!isCodeCollision(error) || attempt === CODE_ATTEMPTS) {
                 throw error;
             }
         }

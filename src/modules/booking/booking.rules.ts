@@ -10,6 +10,9 @@
 
 export const FREE_PETS = 2;
 
+/** The backdrop colours the studio has. */
+export const BACKDROP_COLORS = ["brown", "white", "black", "gray"] as const;
+
 export type Guests = {
     adults: number;
     children: number;
@@ -63,7 +66,9 @@ export function checkGroupSize(
 }
 
 /**
- * The backdrop stored on the reservation. Solo/Duo takes exactly one colour.
+ * The backdrop stored on the reservation, or null when the choice is invalid:
+ * an unknown colour, a repeated colour, or several colours where only one is
+ * allowed. Solo/Duo takes exactly one colour.
  * Other packages allow several, and the first one chosen is the starting colour.
  */
 export function pickBackdrop(
@@ -71,6 +76,11 @@ export function pickBackdrop(
     allowsSeveral: boolean,
 ): string | null {
     if (backdrops.length === 0) {
+        return null;
+    }
+    const known: string[] = [...BACKDROP_COLORS];
+    const allKnown = backdrops.every((color) => known.includes(color));
+    if (!allKnown || new Set(backdrops).size !== backdrops.length) {
         return null;
     }
     if (!allowsSeveral && backdrops.length > 1) {
