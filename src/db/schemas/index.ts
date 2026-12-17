@@ -1,6 +1,7 @@
 export * from "./addons";
 export * from "./audit-logs";
 export * from "./blocked-dates";
+export * from "./booking-links";
 export * from "./customers";
 export * from "./enums";
 export * from "./packages";
