@@ -4,6 +4,7 @@ CREATE TABLE "booking_links" (
 	"token_hash" text NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
 	"used_at" timestamp with time zone,
+	"revoked_at" timestamp with time zone,
 	"created_by_staff_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "booking_links_token_hash_unique" UNIQUE("token_hash")

@@ -28,6 +28,10 @@ function hashToken(token: string): string {
 /**
  * Creates a personal booking link for a customer. The returned token is the
  * only time the raw value exists; only its hash is stored.
+ *
+ * This does no authorization. The caller must be a server action or route that
+ * has already checked the signed-in staff member and passes that member's id
+ * from the session, never an id taken from the request.
  */
 export async function issueBookingLink(
     customerId: string,
@@ -51,7 +55,8 @@ export async function issueBookingLink(
 
 /**
  * The customer a token belongs to, or null when the token is malformed,
- * unknown, expired, or already used. Callers must not say which.
+ * unknown, expired, revoked, or already used. Callers must not say which, must
+ * rate limit repeated misses, and must never log the raw token.
  */
 export async function resolveBookingLink(
     token: string,

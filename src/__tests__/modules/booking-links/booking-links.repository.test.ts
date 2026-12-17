@@ -48,13 +48,23 @@ describe("Booking link repository", () => {
         ).resolves.toBe(false);
     });
 
-    it("retires earlier open links before inserting the new one", async () => {
+    it("locks the customer, then revokes earlier open links, then inserts", async () => {
         const order: string[] = [];
         const tx = {
+            select: vi.fn(() => ({
+                from: () => ({
+                    where: () => ({
+                        for: (mode: string) => {
+                            order.push(`lock:${mode}`);
+                            return Promise.resolve([{ id: "customer" }]);
+                        },
+                    }),
+                }),
+            })),
             update: vi.fn(() => ({
-                set: () => ({
+                set: (values: unknown) => ({
                     where: () => {
-                        order.push("retire");
+                        order.push(`revoke:${JSON.stringify(values)}`);
                         return Promise.resolve();
                     },
                 }),
@@ -78,6 +88,35 @@ describe("Booking link repository", () => {
             now,
         });
 
-        expect(order).toEqual(["retire", "insert"]);
+        expect(order).toEqual([
+            "lock:update",
+            `revoke:${JSON.stringify({ revokedAt: now })}`,
+            "insert",
+        ]);
+    });
+
+    it("refuses to issue a link for a customer that does not exist", async () => {
+        const tx = {
+            select: () => ({
+                from: () => ({
+                    where: () => ({ for: () => Promise.resolve([]) }),
+                }),
+            }),
+            insert: vi.fn(),
+        };
+        dbMocks.transaction.mockImplementation(
+            (run: (tx: unknown) => unknown) => run(tx),
+        );
+
+        await expect(
+            insertBookingLinkRepo({
+                customerId: "11111111-1111-4111-8111-111111111111",
+                tokenHash: "hash",
+                expiresAt: now,
+                createdByStaffId: null,
+                now,
+            }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+        expect(tx.insert).not.toHaveBeenCalled();
     });
 });
