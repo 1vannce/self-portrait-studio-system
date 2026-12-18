@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toBookingInput } from "@/modules/portal/portal.submit";
+import { toBookingInput } from "@/modules/booking/portal/portal.submit";
 import { CreateBookingDTO } from "@/schemas";
 
 import { createPortalData } from "./portal.test-data";

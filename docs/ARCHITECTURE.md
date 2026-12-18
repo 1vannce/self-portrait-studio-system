@@ -78,7 +78,8 @@ src/
 │   ├── media/               # Shared brand and studio images
 │   └── ui/                  # shadcn/ui plus generic UI primitives (Progress, QuantityStepper, dialogs)
 ├── modules/
-│   └── portal/              # Customer portal flow, fixtures, pure helpers, and scoped styles
+│   └── booking/             # Booking service, repository, rules, and the public portal
+│       └── portal/          # Customer portal flow, pure helpers, and scoped styles
 ├── db/
 │   ├── schema.ts            # Drizzle table, enum, and Zod schema definitions
 │   └── index.ts             # Server-only Drizzle database client
@@ -134,9 +135,9 @@ unauthenticated UI route outside the auth screens and `/api/health`; the allowli
 is defined in `src/lib/public-paths.ts` and consumed by `src/lib/proxy.ts`.
 Workspace routes still require a staff session.
 
-The portal module in `src/modules/portal/` owns the customer flow. Reusable UI
-primitives stay in `src/components/ui/`, while portal-specific steps and their
-scoped CSS stay in the module. The browser receives only portal view data and
+The portal module in `src/modules/booking/portal/` owns the customer flow.
+Reusable UI primitives stay in `src/components/ui/`, while portal-specific
+steps and their scoped CSS stay in the module. The browser receives only portal view data and
 public configuration (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` and
 `NEXT_PUBLIC_MESSENGER_URL`); it must never receive database access, secret
 keys, or staff records. The Leaflet map is loaded client-side only and falls

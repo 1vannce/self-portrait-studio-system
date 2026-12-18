@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({
     headers: async () => ({ get: (name: string) => headerValues.get(name) ?? null }),
 }));
 
-import { submitPortalBookingAction } from "@/modules/portal/portal.actions";
+import { submitPortalBookingAction } from "@/modules/booking/portal/portal.actions";
 
 let ipCounter = 0;
 

@@ -241,7 +241,7 @@ The customer portal is served at `/portal` by the thin wrapper in
 session; the public-path allowlist lives in `src/lib/public-paths.ts` and is
 used by `src/lib/proxy.ts`.
 
-Portal-specific UI and flow logic live in `src/modules/portal/`. A customer
+Portal-specific UI and flow logic live in `src/modules/booking/portal/`. A customer
 opens `/portal?token=<token>`; `portal.loader.ts` checks the token on the server
 and loads active packages, add-ons, and real availability, and `portal.data.ts`
 maps them into the view model. Invalid links show a neutral notice. The Custom

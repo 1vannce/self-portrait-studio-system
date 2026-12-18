@@ -208,7 +208,7 @@ Rules:
 
 ## Customer booking portal
 
-Route: `/portal` · Module: `src/modules/portal/`
+Route: `/portal` · Module: `src/modules/booking/portal/`
 
 Phase 1 (public UI) and Phase 2 (real data and booking submission) are
 complete. Booking links still need to be issued from the workspace and the
@@ -217,7 +217,7 @@ the portal.
 
 - [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
 - [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
-- [x] Extract the portal flow into `src/modules/portal/components/` and reusable
+- [x] Extract the portal flow into `src/modules/booking/portal/components/` and reusable
   primitives into `src/components/ui/`
 - [x] Scope portal styles under `portal.module.css`
 - [x] Render fixture packages, schedule, confirmation, and success states

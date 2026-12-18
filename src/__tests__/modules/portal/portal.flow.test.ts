@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     createInitialFlowState,
     portalFlowReducer,
-} from "@/modules/portal/portal.flow";
+} from "@/modules/booking/portal/portal.flow";
 
 import { createPortalData } from "./portal.test-data";
 

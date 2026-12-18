@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getScheduleWindow } from "@/modules/portal/portal.data";
+import { getScheduleWindow } from "@/modules/booking/portal/portal.data";
 
 import { createPortalData, NOW } from "./portal.test-data";
 
