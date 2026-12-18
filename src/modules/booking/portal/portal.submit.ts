@@ -28,6 +28,7 @@ export function toBookingInput(
         date: toStudioDateString(schedule, draft.day),
         startTime: toStartTime(draft.time),
         extended: draft.extended,
+        name: draft.name.trim(),
         email: draft.email.trim(),
         guests: { ...draft.guests },
         backdrops: [...draft.backdrops],

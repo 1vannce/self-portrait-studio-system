@@ -3,7 +3,12 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { customers, reservationAddons, reservations } from "@/db/schemas";
+import {
+    customers,
+    messengerContacts,
+    reservationAddons,
+    reservations,
+} from "@/db/schemas";
 import { insertAuditLogRepo } from "../audit-log/audit-log.repository";
 import { markBookingLinkUsedRepo } from "../booking-links/booking-links.repository";
 
@@ -21,10 +26,26 @@ export type BookingReservationPlan = {
     overtimeRate: string;
 };
 
+/**
+ * A booking either attaches to the customer the link belongs to, or creates a
+ * customer for an unbooked Messenger contact and links the contact to it.
+ */
+export type BookingCustomerPlan =
+    | {
+          type: "existing";
+          customerId: string;
+          email: string;
+      }
+    | {
+          type: "new";
+          fullName: string;
+          email: string;
+          messengerContactId: string;
+      };
+
 export type BookingPlan = {
     linkId: string;
-    customerId: string;
-    email: string;
+    customer: BookingCustomerPlan;
     now: Date;
     /** One reservation, or two back to back when the customer extends. */
     reservations: BookingReservationPlan[];
@@ -52,25 +73,59 @@ export async function createBookingRepo(
             throw new BookingLinkUsedError();
         }
 
-        const [customer] = await tx
-            .select({ email: customers.email })
-            .from(customers)
-            .where(eq(customers.id, plan.customerId))
-            .limit(1);
-        if (customer && customer.email !== plan.email) {
+        let customerId: string;
+        if (plan.customer.type === "existing") {
+            customerId = plan.customer.customerId;
+            const [customer] = await tx
+                .select({ email: customers.email })
+                .from(customers)
+                .where(eq(customers.id, customerId))
+                .limit(1);
+            if (customer && customer.email !== plan.customer.email) {
+                await tx
+                    .update(customers)
+                    .set({ email: plan.customer.email, updatedAt: plan.now })
+                    .where(eq(customers.id, customerId));
+                await insertAuditLogRepo(
+                    {
+                        staffId: null,
+                        action: "update",
+                        tableName: "customers",
+                        recordId: customerId,
+                        // Contact details are not written to the audit log.
+                        oldValues: null,
+                        newValues: { changedFields: ["email"] },
+                    },
+                    tx,
+                );
+            }
+        } else {
+            const [createdCustomer] = await tx
+                .insert(customers)
+                .values({
+                    fullName: plan.customer.fullName,
+                    email: plan.customer.email,
+                })
+                .returning({ id: customers.id });
+            if (!createdCustomer) {
+                throw new Error("Could not create the customer for the booking.");
+            }
+            customerId = createdCustomer.id;
+
             await tx
-                .update(customers)
-                .set({ email: plan.email, updatedAt: plan.now })
-                .where(eq(customers.id, plan.customerId));
+                .update(messengerContacts)
+                .set({ customerId, updatedAt: plan.now })
+                .where(eq(messengerContacts.id, plan.customer.messengerContactId));
+
             await insertAuditLogRepo(
                 {
                     staffId: null,
-                    action: "update",
+                    action: "create",
                     tableName: "customers",
-                    recordId: plan.customerId,
-                    // Contact details are not written to the audit log.
+                    recordId: customerId,
                     oldValues: null,
-                    newValues: { changedFields: ["email"] },
+                    // Contact details are not written to the audit log.
+                    newValues: { source: "messenger_booking" },
                 },
                 tx,
             );
@@ -80,7 +135,7 @@ export async function createBookingRepo(
         for (const reservation of plan.reservations) {
             const [row] = await tx
                 .insert(reservations)
-                .values({ ...reservation, customerId: plan.customerId })
+                .values({ ...reservation, customerId })
                 .returning({ id: reservations.id, code: reservations.code });
 
             await insertAuditLogRepo(
@@ -92,7 +147,7 @@ export async function createBookingRepo(
                     oldValues: null,
                     newValues: {
                         code: row.code,
-                        customerId: plan.customerId,
+                        customerId,
                         packageId: reservation.packageId,
                         scheduledAt: reservation.scheduledAt.toISOString(),
                         source: "booking_link",

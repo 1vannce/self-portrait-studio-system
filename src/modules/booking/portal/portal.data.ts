@@ -270,6 +270,7 @@ export function toPortalSchedule(
 
 export type PortalDataInput = {
     customerName: string;
+    isMessengerContact: boolean;
     linkExpiresAt: Date;
     now: Date;
     packages: ResponsePackageDTO[];
@@ -287,7 +288,10 @@ export function toPortalInitialData(input: PortalDataInput): PortalInitialData {
     );
 
     return {
-        customer: { fullName: input.customerName },
+        customer: {
+            fullName: input.customerName,
+            isMessengerContact: input.isMessengerContact,
+        },
         studio: { ...STUDIO, mapboxToken: input.mapboxToken },
         packages: toPortalPackages(input.packages, input.addons),
         addons: toPortalAddons(input.addons),

@@ -49,6 +49,7 @@ describe("loadPortal", () => {
         mocks.resolveBookingLink.mockResolvedValue({
             linkId: "00000010-0000-4000-8000-000000000001",
             customerId: seed.customers[0].id,
+            messengerContactId: null,
             customerName: "Ana Reyes",
             expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
         });
@@ -70,6 +71,26 @@ describe("loadPortal", () => {
             "2027-01-03",
             NOW,
         );
+    });
+
+    it("marks a Messenger contact link and allows a missing display name", async () => {
+        mocks.resolveBookingLink.mockResolvedValue({
+            linkId: "00000010-0000-4000-8000-000000000001",
+            customerId: null,
+            messengerContactId: "00000010-0000-4000-8000-000000000002",
+            customerName: "",
+            expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+        });
+
+        const result = await loadPortal(token, NOW);
+
+        expect(result.status).toBe("ready");
+        if (result.status === "ready") {
+            expect(result.data.customer).toEqual({
+                fullName: "",
+                isMessengerContact: true,
+            });
+        }
     });
 
     it("treats a missing or repeated token as invalid without a lookup", async () => {

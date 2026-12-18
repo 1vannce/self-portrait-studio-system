@@ -186,6 +186,7 @@ export default function ConfirmStep({
 
                 <ContactFields
                     name={draft.name}
+                    namePrefilled={data.customer.fullName.trim().length > 0}
                     email={draft.email}
                     emailTouched={emailTouched}
                     onNameChange={(name) => onUpdateDraft({ name })}

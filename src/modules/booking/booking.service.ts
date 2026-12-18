@@ -17,6 +17,7 @@ import { getPackageById } from "../package/package.service";
 import {
     BookingLinkUsedError,
     createBookingRepo,
+    type BookingCustomerPlan,
     type BookingPlan,
     type BookingReservationPlan,
 } from "./booking.repository";
@@ -104,6 +105,28 @@ export async function createBooking(
     const link = await resolveBookingLink(data.token, now);
     if (!link) {
         throw new ActionError("FORBIDDEN", invalidLinkMessage);
+    }
+
+    let customerPlan: BookingCustomerPlan;
+    if (link.customerId !== null) {
+        customerPlan = {
+            type: "existing",
+            customerId: link.customerId,
+            email: data.email,
+        };
+    } else {
+        if (!link.messengerContactId) {
+            throw new ActionError("FORBIDDEN", invalidLinkMessage);
+        }
+        if (!data.name) {
+            throw new ActionError("VALIDATION_ERROR", "Enter your full name.");
+        }
+        customerPlan = {
+            type: "new",
+            fullName: data.name,
+            email: data.email,
+            messengerContactId: link.messengerContactId,
+        };
     }
 
     const pack = await getPackageById(data.packageId);
@@ -207,8 +230,7 @@ export async function createBooking(
     for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
         const plan: BookingPlan = {
             linkId: link.linkId,
-            customerId: link.customerId,
-            email: data.email,
+            customer: customerPlan,
             now,
             reservations: slotTimes.map((scheduledAt) => ({
                 ...reservationFor(scheduledAt),

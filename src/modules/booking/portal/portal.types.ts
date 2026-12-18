@@ -92,6 +92,8 @@ export type PortalStudio = {
 export type PortalInitialData = {
     customer: {
         fullName: string;
+        /** True when the link belongs to a Messenger contact with no customer yet. */
+        isMessengerContact: boolean;
     };
     studio: PortalStudio;
     packages: PortalPackage[];

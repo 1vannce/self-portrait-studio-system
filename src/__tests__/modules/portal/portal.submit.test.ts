@@ -34,6 +34,7 @@ describe("toBookingInput", () => {
             date: "2027-01-01",
             startTime: "14:00",
             extended: true,
+            name: "Ana Reyes",
             email: "ana@example.com",
             guests: { adults: 4, children: 1, toddlers: 0, pets: 0 },
             backdrops: ["Brown", "White"],

@@ -196,8 +196,10 @@ set of variable names without secrets.
 | `DATABASE_URL`                         | Server and Drizzle Kit | For database commands/queries | PostgreSQL connection string; never expose to the browser                 |
 | `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`      | Browser                | Optional                      | Public Mapbox token for the portal map; without it the address fallback is shown |
 | `NEXT_PUBLIC_MESSENGER_URL`            | Browser                | Optional                      | Messenger handoff link for the Custom Package and success screen; defaults to `https://m.me/` |
-| `BOTCAKE_BASE_URL`                     | Server                 | When Botcake is enabled       | Provider endpoint                                                         |
-| `BOTCAKE_API_KEY`                      | Server                 | When Botcake is enabled       | Provider secret                                                           |
+| `APP_URL`                              | Server                 | For Messenger booking links   | Public HTTPS origin used to build `/portal?token=...` links               |
+| `BOTCAKE_AUTOMATION_SECRET`            | Server                 | For Messenger booking links   | Shared secret Botcake sends in `x-automation-secret`; never expose to the browser |
+| `BOTCAKE_BASE_URL`                     | Server                 | When Botcake outbound API is used | Provider endpoint                                                      |
+| `BOTCAKE_API_KEY`                      | Server                 | When Botcake outbound API is used | Provider secret                                                        |
 | `PAYMENT_SERVICE_BASE_URL`             | Server                 | When payments are enabled     | Payment provider endpoint                                                 |
 | `PAYMENT_SERVICE_API_KEY`              | Server                 | When payments are enabled     | Payment provider secret                                                   |
 | `CONTAVO_BASE_URL`                     | Server                 | When Contavo is enabled       | Provider endpoint                                                         |
@@ -250,6 +252,13 @@ Package is a Messenger handoff rather than a quote-request form.
 Confirming sends the customer's choices to `submitPortalBookingAction`, which
 rate-limits the request and creates the reservations through the Booking &
 Reservation service with server-side pricing.
+
+Botcake calls `POST /api/integrations/botcake/booking-link` with the shared
+secret when a customer sends the **Book Now** keyword. The endpoint records the
+Messenger contact, issues a fresh 24-hour personal portal link, and returns
+`bookingUrl` and `expiresAt` for the Botcake auto-reply. A first-time Messenger
+contact books by entering a name and email in the portal; no mobile number is
+required.
 
 ### Supabase client usage
 

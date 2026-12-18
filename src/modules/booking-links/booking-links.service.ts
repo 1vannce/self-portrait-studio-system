@@ -25,38 +25,55 @@ function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
 
+export type BookingLinkTarget =
+    | { customerId: string }
+    | { messengerContactId: string };
+
 /**
- * Creates a personal booking link for a customer. The returned token is the
- * only time the raw value exists; only its hash is stored.
+ * Creates a personal booking link for a customer or an unbooked Messenger
+ * contact. The returned token is the only time the raw value exists; only its
+ * hash is stored.
  *
  * This does no authorization. The caller must be a server action or route that
- * has already checked the signed-in staff member and passes that member's id
- * from the session, never an id taken from the request.
+ * has already checked the signed-in staff member or the provider secret, and
+ * passes that actor's id, never an id taken from untrusted input.
  */
 export async function issueBookingLink(
-    customerId: string,
+    target: BookingLinkTarget,
     createdByStaffId: string | null,
     now: Date = new Date(),
 ): Promise<{ token: string; expiresAt: Date }> {
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(now.getTime() + BOOKING_LINK_TTL_HOURS * HOUR_MS);
+    const tokenHash = hashToken(token);
+    const staffId =
+        createdByStaffId === null ? null : uuidSchema.parse(createdByStaffId);
 
-    await insertBookingLinkRepo({
-        customerId: uuidSchema.parse(customerId),
-        tokenHash: hashToken(token),
-        expiresAt,
-        createdByStaffId:
-            createdByStaffId === null ? null : uuidSchema.parse(createdByStaffId),
-        now,
-    });
+    if ("customerId" in target) {
+        await insertBookingLinkRepo({
+            customerId: uuidSchema.parse(target.customerId),
+            tokenHash,
+            expiresAt,
+            createdByStaffId: staffId,
+            now,
+        });
+    } else {
+        await insertBookingLinkRepo({
+            messengerContactId: uuidSchema.parse(target.messengerContactId),
+            tokenHash,
+            expiresAt,
+            createdByStaffId: staffId,
+            now,
+        });
+    }
 
     return { token, expiresAt };
 }
 
 /**
- * The customer a token belongs to, or null when the token is malformed,
- * unknown, expired, revoked, or already used. Callers must not say which, must
- * rate limit repeated misses, and must never log the raw token.
+ * The link for a token, or null when the token is malformed, unknown, expired,
+ * revoked, or already used. Callers must not say which, must rate limit
+ * repeated misses, and must never log the raw token.
  */
 export async function resolveBookingLink(
     token: string,

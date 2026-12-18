@@ -2,7 +2,11 @@
  * Routes that may be reached without a staff Supabase session.
  * Keep this list narrow: anything not allowed here is redirected to login.
  */
-const PUBLIC_EXACT_PATHS = new Set(["/portal", "/api/health"]);
+const PUBLIC_EXACT_PATHS = new Set([
+    "/portal",
+    "/api/health",
+    "/api/integrations/botcake/booking-link",
+]);
 const PUBLIC_PREFIXES = ["/auth/"];
 
 export function isPublicPath(pathname: string): boolean {

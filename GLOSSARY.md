@@ -5,7 +5,7 @@ The booking and studio operations app for OH MEDIA Studio, a self-portrait photo
 ## People
 
 **Customer**:
-A person who books a session, stored by full name, email, and mobile number. The mobile number is unique.
+A person who books a session, stored by full name, email, and an optional mobile number. The mobile number is unique when present.
 _Avoid_: client, guest, user
 
 **Staff**:

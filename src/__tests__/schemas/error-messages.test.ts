@@ -20,7 +20,6 @@ describe("User-friendly validation messages", () => {
     expect(messages(CreateCustomerDTO.safeParse({}))).toEqual([
       "Enter a name.",
       "Enter a valid email address.",
-      "Enter a mobile number.",
     ]);
     expect(
       messages(

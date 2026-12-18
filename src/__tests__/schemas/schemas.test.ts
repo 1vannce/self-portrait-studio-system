@@ -52,6 +52,12 @@ describe("Customer DTOs", () => {
     expect(
       CreateCustomerDTO.safeParse({ ...validCustomer, mobile: "abc" }).success,
     ).toBe(false);
+    expect(
+      CreateCustomerDTO.safeParse({
+        fullName: validCustomer.fullName,
+        email: validCustomer.email,
+      }).success,
+    ).toBe(true);
   });
 
   it("supports partial updates without allowing unknown fields", () => {
@@ -69,6 +75,16 @@ describe("Customer DTOs", () => {
       ResponseCustomerDTO.safeParse({
         id: uuid,
         ...validCustomer,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      }).success,
+    ).toBe(true);
+    expect(
+      ResponseCustomerDTO.safeParse({
+        id: uuid,
+        fullName: validCustomer.fullName,
+        email: validCustomer.email,
+        mobile: null,
         createdAt: timestamp,
         updatedAt: timestamp,
       }).success,

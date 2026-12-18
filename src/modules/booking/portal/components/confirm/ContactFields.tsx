@@ -6,6 +6,7 @@ import styles from "../../portal.module.css";
 
 type ContactFieldsProps = {
     name: string;
+    namePrefilled: boolean;
     email: string;
     emailTouched: boolean;
     onNameChange: (name: string) => void;
@@ -15,6 +16,7 @@ type ContactFieldsProps = {
 
 export default function ContactFields({
     name,
+    namePrefilled,
     email,
     emailTouched,
     onNameChange,
@@ -40,7 +42,7 @@ export default function ContactFields({
                 onChange={(event) => onNameChange(event.target.value)}
             />
             <p className={styles.fieldHelp}>
-                Prefilled from your Messenger profile.
+                {nameHelp(namePrefilled)}
             </p>
 
             <label
@@ -68,6 +70,14 @@ export default function ContactFields({
             </p>
         </section>
     );
+}
+
+function nameHelp(namePrefilled: boolean): string {
+    if (namePrefilled) {
+        return "Prefilled from your Messenger profile.";
+    }
+
+    return "Use the name we should put on your booking.";
 }
 
 function getEmailHelp(email: string, showEmailError: boolean): string {

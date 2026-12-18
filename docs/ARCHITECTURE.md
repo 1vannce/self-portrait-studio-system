@@ -130,10 +130,11 @@ flowchart TD
 ## Public booking portal
 
 The customer-facing booking portal is a public route at `/portal`, wrapped by
-the thin server page in `src/app/(public)/portal/page.tsx`. It is the only
-unauthenticated UI route outside the auth screens and `/api/health`; the allowlist
-is defined in `src/lib/public-paths.ts` and consumed by `src/lib/proxy.ts`.
-Workspace routes still require a staff session.
+the thin server page in `src/app/(public)/portal/page.tsx`. The public route
+allowlist in `src/lib/public-paths.ts`, consumed by `src/lib/proxy.ts`, contains
+only `/portal`, `/auth/*`, `/api/health`, and the exact Botcake booking-link
+endpoint `/api/integrations/botcake/booking-link`. Workspace routes still
+require a staff session.
 
 The portal module in `src/modules/booking/portal/` owns the customer flow.
 Reusable UI primitives stay in `src/components/ui/`, while portal-specific
@@ -170,9 +171,22 @@ is needed for a hard limit. It keys on the first `X-Forwarded-For` address, so
 it relies on the host (such as Vercel) overwriting that header. When it tracks
 10,000 addresses at once it refuses new ones until windows expire.
 
-**Known limits.** The add-on picker books one unit of each add-on. The name
-field on the confirm step is not sent: the booking uses the customer's name on
-file.
+Booking links belong to either an existing customer or an unbooked Messenger
+contact. `POST /api/integrations/botcake/booking-link` is called by Botcake's
+**Book Now** flow with the page-scoped PSID, the contact's display name, and the
+`x-automation-secret` header. It upserts a row in `messenger_contacts`, issues a
+link through `issueBookingLink` for the linked customer or the contact, and
+returns `bookingUrl` and `expiresAt`. The route verifies the secret in constant
+time, validates the payload with Zod, and rate-limits per IP and PSID.
+
+A contact link opens the portal with no customer yet. The confirm step collects
+name and email only (mobile is optional on `customers`); `createBooking`
+creates the customer and links the Messenger contact inside the same
+transaction that marks the link used and creates the reservations.
+
+**Known limits.** The add-on picker books one unit of each add-on. For a
+customer-based link, the booking still uses the customer's name on file; the
+submitted name is used only when creating a customer for a Messenger contact.
 
 ## Current implementation state
 
