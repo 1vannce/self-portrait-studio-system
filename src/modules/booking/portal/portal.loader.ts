@@ -60,6 +60,7 @@ export async function loadPortal(
 
     const data = toPortalInitialData({
         customerName: link.customerName,
+        isMessengerContact: link.customerId === null,
         linkExpiresAt: link.expiresAt,
         now,
         packages,

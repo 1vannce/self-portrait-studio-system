@@ -35,6 +35,7 @@ export function createPortalData(
 
     return toPortalInitialData({
         customerName: "Ana Reyes",
+        isMessengerContact: false,
         linkExpiresAt: new Date(NOW.getTime() + 24 * 60 * 60 * 1000),
         now: NOW,
         packages: seed.packages.map((pack) => ResponsePackageDTO.parse(pack)),

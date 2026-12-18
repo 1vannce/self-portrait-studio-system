@@ -28,7 +28,7 @@ describe("Booking link service", () => {
 
     it("stores only the hash of the token and expires it in 24 hours", async () => {
         const { token, expiresAt } = await issueBookingLink(
-            customerId,
+            { customerId },
             null,
             now,
         );
@@ -44,8 +44,25 @@ describe("Booking link service", () => {
         expect(JSON.stringify(stored)).not.toContain(token);
     });
 
+    it("issues a link for a Messenger contact", async () => {
+        const { token } = await issueBookingLink(
+            { messengerContactId: customerId },
+            null,
+            now,
+        );
+
+        expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(repoMocks.insertBookingLinkRepo).toHaveBeenCalledWith(
+            expect.objectContaining({ messengerContactId: customerId }),
+        );
+    });
+
     it("looks a token up by its hash", async () => {
-        const { token } = await issueBookingLink(customerId, null, now);
+        const { token } = await issueBookingLink(
+            { customerId },
+            null,
+            now,
+        );
         repoMocks.getOpenBookingLinkRepo.mockResolvedValue({ linkId: "x" });
 
         await resolveBookingLink(token, now);

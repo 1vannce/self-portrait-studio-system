@@ -25,6 +25,26 @@ export default function LinkCheckStep({
     const [confirmed, setConfirmed] = useState(false);
     const [locationSelected, setLocationSelected] = useState(true);
 
+    const customerName = data.customer.fullName.trim();
+    let heading = "Let’s book your session";
+    let lead = (
+        <>
+            You’re booking with <strong>{data.studio.shortName}</strong> at
+            Cebu City. Add your name when you confirm.
+        </>
+    );
+    let confirmLabel = "Yes, this is the right studio.";
+    if (customerName.length > 0) {
+        heading = "Is this you?";
+        lead = (
+            <>
+                You’re booking as <strong>{customerName}</strong> at{" "}
+                {data.studio.shortName}, Cebu City.
+            </>
+        );
+        confirmLabel = "Yes, that’s me, and this is the right studio.";
+    }
+
     return (
         <>
             <main className={cx(styles.screen, styles.linkScreen)}>
@@ -40,11 +60,8 @@ export default function LinkCheckStep({
                     <p className={styles.eyebrow}>
                         Your booking link from Messenger
                     </p>
-                    <h1>Is this you?</h1>
-                    <p className={styles.lead}>
-                        You’re booking as <strong>{data.customer.fullName}</strong>{" "}
-                        at {data.studio.shortName}, Cebu City.
-                    </p>
+                    <h1>{heading}</h1>
+                    <p className={styles.lead}>{lead}</p>
                 </div>
 
                 <div
@@ -101,7 +118,7 @@ export default function LinkCheckStep({
                     <span className={styles.customCheck}>
                         {renderCheck(confirmed)}
                     </span>
-                    <span>Yes, that’s me, and this is the right studio.</span>
+                    <span>{confirmLabel}</span>
                 </label>
             </main>
 

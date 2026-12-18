@@ -4,6 +4,7 @@ export * from "./blocked-dates";
 export * from "./booking-links";
 export * from "./customers";
 export * from "./enums";
+export * from "./messenger-contacts";
 export * from "./packages";
 export * from "./payments";
 export * from "./reservation-addons";

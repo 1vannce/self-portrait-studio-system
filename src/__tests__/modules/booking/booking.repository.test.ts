@@ -40,28 +40,60 @@ function reservation(code: string) {
 
 const plan: BookingPlan = {
     linkId: "link",
-    customerId: "customer",
-    email: "new@example.com",
+    customer: {
+        type: "existing",
+        customerId: "customer",
+        email: "new@example.com",
+    },
     now,
     reservations: [reservation("RES-AAAAAA"), reservation("RES-BBBBBB")],
     addons: [{ addonId: "addon", quantity: 1, unitPrice: "40.00" }],
 };
 
-function fakeTx(options: { oldEmail: string; failInsertAt?: number }) {
+function fakeTx(options: {
+    oldEmail?: string;
+    failInsertAt?: number;
+    newCustomerId?: string;
+}) {
     const inserted: { table: string; values: unknown }[] = [];
+    const updates: { table: string; values: unknown }[] = [];
     let reservationInserts = 0;
     const tx = {
         select: () => ({
             from: () => ({
                 where: () => ({
-                    limit: () => Promise.resolve([{ email: options.oldEmail }]),
+                    limit: () =>
+                        Promise.resolve(
+                            options.oldEmail === undefined
+                                ? []
+                                : [{ email: options.oldEmail }],
+                        ),
                 }),
             }),
         }),
-        update: () => ({ set: () => ({ where: () => Promise.resolve() }) }),
-        insert: (table: { code?: unknown; reservationId?: unknown }) => ({
+        update: (table: { psid?: unknown; email?: unknown }) => ({
+            set: (values: unknown) => {
+                const name = "psid" in table ? "messenger_contacts" : "customers";
+                return {
+                    where: () => {
+                        updates.push({ table: name, values });
+                        return Promise.resolve();
+                    },
+                };
+            },
+        }),
+        insert: (table: {
+            code?: unknown;
+            reservationId?: unknown;
+            fullName?: unknown;
+        }) => ({
             values: (values: unknown) => {
-                const name = "code" in table ? "reservations" : "reservation_addons";
+                let name = "reservation_addons";
+                if ("code" in table) {
+                    name = "reservations";
+                } else if ("fullName" in table) {
+                    name = "customers";
+                }
                 if (name === "reservations") {
                     reservationInserts += 1;
                     if (reservationInserts === options.failInsertAt) {
@@ -80,12 +112,21 @@ function fakeTx(options: { oldEmail: string; failInsertAt?: number }) {
                             ]),
                     };
                 }
+                if (name === "customers") {
+                    inserted.push({ table: name, values });
+                    return {
+                        returning: () =>
+                            Promise.resolve([
+                                { id: options.newCustomerId ?? "new-customer" },
+                            ]),
+                    };
+                }
                 inserted.push({ table: name, values });
                 return Promise.resolve();
             },
         }),
     };
-    return { tx, inserted };
+    return { tx, inserted, updates };
 }
 
 describe("createBookingRepo", () => {
@@ -139,6 +180,50 @@ describe("createBookingRepo", () => {
         await expect(createBookingRepo(plan)).rejects.toMatchObject({
             code: "23P01",
         });
+    });
+
+    it("creates a customer with email only and links the Messenger contact", async () => {
+        const guestPlan: BookingPlan = {
+            ...plan,
+            customer: {
+                type: "new",
+                fullName: "Ana Reyes",
+                email: "ana@example.com",
+                messengerContactId: "contact",
+            },
+        };
+        const { tx, inserted, updates } = fakeTx({
+            newCustomerId: "new-customer",
+        });
+        mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) =>
+            run(tx),
+        );
+
+        await createBookingRepo(guestPlan);
+
+        const customerRow = inserted.find((row) => row.table === "customers")
+            ?.values as Record<string, unknown>;
+        expect(customerRow).toEqual({
+            fullName: "Ana Reyes",
+            email: "ana@example.com",
+        });
+        expect(customerRow).not.toHaveProperty("mobile");
+        expect(updates).toContainEqual({
+            table: "messenger_contacts",
+            values: expect.objectContaining({ customerId: "new-customer" }),
+        });
+        const reservationRows = inserted
+            .filter((row) => row.table === "reservations")
+            .map((row) => (row.values as { customerId: string }).customerId);
+        expect(reservationRows).toEqual(["new-customer", "new-customer"]);
+        expect(mocks.insertAuditLogRepo).toHaveBeenCalledWith(
+            expect.objectContaining({
+                action: "create",
+                tableName: "customers",
+                recordId: "new-customer",
+            }),
+            tx,
+        );
     });
 
     it("refuses when the link was already used", async () => {

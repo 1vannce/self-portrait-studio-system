@@ -12,6 +12,8 @@ vi.mock("@/db", () => ({
     }),
 }));
 
+import { messengerContacts } from "@/db/schemas";
+
 import {
     insertBookingLinkRepo,
     markBookingLinkUsedRepo,
@@ -93,6 +95,63 @@ describe("Booking link repository", () => {
             `revoke:${JSON.stringify({ revokedAt: now })}`,
             "insert",
         ]);
+    });
+
+    it("locks the Messenger contact, revokes its open links, then inserts a contact link", async () => {
+        const order: string[] = [];
+        let insertedValues: unknown;
+        const tx = {
+            select: vi.fn(() => ({
+                from: (table: unknown) => ({
+                    where: () => ({
+                        for: (mode: string) => {
+                            order.push(
+                                `${table === messengerContacts ? "contact" : "customer"}:${mode}`,
+                            );
+                            return Promise.resolve([{ id: "contact" }]);
+                        },
+                    }),
+                }),
+            })),
+            update: vi.fn(() => ({
+                set: (values: unknown) => ({
+                    where: () => {
+                        order.push(`revoke:${JSON.stringify(values)}`);
+                        return Promise.resolve();
+                    },
+                }),
+            })),
+            insert: vi.fn(() => ({
+                values: (values: unknown) => {
+                    insertedValues = values;
+                    order.push("insert");
+                    return Promise.resolve();
+                },
+            })),
+        };
+        dbMocks.transaction.mockImplementation(
+            (run: (tx: unknown) => unknown) => run(tx),
+        );
+
+        await insertBookingLinkRepo({
+            messengerContactId: "11111111-1111-4111-8111-111111111111",
+            tokenHash: "hash",
+            expiresAt: now,
+            createdByStaffId: null,
+            now,
+        });
+
+        expect(order).toEqual([
+            "contact:update",
+            `revoke:${JSON.stringify({ revokedAt: now })}`,
+            "insert",
+        ]);
+        expect(insertedValues).toEqual(
+            expect.objectContaining({
+                messengerContactId: "11111111-1111-4111-8111-111111111111",
+            }),
+        );
+        expect(insertedValues).not.toHaveProperty("customerId");
     });
 
     it("refuses to issue a link for a customer that does not exist", async () => {

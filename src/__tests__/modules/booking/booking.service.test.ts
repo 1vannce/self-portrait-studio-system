@@ -108,6 +108,11 @@ describe("createBooking", () => {
             { addonId: ids.person, quantity: 1, unitPrice: "150.00" },
             { addonId: ids.usb, quantity: 1, unitPrice: "250.00" },
         ]);
+        expect(plan.customer).toEqual({
+            type: "existing",
+            customerId: "66666666-6666-4666-8666-666666666666",
+            email: "ana@example.com",
+        });
         expect(plan.reservations[0]).toMatchObject({
             packagePrice: "500.00",
             sessionMin: 15,
@@ -159,6 +164,42 @@ describe("createBooking", () => {
         await expect(createBooking(input, now)).rejects.toMatchObject({
             code: "CONFLICT",
         });
+    });
+
+    it("creates a Messenger contact customer from the submitted name and email", async () => {
+        mocks.resolveBookingLink.mockResolvedValue({
+            linkId: "55555555-5555-4555-8555-555555555555",
+            customerId: null,
+            messengerContactId: "77777777-7777-4777-8777-777777777777",
+            customerName: "",
+            expiresAt: new Date("2026-12-18T04:00:00.000Z"),
+        });
+
+        await createBooking({ ...input, name: "  Ana Reyes  " }, now);
+
+        const plan = mocks.createBookingRepo.mock.calls[0][0];
+        expect(plan.customer).toEqual({
+            type: "new",
+            fullName: "Ana Reyes",
+            email: "ana@example.com",
+            messengerContactId: "77777777-7777-4777-8777-777777777777",
+        });
+    });
+
+    it("requires a name for a Messenger contact link", async () => {
+        mocks.resolveBookingLink.mockResolvedValue({
+            linkId: "55555555-5555-4555-8555-555555555555",
+            customerId: null,
+            messengerContactId: "77777777-7777-4777-8777-777777777777",
+            customerName: "",
+            expiresAt: new Date("2026-12-18T04:00:00.000Z"),
+        });
+
+        await expect(createBooking(input, now)).rejects.toMatchObject({
+            code: "VALIDATION_ERROR",
+            message: "Enter your full name.",
+        });
+        expect(mocks.createBookingRepo).not.toHaveBeenCalled();
     });
 
     it("rejects a quote-only package and extra-guest add-ons chosen by hand", async () => {

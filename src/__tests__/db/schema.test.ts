@@ -10,7 +10,9 @@ import {
     auditAction,
     auditLogs,
     blockedDates,
+    bookingLinks,
     customers,
+    messengerContacts,
     packages,
     paymentMethod,
     payments,
@@ -130,10 +132,59 @@ describe("Column definitions", () => {
         expect(customers.id.primary).toBe(true);
         expect(customers.id.hasDefault).toBe(true);
         expect(customers.mobile.isUnique).toBe(true);
+        expect(customers.mobile.notNull).toBe(false);
         expect(customers.fullName.notNull).toBe(true);
         expect(customers.email.notNull).toBe(true);
         expect(customers.createdAt.hasDefault).toBe(true);
         expect(customers.updatedAt.hasDefault).toBe(true);
+    });
+
+    it("messenger_contacts stores one row per PSID with RLS enabled", () => {
+        expect(getTableName(messengerContacts)).toBe("messenger_contacts");
+        expect(columnNames(messengerContacts)).toEqual([
+            "id",
+            "psid",
+            "display_name",
+            "customer_id",
+            "created_at",
+            "updated_at",
+        ]);
+        expect(messengerContacts.psid.isUnique).toBe(true);
+        expect(messengerContacts.displayName.notNull).toBe(false);
+        expect(messengerContacts.customerId.notNull).toBe(false);
+        expect(getTableConfig(messengerContacts).enableRLS).toBe(true);
+        expect(indexesOf(messengerContacts)).toEqual([
+            {
+                name: "messenger_contacts_customer_id_idx",
+                columns: ["customer_id"],
+            },
+        ]);
+    });
+
+    it("booking_links belongs to exactly one customer or Messenger contact", () => {
+        expect(columnNames(bookingLinks)).toEqual([
+            "id",
+            "customer_id",
+            "messenger_contact_id",
+            "token_hash",
+            "expires_at",
+            "used_at",
+            "revoked_at",
+            "created_by_staff_id",
+            "created_at",
+        ]);
+        expect(bookingLinks.customerId.notNull).toBe(false);
+        expect(bookingLinks.messengerContactId.notNull).toBe(false);
+        expect(
+            getTableConfig(bookingLinks).checks.map((candidate) => candidate.name),
+        ).toEqual(["booking_links_owner_check"]);
+        expect(indexesOf(bookingLinks)).toEqual([
+            { name: "booking_links_customer_id_idx", columns: ["customer_id"] },
+            {
+                name: "booking_links_messenger_contact_id_idx",
+                columns: ["messenger_contact_id"],
+            },
+        ]);
     });
 
     it("packages has the expected columns, types, and defaults", () => {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
     emailSchema,
     integerSchema,
+    nameSchema,
     shortTextSchema,
     studioDateSchema,
     uuidSchema,
@@ -39,6 +40,8 @@ export const CreateBookingDTO = z.strictObject(
         date: studioDateSchema,
         startTime: startTimeSchema,
         extended: z.boolean({ error: "Choose whether to extend." }),
+        // Required only for a Messenger contact booking a first time.
+        name: nameSchema.optional(),
         email: emailSchema,
         guests: guestsSchema,
         backdrops: z

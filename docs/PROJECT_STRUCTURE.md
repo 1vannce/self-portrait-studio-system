@@ -86,7 +86,8 @@ src/
 │   │   ├── layout.tsx         # Centered layout for the sign-in screens
 │   │   ├── login/page.tsx     # "/auth/login": email and password sign-in
 │   │   └── callback/route.ts  # "/auth/callback": Supabase sends users here after an email link, to start their session
-│   └── api/health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
+│   ├── api/health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
+│   └── api/integrations/botcake/booking-link/route.ts # Botcake "Book Now" endpoint: issues a portal link for a Messenger contact.
 │
 ├── modules/
 │   └── booking/               # BOOKING DOMAIN AND PUBLIC PORTAL ("/portal?token=...")
@@ -174,6 +175,7 @@ Phase 2 will replace the fixture loader with server-side booking-link resolution
 | The public booking portal | `src/app/(public)/portal/page.tsx` and `src/modules/booking/portal/` |
 | Public route allowlist | `src/lib/public-paths.ts` |
 | Portal map and Messenger settings | `.env.example` (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`, `NEXT_PUBLIC_MESSENGER_URL`) |
+| Botcake booking-link integration | `src/app/api/integrations/botcake/booking-link/route.ts` and `src/modules/messenger/` |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts` |
 | Outside service settings | `src/lib/integrations/contracts.ts` |
 | Tests | `src/__tests__/` |

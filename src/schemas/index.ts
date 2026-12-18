@@ -3,6 +3,7 @@ export * from "./audit-logs";
 export * from "./blocked-dates";
 export * from "./booking";
 export * from "./customers";
+export * from "./messenger";
 export * from "./packages";
 export * from "./payments";
 export * from "./reservation-addons";
