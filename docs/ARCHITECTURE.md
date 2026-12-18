@@ -72,8 +72,13 @@ client to overwrite stock counts without recording the reason and actor.
 ```text
 src/
 ├── app/                    # App Router pages, layouts, and route handlers
+│   ├── (public)/portal/     # "/portal": thin public booking portal route wrapper
 │   └── api/health/          # Liveness endpoint
-├── components/ui/           # shadcn/ui primitives
+├── components/
+│   ├── media/               # Shared brand and studio images
+│   └── ui/                  # shadcn/ui plus generic UI primitives (Progress, QuantityStepper, dialogs)
+├── modules/
+│   └── portal/              # Customer portal flow, fixtures, pure helpers, and scoped styles
 ├── db/
 │   ├── schema.ts            # Drizzle table, enum, and Zod schema definitions
 │   └── index.ts             # Server-only Drizzle database client
@@ -81,6 +86,7 @@ src/
     ├── client.ts            # Supabase browser client from the Supabase block
     ├── server.ts            # Supabase server client from the Supabase block
     ├── middleware.ts        # Session-refresh helper from the Supabase block
+    ├── public-paths.ts      # Public route allowlist used by the proxy
     ├── supabase/            # Existing Supabase client helpers
     └── integrations/        # Server-only external-provider configuration
 
@@ -120,6 +126,35 @@ flowchart TD
 5. Server-only provider clients execute signed payment, messaging, and other
    external requests using non-public environment variables.
 
+## Public booking portal
+
+The customer-facing booking portal is a public route at `/portal`, wrapped by
+the thin server page in `src/app/(public)/portal/page.tsx`. It is the only
+unauthenticated UI route outside the auth screens and `/api/health`; the allowlist
+is defined in `src/lib/public-paths.ts` and consumed by `src/lib/proxy.ts`.
+Workspace routes still require a staff session.
+
+The portal module in `src/modules/portal/` owns the customer flow. Reusable UI
+primitives stay in `src/components/ui/`, while portal-specific steps and their
+scoped CSS stay in the module. The browser receives only portal view data and
+public configuration (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` and
+`NEXT_PUBLIC_MESSENGER_URL`); it must never receive database access, secret
+keys, or staff records. The Leaflet map is loaded client-side only and falls
+back to the studio address when no Mapbox token is configured.
+
+**Current implementation: Phase 1.** The portal renders the complete Link
+Check, package/schedule selection, confirmation, and success flow using fixture
+data from `portal.fixture.ts`. The confirmation step is a mock and does not
+write a reservation. The Custom Package hands off to Messenger instead of
+submitting a quote request.
+
+**Next phase requirements.** Before sending real booking links, `/portal` must
+resolve the personal token on the server, load active packages, add-ons, and
+availability through domain services, and submit fixed-price bookings through
+the existing Booking & Reservation service. The server boundary must validate
+input with Zod, rate-limit token lookups and submissions, avoid logging raw
+tokens, and recompute prices and totals authoritatively.
+
 ## Current implementation state
 
 The current Drizzle schema is an initial bootstrap and contains `profiles` plus
@@ -140,6 +175,10 @@ application tables. Each staff account links to its Auth user through
 to that staff row to check `is_active` and `role`. Staff Auth users are created
 through the server-only Admin API using `SUPABASE_SECRET_KEY`; the seed script
 uses the same Admin API with `SEEDED_USER_PASSWORD`.
+
+The public `/portal` route is allowed through the proxy without a Supabase
+session. It is a customer-facing entry point, not a staff role, and must not be
+given access to workspace data or privileged server helpers.
 
 The initial schema defines tables only; migrations and Row Level Security
 policies must be added before client-side access is enabled. Policies must

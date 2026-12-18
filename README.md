@@ -15,11 +15,12 @@ packages and add-ons, and every data change is written to an audit log.
 > payment processes in one system to reduce manual work, improve information
 > tracking, and support better business workflow.
 
-> **Project status:** data layer in place. The application shell, Supabase
-> clients, the booking data model (8 tables), Zod validation schemas, idempotent
-> seed data, a database connection check at server startup, and tests are done.
-> The screens and workflows (booking portal, staff check-in and session timer,
-> payments, admin management) are still to be implemented.
+> **Project status:** the data layer, staff login and workspace shell are in
+> place. The public customer booking portal is at Phase 1: its pages and flow
+> are implemented with fixture data, while live booking-link validation, real
+> availability, and booking submission are not wired yet. Staff workflows such
+> as check-in, the session timer, and payment recording are still to be
+> implemented.
 
 ## Table of contents
 
@@ -193,6 +194,8 @@ set of variable names without secrets.
 | `SUPABASE_SECRET_KEY`                  | Server only            | For staff administration      | Supabase secret key for Auth admin calls; never expose to the browser     |
 | `SEEDED_USER_PASSWORD`                 | Seed script only       | For `npm run db:seed`         | Password assigned to seeded staff Auth users; never commit a real value   |
 | `DATABASE_URL`                         | Server and Drizzle Kit | For database commands/queries | PostgreSQL connection string; never expose to the browser                 |
+| `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`      | Browser                | Optional                      | Public Mapbox token for the portal map; without it the address fallback is shown |
+| `NEXT_PUBLIC_MESSENGER_URL`            | Browser                | Optional                      | Messenger handoff link for the Custom Package and success screen; defaults to `https://m.me/` |
 | `BOTCAKE_BASE_URL`                     | Server                 | When Botcake is enabled       | Provider endpoint                                                         |
 | `BOTCAKE_API_KEY`                      | Server                 | When Botcake is enabled       | Provider secret                                                           |
 | `PAYMENT_SERVICE_BASE_URL`             | Server                 | When payments are enabled     | Payment provider endpoint                                                 |
@@ -230,6 +233,23 @@ Use the existing Tailwind and shadcn/ui conventions. The project is initialized
 with the Supabase shadcn registry, so components can be added through the
 shadcn CLI rather than copied manually. Keep shared UI primitives in
 `src/components/ui/`; compose feature-specific components outside that folder.
+
+### Public booking portal
+
+The customer portal is served at `/portal` by the thin wrapper in
+`src/app/(public)/portal/page.tsx`. It is public and does not require a staff
+session; the public-path allowlist lives in `src/lib/public-paths.ts` and is
+used by `src/lib/proxy.ts`.
+
+Portal-specific UI and flow logic live in `src/modules/portal/`. The current
+Phase 1 implementation uses fixture data in `portal.fixture.ts`, pure flow,
+pricing, and schedule helpers, and scoped styles in `portal.module.css`. The
+Custom Package is a Messenger handoff rather than a quote-request form.
+
+Phase 2 still needs to resolve personal booking-link tokens on the server, load
+active packages and real availability, and submit bookings through the existing
+Booking & Reservation services. Do not send real booking links until that work,
+including rate limiting and token-safe logging, is complete.
 
 ### Supabase client usage
 
@@ -284,9 +304,15 @@ hand. Do not apply unreviewed or destructive changes to shared databases.
 ```text
 src/
 ├── app/                      # App Router pages, layouts, and route handlers
+│   ├── (public)/portal/      # "/portal": thin wrapper for the public booking portal
 │   ├── api/health/           # Liveness endpoint
 │   └── auth/                 # Login page and auth callback
-├── components/ui/            # shadcn/ui primitives
+├── components/
+│   ├── media/                # Shared brand and studio images
+│   └── ui/                   # Shared UI primitives (Button, BrandLogo, Progress, dialogs, etc.)
+├── modules/
+│   ├── portal/               # Public booking portal flow, fixtures, helpers, and components
+│   └── ...                   # Staff and domain modules
 ├── db/
 │   ├── index.ts              # Server-only Drizzle client
 │   ├── schemas/              # One Drizzle table file per table, plus enums
@@ -300,6 +326,7 @@ src/
 │   ├── client.ts             # Supabase browser client
 │   ├── server.ts             # Supabase server client
 │   ├── proxy.ts              # Supabase session refresh helper
+│   ├── public-paths.ts       # Allowlist for unauthenticated routes such as /portal
 │   └── integrations/         # Server-only provider configuration contracts
 ├── instrumentation.ts        # Runs the database ping at server startup
 ├── proxy.ts                  # Next.js proxy that refreshes the session
@@ -317,6 +344,8 @@ components.json               # shadcn/ui configuration and Supabase registry
 ### Authentication and authorization
 
 - Identify the current user on the server with the Supabase server client.
+- `/portal` is the public customer route. It must never expose staff data,
+  database credentials, or server-only environment values.
 - Do not trust user IDs, role flags, Storage paths, prices, or provider status
   values sent by the browser.
 - Do not make authorization decisions from editable Supabase `user_metadata`.

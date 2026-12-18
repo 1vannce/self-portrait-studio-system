@@ -206,9 +206,40 @@ Rules:
 - Cross-subsystem changes must include actor, time, source operation, previous
   value where appropriate, and resulting value.
 
+## Customer booking portal
+
+Route: `/portal` · Module: `src/modules/portal/`
+
+Phase 1 (public UI) is complete. The portal currently uses fixture data and does
+not create reservations; do not send real booking links until the Phase 2 items
+are complete.
+
+- [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
+- [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
+- [x] Extract the portal flow into `src/modules/portal/components/` and reusable
+  primitives into `src/components/ui/`
+- [x] Scope portal styles under `portal.module.css`
+- [x] Render fixture packages, schedule, confirmation, and success states
+- [x] Route the Custom Package to Messenger instead of a fake quote submission
+- [x] Load the Leaflet map client-side with an address fallback when Mapbox is
+  not configured
+- [x] Add tests for the flow reducer, display pricing, schedule helpers, and
+  public-path allowlist
+- [ ] Resolve the personal booking-link token on the server and show a neutral
+  invalid/expired state
+- [ ] Load active packages, add-ons, studio details, and real availability from
+  server services
+- [ ] Submit fixed-price bookings through the existing booking service using
+  `CreateBookingDTO` and server-authoritative pricing
+- [ ] Add rate limiting, token-safe logging, conflict handling, and real
+  confirmation details
+- [ ] Add production metadata/header safeguards and portal action tests
+
 ## Final release gate
 
 - [ ] All entity repositories, services, actions/routes, and tests complete
+- [ ] Public booking portal wired to token validation, real availability, and
+  booking submission with rate limiting
 - [ ] Every public table exposed through Supabase has reviewed RLS policies with
   both `USING` and `WITH CHECK` on updates
 - [ ] Storage assets are private and served through authorized signed URLs

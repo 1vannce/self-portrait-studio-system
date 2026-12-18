@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** foundation. Login, the database schema for all three subsystems, the Supabase clients, integration settings, tests, and CI are in place. The business screens are not built yet.
+> **Current stage:** staff login, the workspace shell, the domain data modules, and the Phase 1 public booking portal UI are in place. The portal currently uses fixture data; live booking-link validation, availability, and booking submission are still to be wired. Other staff workflows such as check-in, the session timer, and payment recording are still being implemented.
 
 ## The big picture
 
@@ -73,18 +73,30 @@ self-portrait-studio-system/
 
 ```text
 src/
-├── proxy.ts                   # Runs before every page request and refreshes the Supabase login session
+├── proxy.ts                   # Runs before requests, refreshes staff sessions, and enforces the public-path allowlist
 │                              # (Next.js 16 calls this file "proxy"; older versions called it "middleware")
 │
 ├── app/                       # PAGES AND ROUTES. Each folder is a URL.
 │   ├── layout.tsx             # The outer frame of every page (fonts, global styles)
 │   ├── page.tsx               # The home page "/"
 │   ├── globals.css            # Tailwind and theme colors
+│   ├── (public)/
+│   │   └── portal/page.tsx    # "/portal": public customer portal, a thin wrapper around PortalView
 │   ├── auth/
 │   │   ├── layout.tsx         # Centered layout for the sign-in screens
 │   │   ├── login/page.tsx     # "/auth/login": email and password sign-in
 │   │   └── callback/route.ts  # "/auth/callback": Supabase sends users here after an email link, to start their session
 │   └── api/health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
+│
+├── modules/
+│   └── portal/                # PUBLIC BOOKING PORTAL (Phase 1, fixture-driven)
+│       ├── portal.types.ts    # Portal view models and draft types
+│       ├── portal.fixture.ts  # Temporary fixture packages, schedule, studio, and add-ons
+│       ├── portal.flow.ts     # Pure reducer for step and draft state
+│       ├── portal.pricing.ts  # Display-price and validation helpers
+│       ├── portal.schedule.ts # Slot, date, availability, and extension helpers
+│       ├── portal.module.css  # Scoped portal styles
+│       └── components/        # PortalView, PortalFlow, step components, shared portal UI
 │
 ├── db/                        # DATABASE
 │   ├── schema.ts              # Every table and enum, grouped by subsystem, plus Zod schemas made from the tables
@@ -94,14 +106,19 @@ src/
 │   ├── client.ts              # Supabase client for the browser (used by the login page)
 │   ├── server.ts              # Supabase client for server code (reads the login cookie)
 │   ├── proxy.ts               # updateSession(): the session refresh logic used by src/proxy.ts
+│   ├── public-paths.ts        # Allowlist for public routes such as /portal and /api/health
 │   ├── utils.ts               # cn() helper for combining CSS class names
 │   └── integrations/
 │       └── contracts.ts       # Reads the URL and API key for Botcake, the payment service, and Contavo (server only)
 │
-├── components/ui/             # Reusable UI building blocks from shadcn/ui (Button, and more as they are added)
+├── components/
+│   ├── media/                 # Logo, studio portraits, and other shared images
+│   └── ui/                    # Reusable UI: Button, BrandLogo, Progress, QuantityStepper, ConfirmDialog, ClientPortal, and others
 │
 └── __tests__/                 # Vitest tests
     ├── db/schema.test.ts      # Checks the tables, enums, and Zod schemas are defined as expected
+    ├── lib/public-paths.test.ts # Checks the public-route allowlist
+    ├── modules/portal/        # Portal flow, pricing, and schedule tests
     └── lib/integrations/contracts.test.ts # Checks integration settings fail clearly when a value is missing
 ```
 
@@ -128,6 +145,17 @@ A change to this file is turned into SQL with `npm run db:generate`, which write
 
 Staff sign-in accounts are created and updated through the server-only Admin API helper in `src/lib/supabase-admin.ts`, which requires `SUPABASE_SECRET_KEY`. The password is passed to Supabase Auth and is never stored in a database table.
 
+## Follow one action: opening the booking portal
+
+1. The customer opens `/portal`. `src/proxy.ts` sees that the path is in the public allowlist from `src/lib/public-paths.ts`, so no staff session is required.
+2. `src/app/(public)/portal/page.tsx` is only a wrapper that renders `PortalView` from `src/modules/portal/components/`.
+3. `PortalView` supplies typed fixture data in Phase 1 and passes it to the client `PortalFlow`.
+4. `PortalFlow` uses the pure reducer in `portal.flow.ts` to move through Link Check, package/schedule selection, confirmation, and success. Portal-specific components stay under `src/modules/portal/components/`; generic UI primitives stay in `src/components/ui/`.
+5. The map is loaded only on the client. It uses `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` when present and otherwise shows the studio-address fallback.
+6. Choosing the Custom Package opens the Messenger link from `NEXT_PUBLIC_MESSENGER_URL`; it does not enter the fixed-price confirmation flow.
+
+Phase 2 will replace the fixture loader with server-side booking-link resolution and call the existing availability, package, and booking services. Until then the confirmation screen is a mock and creates no reservation.
+
 ## Where to find things
 
 | I want to see... | Look in |
@@ -136,6 +164,9 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 | The database tables | `src/db/schema.ts` |
 | Database migrations | `drizzle/` |
 | The login flow | `src/app/auth/` and `src/proxy.ts` |
+| The public booking portal | `src/app/(public)/portal/page.tsx` and `src/modules/portal/` |
+| Public route allowlist | `src/lib/public-paths.ts` |
+| Portal map and Messenger settings | `.env.example` (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`, `NEXT_PUBLIC_MESSENGER_URL`) |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts` |
 | Outside service settings | `src/lib/integrations/contracts.ts` |
 | Tests | `src/__tests__/` |
