@@ -157,7 +157,9 @@ submitting a quote request.
 
 The rate limiter in `src/lib/rate-limit.ts` keeps counts in server memory, so
 each server instance counts separately. It slows down guessing; a shared store
-is needed for a hard limit.
+is needed for a hard limit. It keys on the first `X-Forwarded-For` address, so
+it relies on the host (such as Vercel) overwriting that header. When it tracks
+10,000 addresses at once it refuses new ones until windows expire.
 
 **Next phase requirements.** Before sending real booking links, `/portal` must
 submit fixed-price bookings through the existing Booking & Reservation service.

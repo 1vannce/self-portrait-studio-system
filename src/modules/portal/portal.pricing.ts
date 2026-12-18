@@ -89,12 +89,6 @@ export function formatPeso(cents: number): string {
     })}`;
 }
 
-/** A decimal peso string from the database ("150.00") as whole centavos. */
-export function toCentavos(amount: string): number {
-    const [pesos, centavos = ""] = amount.split(".");
-    return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
-}
-
 export function isValidEmail(value: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }

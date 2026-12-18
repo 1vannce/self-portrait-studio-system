@@ -15,28 +15,35 @@ export type RateLimiter = {
 
 type Window = { count: number; resetAt: number };
 
-const MAX_KEYS = 10_000;
+const DEFAULT_MAX_KEYS = 10_000;
 
 export function createRateLimiter(options: {
     limit: number;
     windowMs: number;
+    /** Most keys tracked at once. When full, new keys are refused (fail closed). */
+    maxKeys?: number;
 }): RateLimiter {
+    const maxKeys = options.maxKeys ?? DEFAULT_MAX_KEYS;
+    // Every window lasts the same time and a new window is always appended,
+    // so the map stays ordered by `resetAt` and expired keys sit at the front.
     const windows = new Map<string, Window>();
 
     function sweep(now: number) {
         for (const [key, window] of windows) {
-            if (window.resetAt <= now) {
-                windows.delete(key);
+            if (window.resetAt > now) {
+                return;
             }
+            windows.delete(key);
         }
     }
 
     return {
         hit(key, now = Date.now()) {
+            sweep(now);
             let window = windows.get(key);
-            if (!window || window.resetAt <= now) {
-                if (windows.size >= MAX_KEYS) {
-                    sweep(now);
+            if (!window) {
+                if (windows.size >= maxKeys) {
+                    return false;
                 }
                 window = { count: 0, resetAt: now + options.windowMs };
                 windows.set(key, window);

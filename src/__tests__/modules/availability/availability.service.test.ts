@@ -9,6 +9,7 @@ const repoMocks = vi.hoisted(() => ({
 vi.mock("@/modules/availability/availability.repository", () => repoMocks);
 
 import {
+    getAvailabilityForRange,
     getBlockedDates,
     getDayAvailabilityForDate,
 } from "@/modules/availability/availability.service";
@@ -85,5 +86,42 @@ describe("Availability service", () => {
             getBlockedDates("2026-01-01", "2026-12-31"),
         ).rejects.toBeInstanceOf(ZodError);
         expect(repoMocks.getBlockedDatesRepo).not.toHaveBeenCalled();
+    });
+
+    it("builds every day of a range from one pair of queries", async () => {
+        repoMocks.getBlockedDatesRepo.mockResolvedValue(["2026-12-25"]);
+        repoMocks.getHeldStartsRepo.mockResolvedValue([
+            new Date("2026-12-24T01:00:00Z"),
+        ]);
+
+        const days = await getAvailabilityForRange(
+            "2026-12-24",
+            "2026-12-26",
+            dayBefore,
+        );
+
+        expect(repoMocks.getHeldStartsRepo).toHaveBeenCalledTimes(1);
+        expect(repoMocks.getHeldStartsRepo).toHaveBeenCalledWith(
+            new Date("2026-12-23T16:00:00Z"),
+            new Date("2026-12-26T16:00:00Z"),
+        );
+        expect(days.map((day) => day.date)).toEqual([
+            "2026-12-24",
+            "2026-12-25",
+            "2026-12-26",
+        ]);
+        expect(
+            days[0].startTimes.find((slot) => slot.startTime === "09:00")?.status,
+        ).toBe("booked");
+        expect(days[1].isBlocked).toBe(true);
+        expect(
+            days[2].startTimes.find((slot) => slot.startTime === "09:00")?.status,
+        ).toBe("open");
+    });
+
+    it("rejects a range longer than the calendar limit", async () => {
+        await expect(
+            getAvailabilityForRange("2026-01-01", "2026-12-31", dayBefore),
+        ).rejects.toThrow(ZodError);
     });
 });

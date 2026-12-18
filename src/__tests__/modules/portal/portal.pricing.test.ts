@@ -7,8 +7,8 @@ import {
     getSessionMinutes,
     getSessionPrice,
     isValidEmail,
-    toCentavos,
 } from "@/modules/portal/portal.pricing";
+import { toCents } from "@/modules/booking/booking.rules";
 import {
     canExtendSession,
     formatSlot,
@@ -63,8 +63,8 @@ describe("portal pricing", () => {
     });
 
     it("formats and parses centavos without floating-point pesos", () => {
-        expect(toCentavos("150.00")).toBe(15000);
-        expect(toCentavos("40.5")).toBe(4050);
+        expect(toCents("150.00")).toBe(15000);
+        expect(toCents("40.5")).toBe(4050);
         expect(formatPeso(150000)).toBe("₱1,500");
         expect(formatPeso(4050)).toBe("₱40.50");
     });

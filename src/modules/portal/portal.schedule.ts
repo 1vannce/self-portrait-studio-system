@@ -62,12 +62,12 @@ export function formatDayAriaLabel(
         day: "numeric",
     });
 
-    if (isFull) {
-        return `${dateLabel}, fully booked`;
-    }
-
     if (day < schedule.today) {
         return `${dateLabel}, unavailable`;
+    }
+
+    if (isFull) {
+        return `${dateLabel}, fully booked`;
     }
 
     return dateLabel;

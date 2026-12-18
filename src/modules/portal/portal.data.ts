@@ -5,10 +5,15 @@ import {
     toStudioDate,
     type DayAvailability,
 } from "@/db/studio-schedule";
-import { BACKDROP_COLORS, FREE_PETS } from "@/modules/booking/booking.rules";
+import {
+    BACKDROP_COLORS,
+    EXTRA_ADDON_UNITS,
+    FREE_PETS,
+    toCents,
+} from "@/modules/booking/booking.rules";
 import type { ResponseAddonDTO, ResponsePackageDTO } from "@/schemas";
 
-import { formatPeso, toCentavos } from "./portal.pricing";
+import { formatPeso } from "./portal.pricing";
 import type {
     PackageImageKey,
     PortalAddon,
@@ -31,9 +36,6 @@ export const PORTAL_WEEKS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const NOON_MINUTES = 12 * 60;
-
-/** Add-on units the portal charges through the guest counters, not the add-on picker. */
-const GUEST_ADDON_UNITS = { adult: "person", child: "kid", pet: "pet" } as const;
 
 const STUDIO: Omit<PortalStudio, "mapboxToken"> = {
     name: "OH MEDIA Self-Portrait Studio",
@@ -129,7 +131,7 @@ function addonPrice(addons: ResponseAddonDTO[], unit: string): number {
     if (!addon) {
         return 0;
     }
-    return toCentavos(addon.price);
+    return toCents(addon.price);
 }
 
 /** Fixed-price packages first, cheapest first, then quote-only packages. */
@@ -140,23 +142,23 @@ function comparePackages(a: ResponsePackageDTO, b: ResponsePackageDTO): number {
         }
         return -1;
     }
-    return toCentavos(a.price ?? "0") - toCentavos(b.price ?? "0");
+    return toCents(a.price ?? "0") - toCents(b.price ?? "0");
 }
 
 export function toPortalPackages(
     packages: ResponsePackageDTO[],
     addons: ResponseAddonDTO[],
 ): PortalPackage[] {
-    const extraAdultPrice = addonPrice(addons, GUEST_ADDON_UNITS.adult);
-    const extraChildPrice = addonPrice(addons, GUEST_ADDON_UNITS.child);
-    const extraPetPrice = addonPrice(addons, GUEST_ADDON_UNITS.pet);
+    const extraAdultPrice = addonPrice(addons, EXTRA_ADDON_UNITS.adult);
+    const extraChildPrice = addonPrice(addons, EXTRA_ADDON_UNITS.child);
+    const extraPetPrice = addonPrice(addons, EXTRA_ADDON_UNITS.pet);
 
     return [...packages].sort(comparePackages).map((pack) => {
         const imageKey = imageKeyFor(pack);
         let price = 0;
         let priceLabel = "By quote";
         if (!pack.isQuoteOnly && pack.price !== null) {
-            price = toCentavos(pack.price);
+            price = toCents(pack.price);
             priceLabel = formatPeso(price);
         }
 
@@ -187,12 +189,12 @@ export function toPortalPackages(
 
 /** Add-ons the customer can pick. Extra guests are charged through the guest counters instead. */
 export function toPortalAddons(addons: ResponseAddonDTO[]): PortalAddon[] {
-    const guestUnits: string[] = Object.values(GUEST_ADDON_UNITS);
+    const guestUnits: string[] = Object.values(EXTRA_ADDON_UNITS);
 
     return addons
         .filter((addon) => !guestUnits.includes(addon.unit))
         .map((addon) => {
-            const price = toCentavos(addon.price);
+            const price = toCents(addon.price);
             return {
                 id: addon.id,
                 name: addon.name,
