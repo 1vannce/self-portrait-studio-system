@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useReducer, type Dispatch } from "react";
 
 import { toCents } from "@/modules/booking/booking.rules";
@@ -36,6 +37,7 @@ type PortalFlowProps = {
 export type SubmitBooking = () => Promise<string | null>;
 
 export default function PortalFlow({ initialData, token }: PortalFlowProps) {
+    const router = useRouter();
     const [state, dispatch] = useReducer(
         portalFlowReducer,
         initialData,
@@ -58,6 +60,12 @@ export default function PortalFlow({ initialData, token }: PortalFlowProps) {
 
         const result = await submitPortalBookingAction(input);
         if (!result.success) {
+            if (result.code === "CONFLICT") {
+                // Someone else took the time: reload availability from the
+                // server and clear the stale choice so a free time can be picked.
+                dispatch({ type: "setTime", time: "" });
+                router.refresh();
+            }
             return result.error;
         }
 

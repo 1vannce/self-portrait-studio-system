@@ -79,6 +79,7 @@ describe("submitPortalBookingAction", () => {
 
     it("hides unexpected errors behind a generic message", async () => {
         bookingMocks.createBooking.mockRejectedValue(new Error("db down"));
+        const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
         const result = await submitPortalBookingAction(input);
 
@@ -86,6 +87,9 @@ describe("submitPortalBookingAction", () => {
         if (!result.success) {
             expect(result.error).not.toContain("db down");
         }
+        expect(logSpy).toHaveBeenCalledWith("Portal booking failed", "Error");
+        expect(JSON.stringify(logSpy.mock.calls)).not.toContain(input.token);
+        logSpy.mockRestore();
     });
 
     it("refuses an IP address after ten attempts in the window", async () => {

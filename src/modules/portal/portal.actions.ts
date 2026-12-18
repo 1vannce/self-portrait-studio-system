@@ -1,6 +1,7 @@
 "use server";
 
 import {
+    ActionError,
     failure,
     handleActionError,
     validationFailure,
@@ -54,6 +55,14 @@ export async function submitPortalBookingAction(
             data: { codes: confirmation.codes, total: confirmation.total },
         };
     } catch (error) {
+        if (!(error instanceof ActionError)) {
+            // Only the error type: the input holds the token and the customer's email.
+            let name = "unknown";
+            if (error instanceof Error) {
+                name = error.name;
+            }
+            console.error("Portal booking failed", name);
+        }
         return handleActionError(error, {
             fallbackMessage: "We couldn’t complete your booking. Please try again.",
         });

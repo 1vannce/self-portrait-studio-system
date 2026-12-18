@@ -107,7 +107,10 @@ export default function ConfirmStep({
         try {
             error = await onConfirm();
         } catch {
-            error = "We couldn’t reach the studio. Check your connection and try again.";
+            // The booking may have been saved before the connection dropped,
+            // and a saved booking uses up the link, so don't invite a retry.
+            error =
+                "We couldn’t confirm your booking. It may have gone through, so please message us on Messenger before trying again.";
         }
         // On success the flow moves to the done step and this form unmounts.
         if (error !== null) {
