@@ -31,16 +31,16 @@ import SummaryCard from "./confirm/SummaryCard";
 import PortalActionBar from "./shared/PortalActionBar";
 
 /**
- * Fixed-price confirmation form. The final submit is still a Phase 1 mock
- * timeout; Phase 2 replaces finalizeBooking with a server action and renders
- * the server's returned confirmation instead of local totals.
+ * Fixed-price confirmation form. Confirming sends the draft to the booking
+ * server action; the totals shown here are estimates the server recomputes.
  */
 type ConfirmStepProps = {
     data: PortalInitialData;
     draft: PortalDraft;
     onBack: () => void;
     onUpdateDraft: (patch: Partial<PortalDraftDetails>) => void;
-    onConfirm: () => void;
+    /** Resolves to an error message, or null once the booking is created. */
+    onConfirm: () => Promise<string | null>;
 };
 
 function findPack(data: PortalInitialData, packageId: string): PortalPackage {
@@ -63,23 +63,21 @@ export default function ConfirmStep({
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [closingConfirmation, setClosingConfirmation] = useState(false);
     const [processing, setProcessing] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const closeTimer = useRef<number | null>(null);
-    const confirmTimer = useRef<number | null>(null);
 
     const pack = findPack(data, draft.packageId);
     const emailValid = isValidEmail(draft.email);
     const sessionPrice = getSessionPrice(pack, draft.extended);
     const sessionMinutes = getSessionMinutes(pack, draft.extended);
     const total = getBookingTotal(pack, draft, data.addons);
-    const submitDisabled = !draft.name.trim() || !emailValid;
+    const submitDisabled =
+        !draft.name.trim() || !emailValid || draft.backdrops.length === 0;
 
     useEffect(() => {
         return () => {
             if (closeTimer.current !== null) {
                 window.clearTimeout(closeTimer.current);
-            }
-            if (confirmTimer.current !== null) {
-                window.clearTimeout(confirmTimer.current);
             }
         };
     }, []);
@@ -93,20 +91,29 @@ export default function ConfirmStep({
         closeTimer.current = window.setTimeout(() => {
             setShowConfirmation(false);
             setClosingConfirmation(false);
+            setSubmitError(null);
             closeTimer.current = null;
         }, 180);
     }
 
-    function finalizeBooking() {
+    async function finalizeBooking() {
         if (processing) {
             return;
         }
 
         setProcessing(true);
-        confirmTimer.current = window.setTimeout(() => {
-            confirmTimer.current = null;
-            onConfirm();
-        }, 800);
+        setSubmitError(null);
+        let error: string | null;
+        try {
+            error = await onConfirm();
+        } catch {
+            error = "We couldn’t reach the studio. Check your connection and try again.";
+        }
+        // On success the flow moves to the done step and this form unmounts.
+        if (error !== null) {
+            setSubmitError(error);
+            setProcessing(false);
+        }
     }
 
     function setGuests(guests: PortalGuestCounts) {
@@ -143,6 +150,8 @@ export default function ConfirmStep({
     let hint = `Total · ${formatPeso(total)}`;
     if (!emailValid) {
         hint = "Add your email to continue";
+    } else if (draft.backdrops.length === 0) {
+        hint = "Choose a backdrop to continue";
     }
 
     return (
@@ -242,6 +251,7 @@ export default function ConfirmStep({
                 time={draft.time}
                 sessionMinutes={sessionMinutes}
                 total={total}
+                error={submitError}
                 onClose={closeConfirmation}
                 onConfirm={finalizeBooking}
             />
