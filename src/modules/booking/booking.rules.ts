@@ -10,6 +10,19 @@
 
 export const FREE_PETS = 2;
 
+/** Add-on units that charge for guests beyond a package's included places. */
+export const EXTRA_ADDON_UNITS = {
+    adult: "person",
+    child: "kid",
+    pet: "pet",
+} as const;
+
+/** Pesos as a decimal string ("150.00") to whole centavos, without float maths. */
+export function toCents(amount: string): number {
+    const [pesos, centavos = ""] = amount.split(".");
+    return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
+}
+
 /** The backdrop colours the studio has. */
 export const BACKDROP_COLORS = ["brown", "white", "black", "gray"] as const;
 

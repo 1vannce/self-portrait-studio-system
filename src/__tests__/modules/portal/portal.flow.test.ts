@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { getPortalFixtureData } from "@/modules/portal/portal.fixture";
 import {
     createInitialFlowState,
     portalFlowReducer,
 } from "@/modules/portal/portal.flow";
 
+import { createPortalData } from "./portal.test-data";
+
 function createData() {
-    return getPortalFixtureData({
-        mapboxToken: "",
-        messengerUrl: "https://m.me/",
-    });
+    return createPortalData();
 }
 
 describe("portalFlowReducer", () => {
@@ -19,7 +17,7 @@ describe("portalFlowReducer", () => {
 
         expect(state.step).toBe(1);
         expect(state.draft.name).toBe("Ana Reyes");
-        expect(state.draft.packageId).toBe("solo");
+        expect(state.draft.packageId).toBe(createData().packages[0].id);
     });
 
     it("resets package-specific choices when switching packages", () => {
@@ -35,7 +33,7 @@ describe("portalFlowReducer", () => {
         );
         const withTime = portalFlowReducer(withSchedule, {
             type: "setTime",
-            time: "9:15 AM",
+            time: "9:00 AM",
         });
         const switched = portalFlowReducer(withTime, {
             type: "selectPackage",
@@ -56,7 +54,7 @@ describe("portalFlowReducer", () => {
         state = portalFlowReducer(state, { type: "startSession" });
         state = portalFlowReducer(state, { type: "setSessionPart", part: "schedule" });
         state = portalFlowReducer(state, { type: "setDay", day: 16 });
-        state = portalFlowReducer(state, { type: "setTime", time: "9:15 AM" });
+        state = portalFlowReducer(state, { type: "setTime", time: "9:00 AM" });
         state = portalFlowReducer(state, { type: "setExtended", extended: true });
         state = portalFlowReducer(state, { type: "goToConfirm" });
         state = portalFlowReducer(state, {
@@ -71,7 +69,7 @@ describe("portalFlowReducer", () => {
         expect(back.step).toBe(2);
         expect(back.sessionPart).toBe("schedule");
         expect(back.draft.day).toBe(16);
-        expect(back.draft.time).toBe("9:15 AM");
+        expect(back.draft.time).toBe("9:00 AM");
         expect(back.draft.email).toBe("ana@example.com");
 
         const confirmed = portalFlowReducer(back, { type: "confirmBooking" });

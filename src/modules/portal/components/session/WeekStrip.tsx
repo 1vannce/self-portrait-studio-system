@@ -25,11 +25,15 @@ export default function WeekStrip({
     const weekDays = Array.from({ length: 7 }, (_, index) => weekStart + index);
     const previousDisabled = weekStart <= schedule.minWeekStart;
     const nextDisabled = weekStart >= schedule.maxWeekStart;
+    const monthLabel = getDateForDay(schedule, weekStart).toLocaleDateString(
+        "en-US",
+        { month: "long", year: "numeric" },
+    );
 
     return (
         <section className={styles.scheduleSection}>
             <div className={styles.weekHeading}>
-                <h2>{schedule.monthLabel}</h2>
+                <h2>{monthLabel}</h2>
                 <div className={styles.weekNav}>
                     <button
                         type="button"
@@ -79,7 +83,7 @@ export default function WeekStrip({
                                     weekday: "short",
                                 })}
                             </small>
-                            <strong>{date}</strong>
+                            <strong>{dateObject.getDate()}</strong>
                             {renderTodayMarker(date === schedule.today)}
                         </button>
                     );

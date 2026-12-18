@@ -24,7 +24,9 @@ import {
     checkGroupSize,
     countExtraGuests,
     countInFrame,
+    EXTRA_ADDON_UNITS,
     pickBackdrop,
+    toCents,
 } from "./booking.rules";
 
 export type BookingConfirmation = {
@@ -36,7 +38,6 @@ export type BookingConfirmation = {
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_ATTEMPTS = 5;
-const EXTRA_ADDON_UNITS = { adult: "person", child: "kid", pet: "pet" } as const;
 const CODE_CONSTRAINT = "reservations_code_unique";
 const invalidLinkMessage =
     "This booking link is no longer valid. Ask the studio for a new one.";
@@ -59,12 +60,6 @@ function newReservationCode(): string {
         suffix += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
     }
     return `RES-${suffix}`;
-}
-
-/** Pesos as a decimal string ("150.00") to whole centavos, without float maths. */
-function toCents(amount: string): number {
-    const [pesos, centavos = ""] = amount.split(".");
-    return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
 }
 
 function formatCents(cents: number): string {

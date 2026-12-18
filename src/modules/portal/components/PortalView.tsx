@@ -1,15 +1,26 @@
-import { getPortalFixtureData } from "../portal.fixture";
+import { loadPortal } from "../portal.loader";
 import PortalFlow from "./PortalFlow";
+import PortalNotice from "./PortalNotice";
 
 /**
- * Server entry for /portal. Phase 1 reads fixture data and public configuration
- * here; Phase 2 will resolve the booking-link token and load server data in this layer.
+ * Server entry for /portal. It checks the personal booking-link token and
+ * loads the catalog and availability before rendering the client flow.
  */
-export default function PortalView() {
-    const data = getPortalFixtureData({
-        mapboxToken: process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN ?? "",
-        messengerUrl: process.env.NEXT_PUBLIC_MESSENGER_URL ?? "https://m.me/",
-    });
+type PortalViewProps = {
+    token: string | string[] | undefined;
+};
 
-    return <PortalFlow initialData={data} />;
+export default async function PortalView({ token }: PortalViewProps) {
+    const result = await loadPortal(token);
+
+    if (result.status !== "ready") {
+        return (
+            <PortalNotice
+                kind={result.status}
+                messengerUrl={process.env.NEXT_PUBLIC_MESSENGER_URL ?? "https://m.me/"}
+            />
+        );
+    }
+
+    return <PortalFlow initialData={result.data} />;
 }
