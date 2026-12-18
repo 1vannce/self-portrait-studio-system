@@ -3,7 +3,7 @@ import { buildSeedData } from "@/db/seed-data";
 import {
     getScheduleWindow,
     toPortalInitialData,
-} from "@/modules/portal/portal.data";
+} from "@/modules/booking/portal/portal.data";
 import { ResponseAddonDTO, ResponsePackageDTO } from "@/schemas";
 
 /** Friday 18 December 2026, 9:30 AM in Manila. */

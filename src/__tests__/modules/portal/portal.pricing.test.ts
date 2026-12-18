@@ -7,7 +7,7 @@ import {
     getSessionMinutes,
     getSessionPrice,
     isValidEmail,
-} from "@/modules/portal/portal.pricing";
+} from "@/modules/booking/portal/portal.pricing";
 import { toCents } from "@/modules/booking/booking.rules";
 import {
     canExtendSession,
@@ -17,7 +17,7 @@ import {
     parseSlot,
     toStartTime,
     toStudioDateString,
-} from "@/modules/portal/portal.schedule";
+} from "@/modules/booking/portal/portal.schedule";
 
 import { createPortalData } from "./portal.test-data";
 

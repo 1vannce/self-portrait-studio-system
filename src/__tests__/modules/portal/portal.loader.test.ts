@@ -35,7 +35,7 @@ vi.mock("next/headers", () => ({
     }),
 }));
 
-import { loadPortal } from "@/modules/portal/portal.loader";
+import { loadPortal } from "@/modules/booking/portal/portal.loader";
 
 const token = "A".repeat(43);
 const seed = buildSeedData(NOW);

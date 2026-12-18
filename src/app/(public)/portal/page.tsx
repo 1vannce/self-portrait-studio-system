@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import PortalView from "@/modules/portal/components/PortalView";
+import PortalView from "@/modules/booking/portal/components/PortalView";
 
-// Thin public route wrapper; the portal implementation lives in src/modules/portal.
+// Thin public route wrapper; the portal implementation lives in src/modules/booking/portal.
 // /portal is allowlisted in src/lib/public-paths.ts and intentionally not indexed.
 
 export const metadata: Metadata = {

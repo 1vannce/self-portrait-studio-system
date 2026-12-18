@@ -10,7 +10,7 @@ import {
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { CreateBookingDTO } from "@/schemas";
 
-import { createBooking } from "../booking/booking.service";
+import { createBooking } from "../booking.service";
 
 /**
  * The public booking submit for /portal. Anyone can call it, so it is rate
@@ -46,7 +46,10 @@ export async function submitPortalBookingAction(
 
         const parsed = CreateBookingDTO.safeParse(input);
         if (!parsed.success) {
-            return validationFailure(parsed.error, "Check your booking details.");
+            return validationFailure(
+                parsed.error,
+                "Check your booking details.",
+            );
         }
 
         const confirmation = await createBooking(parsed.data);
@@ -64,7 +67,8 @@ export async function submitPortalBookingAction(
             console.error("Portal booking failed", name);
         }
         return handleActionError(error, {
-            fallbackMessage: "We couldn’t complete your booking. Please try again.",
+            fallbackMessage:
+                "We couldn’t complete your booking. Please try again.",
         });
     }
 }

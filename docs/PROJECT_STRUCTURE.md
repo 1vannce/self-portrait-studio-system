@@ -89,17 +89,21 @@ src/
 │   └── api/health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
 │
 ├── modules/
-│   └── portal/                # PUBLIC BOOKING PORTAL ("/portal?token=...")
-│       ├── portal.types.ts    # Portal view models and draft types (money in centavos)
-│       ├── portal.loader.ts   # Server-only: rate-limits, resolves the token, loads catalog and availability
-│       ├── portal.data.ts     # Pure mapping from catalog rows and availability to view models
-│       ├── portal.actions.ts  # Public booking submit: rate limit, Zod parse, createBooking
-│       ├── portal.submit.ts   # Builds the booking request from the draft (choices only)
-│       ├── portal.flow.ts     # Pure reducer for step and draft state
-│       ├── portal.pricing.ts  # Display-price and validation helpers
-│       ├── portal.schedule.ts # Slot, date, availability, and extension helpers
-│       ├── portal.module.css  # Scoped portal styles
-│       └── components/        # PortalView, PortalFlow, step components, shared portal UI
+│   └── booking/               # BOOKING DOMAIN AND PUBLIC PORTAL ("/portal?token=...")
+│       ├── booking.service.ts # Server-only booking creation and pricing
+│       ├── booking.repository.ts # Transactional reservation creation
+│       ├── booking.rules.ts   # Shared guest, backdrop, and pricing helpers
+│       └── portal/            # PUBLIC BOOKING PORTAL
+│           ├── portal.types.ts    # Portal view models and draft types (money in centavos)
+│           ├── portal.loader.ts   # Server-only: rate-limits, resolves the token, loads catalog and availability
+│           ├── portal.data.ts     # Pure mapping from catalog rows and availability to view models
+│           ├── portal.actions.ts  # Public booking submit: rate limit, Zod parse, createBooking
+│           ├── portal.submit.ts   # Builds the booking request from the draft (choices only)
+│           ├── portal.flow.ts     # Pure reducer for step and draft state
+│           ├── portal.pricing.ts  # Display-price and validation helpers
+│           ├── portal.schedule.ts # Slot, date, availability, and extension helpers
+│           ├── portal.module.css  # Scoped portal styles
+│           └── components/        # PortalView, PortalFlow, step components, shared portal UI
 │
 ├── db/                        # DATABASE
 │   ├── schema.ts              # Every table and enum, grouped by subsystem, plus Zod schemas made from the tables
@@ -151,9 +155,9 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 ## Follow one action: opening the booking portal
 
 1. The customer opens `/portal`. `src/proxy.ts` sees that the path is in the public allowlist from `src/lib/public-paths.ts`, so no staff session is required.
-2. `src/app/(public)/portal/page.tsx` is only a wrapper that renders `PortalView` from `src/modules/portal/components/`.
+2. `src/app/(public)/portal/page.tsx` is only a wrapper that renders `PortalView` from `src/modules/booking/portal/components/`.
 3. `PortalView` supplies typed fixture data in Phase 1 and passes it to the client `PortalFlow`.
-4. `PortalFlow` uses the pure reducer in `portal.flow.ts` to move through Link Check, package/schedule selection, confirmation, and success. Portal-specific components stay under `src/modules/portal/components/`; generic UI primitives stay in `src/components/ui/`.
+4. `PortalFlow` uses the pure reducer in `portal.flow.ts` to move through Link Check, package/schedule selection, confirmation, and success. Portal-specific components stay under `src/modules/booking/portal/components/`; generic UI primitives stay in `src/components/ui/`.
 5. The map is loaded only on the client. It uses `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` when present and otherwise shows the studio-address fallback.
 6. Choosing the Custom Package opens the Messenger link from `NEXT_PUBLIC_MESSENGER_URL`; it does not enter the fixed-price confirmation flow.
 
@@ -167,7 +171,7 @@ Phase 2 will replace the fixture loader with server-side booking-link resolution
 | The database tables | `src/db/schema.ts` |
 | Database migrations | `drizzle/` |
 | The login flow | `src/app/auth/` and `src/proxy.ts` |
-| The public booking portal | `src/app/(public)/portal/page.tsx` and `src/modules/portal/` |
+| The public booking portal | `src/app/(public)/portal/page.tsx` and `src/modules/booking/portal/` |
 | Public route allowlist | `src/lib/public-paths.ts` |
 | Portal map and Messenger settings | `.env.example` (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`, `NEXT_PUBLIC_MESSENGER_URL`) |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts` |
