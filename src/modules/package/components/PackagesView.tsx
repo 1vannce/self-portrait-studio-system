@@ -19,25 +19,9 @@ export default function PackagesView() {
 
     return (
         <div className="admin-stack">
-            <div className="admin-note">
-                <strong>Catalog controls</strong>
-                <p>
-                    Packages and add-ons are deactivated rather than removed so
-                    past reservations keep their price snapshot.
-                </p>
-            </div>
-
             <div className="admin-catalog-grid">
-                <PackagesPanel
-                    packages={state.packages}
-                    onTogglePackage={state.togglePackage}
-                    notify={state.notify}
-                />
-                <AddonsPanel
-                    addons={state.addons}
-                    onToggleAddon={state.toggleAddon}
-                    notify={state.notify}
-                />
+                <PackagesPanel notify={state.notify} />
+                <AddonsPanel notify={state.notify} />
             </div>
         </div>
     );

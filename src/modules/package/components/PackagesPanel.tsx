@@ -1,14 +1,32 @@
+"use client";
+
+import { useEffect, useState, type MouseEvent } from "react";
+
 import type { PackageRecord } from "@/components/types/front-desk.types";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icons";
+import type { ActionResult } from "@/lib/actions";
+import { formatPesoAmount } from "@/lib/format";
+
+import {
+    deactivatePackageAction,
+    getAllPackagesAction,
+    updatePackageAction,
+} from "../package.actions";
 
 type PackagesPanelProps = {
-    packages: PackageRecord[];
-    onTogglePackage: (packageId: string) => void;
     notify: (message: string, undo?: () => void) => void;
 };
 
-function activeLabel(isActive: boolean): string {
+function statusBadgeClass(isActive: boolean): string {
+    if (isActive) {
+        return "badge active-badge";
+    }
+
+    return "badge inactive-badge";
+}
+
+function statusLabel(isActive: boolean): string {
     if (isActive) {
         return "Active";
     }
@@ -16,32 +34,52 @@ function activeLabel(isActive: boolean): string {
     return "Inactive";
 }
 
-function toggleButtonClass(isActive: boolean): string {
+function toggleLabel(isActive: boolean): string {
     if (isActive) {
-        return "table-button";
+        return "Deactivate";
     }
 
-    return "table-button primary-small";
+    return "Reactivate";
+}
+
+function toggleMenuClass(isActive: boolean): string | undefined {
+    if (isActive) {
+        return "danger-menu-item";
+    }
+
+    return undefined;
 }
 
 function packagePriceLabel(item: PackageRecord): string {
     if (item.isQuoteOnly) {
-        return "Quote-only";
+        return "By quote";
     }
 
     if (item.price) {
-        return `₱${item.price}`;
+        return formatPesoAmount(item.price);
     }
 
     return "—";
 }
 
-function packageTimingLabel(item: PackageRecord): string {
+function packageShootLabel(item: PackageRecord): string {
     if (item.isQuoteOnly) {
-        return "Quoted per booking";
+        return "Custom shoot";
     }
 
-    return `${item.sessionMin} min session`;
+    return `${item.sessionMin} min shoot`;
+}
+
+function packageSelectionLabel(item: PackageRecord): string {
+    if (item.isQuoteOnly) {
+        return "Custom selection";
+    }
+
+    return `${item.selectionMin} min selection`;
+}
+
+function packageOvertimeLabel(item: PackageRecord): string {
+    return `${formatPesoAmount(item.overtimeRate)} / ${item.overtimeIntervalMin} min overtime`;
 }
 
 function inclusionParts(inclusions: string): string[] {
@@ -51,11 +89,107 @@ function inclusionParts(inclusions: string): string[] {
         .filter((part) => part.length > 0);
 }
 
-export default function PackagesPanel({
-    packages,
-    onTogglePackage,
-    notify,
-}: PackagesPanelProps) {
+function closeActionMenu(event: MouseEvent<HTMLButtonElement>) {
+    const menu = event.currentTarget.closest("details");
+    if (menu) {
+        menu.removeAttribute("open");
+    }
+}
+
+export default function PackagesPanel({ notify }: PackagesPanelProps) {
+    const [packages, setPackages] = useState<PackageRecord[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [pendingPackageId, setPendingPackageId] = useState<string | null>(
+        null,
+    );
+    const [reloadToken, setReloadToken] = useState(0);
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadPackages() {
+            setIsLoading(true);
+            setLoadError(null);
+
+            try {
+                const result = await getAllPackagesAction();
+                if (!active) {
+                    return;
+                }
+
+                if (result.success) {
+                    setPackages(result.data);
+                    return;
+                }
+
+                setPackages([]);
+                setLoadError(result.error);
+            } catch {
+                if (active) {
+                    setPackages([]);
+                    setLoadError("Unable to load packages. Please try again.");
+                }
+            } finally {
+                if (active) {
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        loadPackages();
+
+        return () => {
+            active = false;
+        };
+    }, [reloadToken]);
+
+    async function handleToggle(pack: PackageRecord) {
+        if (pendingPackageId !== null) {
+            return;
+        }
+
+        setPendingPackageId(pack.id);
+
+        let result: ActionResult<PackageRecord>;
+        try {
+            if (pack.isActive) {
+                result = await deactivatePackageAction(pack.id);
+            } else {
+                result = await updatePackageAction(pack.id, { isActive: true });
+            }
+        } catch {
+            setPendingPackageId(null);
+            notify("Unable to update the package. Please try again.");
+            return;
+        }
+
+        setPendingPackageId(null);
+
+        if (!result.success) {
+            notify(result.error);
+            return;
+        }
+
+        const updated = result.data;
+        setPackages((items) =>
+            items.map((item) => {
+                if (item.id !== updated.id) {
+                    return item;
+                }
+
+                return updated;
+            }),
+        );
+
+        if (pack.isActive) {
+            notify(`${updated.name} deactivated`);
+            return;
+        }
+
+        notify(`${updated.name} reactivated`);
+    }
+
     let packagesContent = (
         <EmptyState
             icon="packages"
@@ -64,16 +198,41 @@ export default function PackagesPanel({
         />
     );
 
-    if (packages.length > 0) {
+    if (isLoading) {
+        packagesContent = (
+            <EmptyState
+                icon="packages"
+                title="Loading packages"
+                description="Fetching packages from the catalog."
+            />
+        );
+    } else if (loadError) {
+        packagesContent = (
+            <EmptyState
+                icon="packages"
+                title="Unable to load packages"
+                description={loadError}
+                action={
+                    <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setReloadToken((value) => value + 1)}
+                    >
+                        Try again
+                    </button>
+                }
+            />
+        );
+    } else if (packages.length > 0) {
         packagesContent = (
             <div className="table-wrap">
                 <table className="catalog-table">
                     <thead>
                         <tr>
                             <th>Package</th>
-                            <th>Inclusions</th>
-                            <th>Timing</th>
+                            <th>Inclusions &amp; Timing</th>
                             <th>Status</th>
+                            <th aria-label="Actions" />
                         </tr>
                     </thead>
                     <tbody>
@@ -93,28 +252,66 @@ export default function PackagesPanel({
                                             ),
                                         )}
                                     </div>
-                                </td>
-                                <td>
-                                    <div className="catalog-info">
-                                        <span>{packageTimingLabel(item)}</span>
-                                        <div className="timing-chips">
-                                            <span>
-                                                {item.includedPax} pax incl.
-                                            </span>
-                                            <span>Max {item.maxPax} pax</span>
-                                        </div>
+                                    <div className="timing-chips">
+                                        <span>
+                                            <Icon name="clock" />
+                                            {packageShootLabel(item)}
+                                        </span>
+                                        <span>
+                                            <Icon name="check" />
+                                            {packageSelectionLabel(item)}
+                                        </span>
+                                        <span>
+                                            <Icon name="clock" />
+                                            {packageOvertimeLabel(item)}
+                                        </span>
                                     </div>
                                 </td>
                                 <td>
-                                    <button
-                                        type="button"
-                                        className={toggleButtonClass(
+                                    <span
+                                        className={statusBadgeClass(
                                             item.isActive,
                                         )}
-                                        onClick={() => onTogglePackage(item.id)}
                                     >
-                                        {activeLabel(item.isActive)}
-                                    </button>
+                                        {statusLabel(item.isActive)}
+                                    </span>
+                                </td>
+                                <td>
+                                    <details className="action-menu">
+                                        <summary
+                                            aria-label={`Actions for ${item.name}`}
+                                        >
+                                            ⋯
+                                        </summary>
+                                        <div>
+                                            <button
+                                                type="button"
+                                                onClick={(event) => {
+                                                    closeActionMenu(event);
+                                                    notify(
+                                                        "Package editor is not wired yet",
+                                                    );
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={toggleMenuClass(
+                                                    item.isActive,
+                                                )}
+                                                disabled={
+                                                    pendingPackageId !== null
+                                                }
+                                                onClick={(event) => {
+                                                    closeActionMenu(event);
+                                                    handleToggle(item);
+                                                }}
+                                            >
+                                                {toggleLabel(item.isActive)}
+                                            </button>
+                                        </div>
+                                    </details>
                                 </td>
                             </tr>
                         ))}
@@ -124,12 +321,38 @@ export default function PackagesPanel({
         );
     }
 
+    let overtimeRule = null;
+    if (!isLoading && !loadError && packages.length > 0) {
+        const referencePackage = packages[0];
+        overtimeRule = (
+            <footer className="overtime-rule">
+                <div>
+                    <Icon name="clock" />
+                    <p>
+                        <strong>Overtime rule</strong>
+                        <span>
+                            Sessions that run past their time are charged{" "}
+                            {formatPesoAmount(referencePackage.overtimeRate)} for
+                            every {referencePackage.overtimeIntervalMin} minutes.
+                        </span>
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={() => notify("Package editor is not wired yet")}
+                >
+                    Edit
+                </button>
+            </footer>
+        );
+    }
+
     return (
         <section className="page-card card catalog-card package-card">
             <header className="page-card-head">
                 <div>
                     <h2>Packages</h2>
-                    <p>Session packages available for booking.</p>
+                    <p>Studio session formats and inclusions.</p>
                 </div>
                 <button
                     type="button"
@@ -141,6 +364,7 @@ export default function PackagesPanel({
                 </button>
             </header>
             {packagesContent}
+            {overtimeRule}
         </section>
     );
 }
