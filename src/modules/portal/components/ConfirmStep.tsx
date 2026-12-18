@@ -1,0 +1,250 @@
+"use client";
+
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import Progress from "@/components/ui/Progress";
+
+import {
+    formatPeso,
+    getBookingTotal,
+    getSessionMinutes,
+    getSessionPrice,
+    isValidEmail,
+} from "../portal.pricing";
+import type {
+    PortalDraft,
+    PortalDraftDetails,
+    PortalGuestCounts,
+    PortalInitialData,
+    PortalPackage,
+} from "../portal.types";
+import styles from "../portal.module.css";
+import AddonPicker from "./confirm/AddonPicker";
+import BackdropPicker from "./confirm/BackdropPicker";
+import ConfirmationDialog from "./confirm/ConfirmationDialog";
+import ContactFields from "./confirm/ContactFields";
+import GuestsSection from "./confirm/GuestsSection";
+import OccasionField from "./confirm/OccasionField";
+import PriceBreakdown from "./confirm/PriceBreakdown";
+import SummaryCard from "./confirm/SummaryCard";
+import PortalActionBar from "./shared/PortalActionBar";
+
+/**
+ * Fixed-price confirmation form. The final submit is still a Phase 1 mock
+ * timeout; Phase 2 replaces finalizeBooking with a server action and renders
+ * the server's returned confirmation instead of local totals.
+ */
+type ConfirmStepProps = {
+    data: PortalInitialData;
+    draft: PortalDraft;
+    onBack: () => void;
+    onUpdateDraft: (patch: Partial<PortalDraftDetails>) => void;
+    onConfirm: () => void;
+};
+
+function findPack(data: PortalInitialData, packageId: string): PortalPackage {
+    const selected = data.packages.find((item) => item.id === packageId);
+    if (selected) {
+        return selected;
+    }
+
+    return data.packages[0];
+}
+
+export default function ConfirmStep({
+    data,
+    draft,
+    onBack,
+    onUpdateDraft,
+    onConfirm,
+}: ConfirmStepProps) {
+    const [emailTouched, setEmailTouched] = useState(false);
+    const [showConfirmation, setShowConfirmation] = useState(false);
+    const [closingConfirmation, setClosingConfirmation] = useState(false);
+    const [processing, setProcessing] = useState(false);
+    const closeTimer = useRef<number | null>(null);
+    const confirmTimer = useRef<number | null>(null);
+
+    const pack = findPack(data, draft.packageId);
+    const emailValid = isValidEmail(draft.email);
+    const sessionPrice = getSessionPrice(pack, draft.extended);
+    const sessionMinutes = getSessionMinutes(pack, draft.extended);
+    const total = getBookingTotal(pack, draft, data.addons);
+    const submitDisabled = !draft.name.trim() || !emailValid;
+
+    useEffect(() => {
+        return () => {
+            if (closeTimer.current !== null) {
+                window.clearTimeout(closeTimer.current);
+            }
+            if (confirmTimer.current !== null) {
+                window.clearTimeout(confirmTimer.current);
+            }
+        };
+    }, []);
+
+    function closeConfirmation() {
+        if (processing || closingConfirmation) {
+            return;
+        }
+
+        setClosingConfirmation(true);
+        closeTimer.current = window.setTimeout(() => {
+            setShowConfirmation(false);
+            setClosingConfirmation(false);
+            closeTimer.current = null;
+        }, 180);
+    }
+
+    function finalizeBooking() {
+        if (processing) {
+            return;
+        }
+
+        setProcessing(true);
+        confirmTimer.current = window.setTimeout(() => {
+            confirmTimer.current = null;
+            onConfirm();
+        }, 800);
+    }
+
+    function setGuests(guests: PortalGuestCounts) {
+        onUpdateDraft({ guests });
+    }
+
+    function toggleBackdrop(name: string) {
+        if (draft.backdrops.includes(name)) {
+            onUpdateDraft({
+                backdrops: draft.backdrops.filter((item) => item !== name),
+            });
+            return;
+        }
+
+        if (!pack.allowsMultipleBackdrops) {
+            onUpdateDraft({ backdrops: [name] });
+            return;
+        }
+
+        onUpdateDraft({ backdrops: [...draft.backdrops, name] });
+    }
+
+    function toggleAddon(addonId: string) {
+        if (draft.addonIds.includes(addonId)) {
+            onUpdateDraft({
+                addonIds: draft.addonIds.filter((item) => item !== addonId),
+            });
+            return;
+        }
+
+        onUpdateDraft({ addonIds: [...draft.addonIds, addonId] });
+    }
+
+    let hint = `Total · ${formatPeso(total)}`;
+    if (!emailValid) {
+        hint = "Add your email to continue";
+    }
+
+    return (
+        <>
+            <main className={styles.screen}>
+                <div className={styles.confirmHeader}>
+                    <button type="button" onClick={onBack} aria-label="Back">
+                        <ArrowLeft size={20} />
+                    </button>
+                    <h1>Confirm booking</h1>
+                    <span>3 of 4</span>
+                </div>
+                <Progress
+                    step={3}
+                    className={styles.progress}
+                    itemClassName={styles.progressItem}
+                    activeClassName={styles.progressActive}
+                />
+
+                <SummaryCard
+                    pack={pack}
+                    schedule={data.schedule}
+                    day={draft.day}
+                    time={draft.time}
+                    sessionMinutes={sessionMinutes}
+                    sessionPrice={sessionPrice}
+                    onEdit={onBack}
+                />
+
+                <ContactFields
+                    name={draft.name}
+                    email={draft.email}
+                    emailTouched={emailTouched}
+                    onNameChange={(name) => onUpdateDraft({ name })}
+                    onEmailChange={(email) => onUpdateDraft({ email })}
+                    onEmailBlur={() => setEmailTouched(true)}
+                />
+
+                <GuestsSection
+                    pack={pack}
+                    guests={draft.guests}
+                    onChange={setGuests}
+                />
+
+                <BackdropPicker
+                    options={data.backdrops}
+                    selected={draft.backdrops}
+                    allowsMultiple={pack.allowsMultipleBackdrops}
+                    onToggle={toggleBackdrop}
+                />
+
+                <AddonPicker
+                    addons={data.addons}
+                    selectedIds={draft.addonIds}
+                    onToggle={toggleAddon}
+                />
+
+                <OccasionField
+                    value={draft.occasion}
+                    onChange={(occasion) => onUpdateDraft({ occasion })}
+                />
+
+                <PriceBreakdown
+                    pack={pack}
+                    draft={draft}
+                    addons={data.addons}
+                />
+
+                <div className={styles.finePrint}>
+                    <p>
+                        <strong>Please arrive on time.</strong> We allow a
+                        10-minute grace period for late arrivals.
+                    </p>
+                    <p>
+                        Cancel or move your booking at least 3 working days
+                        ahead.
+                    </p>
+                </div>
+            </main>
+
+            <PortalActionBar
+                actionLabel="Confirm booking"
+                disabled={submitDisabled}
+                loading={processing}
+                onClick={() => setShowConfirmation(true)}
+                hint={hint}
+            />
+
+            <ConfirmationDialog
+                open={showConfirmation}
+                closing={closingConfirmation}
+                processing={processing}
+                pack={pack}
+                schedule={data.schedule}
+                email={draft.email}
+                day={draft.day}
+                time={draft.time}
+                sessionMinutes={sessionMinutes}
+                total={total}
+                onClose={closeConfirmation}
+                onConfirm={finalizeBooking}
+            />
+        </>
+    );
+}

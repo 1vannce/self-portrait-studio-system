@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isPublicPath } from "@/lib/public-paths";
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -40,11 +42,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (
-    !user &&
-    !request.nextUrl.pathname.startsWith("/auth") &&
-    request.nextUrl.pathname !== "/api/health"
-  ) {
+  // Public routes (auth, health, customer portal) bypass the staff-session redirect.
+  if (!user && !isPublicPath(request.nextUrl.pathname)) {
     // no user, redirect to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";

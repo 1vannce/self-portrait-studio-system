@@ -1,0 +1,114 @@
+/**
+ * Serializable view models shared by the server entry and client portal.
+ * Keep database rows and server-only helpers out of this file.
+ */
+export type PortalStep = 1 | 2 | 3 | 4;
+
+export type SessionPart = "packages" | "schedule";
+
+export type SchedulePeriod = "morning" | "afternoon";
+
+export type CountKey = "adults" | "children" | "toddlers" | "pets";
+
+export type PortalGuestCounts = Record<CountKey, number>;
+
+export type PackageImageKey = "solo" | "squad" | "custom";
+
+export type PackageCropKey = "solo" | "squad" | "custom";
+
+export type PortalPackage = {
+    id: string;
+    name: string;
+    optionTitle: string;
+    price: number;
+    priceLabel: string;
+    minutes: number;
+    includedPax: number;
+    maxPax: number;
+    optionDescription: string;
+    chips: string[];
+    imageKey: PackageImageKey;
+    imageAlt: string;
+    crop: PackageCropKey;
+    isQuoteOnly: boolean;
+    allowsMultipleBackdrops: boolean;
+    extraAdultPrice: number;
+    extraChildPrice: number;
+    extraPetPrice: number;
+    freePets: number;
+};
+
+export type PortalAddon = {
+    id: string;
+    name: string;
+    price: number;
+    sub: string;
+};
+
+export type PortalBackdrop = {
+    name: string;
+    color: string;
+};
+
+export type PortalDay = {
+    day: number;
+    isFull: boolean;
+};
+
+export type PortalSchedule = {
+    monthLabel: string;
+    monthIndex: number;
+    year: number;
+    today: number;
+    initialWeekStart: number;
+    minWeekStart: number;
+    maxWeekStart: number;
+    openingStart: number;
+    openingEnd: number;
+    morningStart: number;
+    morningBoundary: number;
+    afternoonStart: number;
+    slotStepMinutes: number;
+    days: PortalDay[];
+    bookedStartsByDay: Record<number, number[]>;
+};
+
+export type PortalStudio = {
+    name: string;
+    shortName: string;
+    addressLines: string[];
+    position: [number, number];
+    mapProvider: string;
+    mapboxToken: string;
+};
+
+export type PortalInitialData = {
+    customer: {
+        fullName: string;
+    };
+    studio: PortalStudio;
+    packages: PortalPackage[];
+    addons: PortalAddon[];
+    backdrops: PortalBackdrop[];
+    schedule: PortalSchedule;
+    messengerUrl: string;
+    bookingLinkExpiresInHours: number;
+};
+
+export type PortalDraft = {
+    packageId: string;
+    day: number | null;
+    time: string;
+    extended: boolean;
+    name: string;
+    email: string;
+    guests: PortalGuestCounts;
+    backdrops: string[];
+    addonIds: string[];
+    occasion: string;
+};
+
+export type PortalDraftDetails = Pick<
+    PortalDraft,
+    "name" | "email" | "guests" | "backdrops" | "addonIds" | "occasion"
+>;

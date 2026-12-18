@@ -1,0 +1,1892 @@
+/*
+ * Scoped styles for the customer portal. Theme variables are declared on the
+ * portaled roots too because .bottomBar and .modalBackdrop mount under
+ * document.body, outside .shell.
+ */
+.shell,
+.bottomBar,
+.modalBackdrop {
+    --portal-teal: #008084;
+    --portal-dark-teal: #086060;
+    --portal-deep-teal: #0b3b3b;
+    --portal-light-teal: #e6f4f4;
+    --portal-selected-teal: #c7e8e8;
+    --portal-page: #fbf9f4;
+    --portal-cream: #f4f0e8;
+    --portal-card: #ffffff;
+    --portal-border: #e8e1d3;
+    --portal-text: #172322;
+    --portal-secondary: #5b6766;
+    --portal-danger: #b03a32;
+}
+
+.shell {
+    min-height: 100svh;
+    background:
+        radial-gradient(circle at 50% -10%, rgba(0, 128, 132, 0.1), transparent 34rem),
+        var(--portal-page);
+    color: var(--portal-text);
+    font-family: "DM Sans", sans-serif;
+}
+
+.screenTransition {
+    min-height: 100svh;
+    animation: screenIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen {
+    width: 100%;
+    max-width: 660px;
+    min-height: 100svh;
+    margin: 0 auto;
+    padding: 24px 20px 132px;
+}
+
+.linkScreen {
+    max-width: 560px;
+}
+
+.bookingScreen {
+    max-width: 760px;
+}
+
+.sessionRedesign {
+    padding-top: 0;
+}
+
+.doneScreen {
+    max-width: 560px;
+    text-align: center;
+}
+
+.screen h1 {
+    margin: 0;
+    font-size: clamp(32px, 7vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+}
+
+.screen h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+    color: var(--portal-teal);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.lead {
+    margin: 12px 0 0;
+    color: var(--portal-secondary);
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.introBlock {
+    margin: 8px 0 22px;
+}
+
+/* Progress */
+
+.progress {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 22px;
+}
+
+.progressItem {
+    flex: 1;
+    height: 4px;
+    border-radius: 99px;
+    background: #e7e1d6;
+    transition: background-color 0.25s ease;
+}
+
+.progressActive {
+    background: var(--portal-teal);
+}
+
+/* Brand */
+
+.brandWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 28px;
+    text-align: center;
+}
+
+.brandCompact {
+    margin: 0;
+    align-items: flex-start;
+}
+
+.brandWrap .logoBadge {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--portal-cream);
+    padding: 0;
+    overflow: hidden;
+}
+
+.brandWrap .logoBadge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.logoTagline {
+    margin: 0;
+    color: var(--portal-secondary);
+    font-size: 13px;
+}
+
+.sessionLogo {
+    flex: 0 0 auto;
+}
+
+.sessionLogo .logoBadge {
+    width: 46px;
+    height: 46px;
+}
+
+/* Link check */
+
+.locationMapCard {
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--portal-border);
+    border-radius: 24px;
+    background: var(--portal-card);
+    box-shadow: 0 12px 34px rgba(23, 35, 34, 0.06);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.locationMapCard.selected {
+    border-color: rgba(0, 128, 132, 0.42);
+}
+
+.locationMapHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.locationMapHeading h2 {
+    font-size: 17px;
+}
+
+.mapProvider {
+    padding: 4px 8px;
+    border-radius: 99px;
+    background: var(--portal-cream);
+    color: var(--portal-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mapCanvas,
+.mapPlaceholder,
+.mapFallback {
+    height: 190px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #e9e6df;
+}
+
+.mapCanvas {
+    position: relative;
+    z-index: 0;
+}
+
+.mapCanvas :global(.leaflet-container) {
+    width: 100%;
+    height: 100%;
+    font-family: inherit;
+    background: #e9e6df;
+}
+
+.mapCanvas :global(.leaflet-control-attribution) {
+    padding: 1px 5px;
+    border-radius: 5px 0 0 0;
+    background: rgba(255, 255, 255, 0.82);
+    font-size: 9px;
+}
+
+.mapCanvas :global(.studio-marker-shell) {
+    border: 0;
+    background: transparent;
+}
+
+.mapCanvas :global(.studio-marker) {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 3px solid #ffffff;
+    border-radius: 50% 50% 50% 0;
+    background: var(--portal-teal);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(11, 59, 59, 0.28);
+    transform: rotate(-45deg);
+}
+
+.mapCanvas :global(.studio-marker > span) {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transform: rotate(45deg);
+}
+
+.mapPlaceholder,
+.mapFallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    color: var(--portal-secondary);
+    font-size: 13px;
+    text-align: center;
+}
+
+.mapFallback svg {
+    color: var(--portal-teal);
+    flex: 0 0 auto;
+}
+
+.locationSelection {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 2px 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+.iconTile {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--portal-light-teal);
+    color: var(--portal-teal);
+}
+
+.locationCopy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.locationCopy strong {
+    font-size: 13px;
+}
+
+.locationCopy small {
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.locationStatus {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--portal-teal);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.securityNote {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border: 1px solid #d6e8e6;
+    border-radius: 16px;
+    background: #f1f7f6;
+}
+
+.securityNote strong {
+    font-size: 13px;
+}
+
+.securityNote p {
+    margin: 4px 0 0;
+    color: var(--portal-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.confirmCard,
+.extensionCard {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--portal-border);
+    border-radius: 16px;
+    background: var(--portal-card);
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.confirmCard {
+    margin-top: 4px;
+}
+
+.confirmCard.selected,
+.extensionCard.selected {
+    border-color: var(--portal-teal);
+    background: #f6fbfa;
+}
+
+.confirmCard:focus-within,
+.extensionCard:focus-within {
+    outline: 3px solid var(--portal-teal);
+    outline-offset: 2px;
+}
+
+.confirmCard input,
+.extensionCard input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.confirmCard > span:last-child {
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+.customCheck {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1.5px solid #cfc7b7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #ffffff;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.selected .customCheck {
+    border-color: var(--portal-teal);
+    background: var(--portal-teal);
+}
+
+/* Session */
+
+.sessionHeaderShell {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 16px 20px 0;
+    margin: 0 -20px 20px;
+    border-bottom: 1px solid rgba(232, 225, 211, 0.72);
+    background: rgba(251, 249, 244, 0.93);
+    backdrop-filter: blur(12px);
+}
+
+.sessionCompactHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sessionCompactHeader.withBack {
+    gap: 10px;
+}
+
+.sessionBack,
+.confirmHeader button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--portal-border);
+    border-radius: 50%;
+    background: var(--portal-card);
+    color: inherit;
+}
+
+.sessionHeaderCopy {
+    min-width: 0;
+}
+
+.sessionHeaderCopy p {
+    margin: 0 0 2px;
+    color: var(--portal-secondary);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.sessionHeaderCopy h1 {
+    margin: 0;
+    font-size: clamp(19px, 4.6vw, 24px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+}
+
+.sessionHeaderShell .progress {
+    margin: 14px 0 12px;
+}
+
+.sessionPart {
+    animation: partIn 0.24s ease both;
+}
+
+.sessionIntro {
+    margin-bottom: 18px;
+}
+
+.sessionIntro h2 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 5vw, 28px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.sessionIntro p {
+    margin: 0;
+    color: var(--portal-secondary);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.sessionOptions {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sessionOption {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--portal-border);
+    border-radius: 20px;
+    background: var(--portal-card);
+    color: inherit;
+    text-align: left;
+    box-shadow: 0 8px 22px rgba(23, 35, 34, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.sessionOption:hover {
+    transform: translateY(-1px);
+}
+
+.sessionOption.selected {
+    border-color: var(--portal-teal);
+    box-shadow:
+        0 0 0 2px rgba(0, 128, 132, 0.12),
+        0 10px 24px rgba(23, 35, 34, 0.07);
+}
+
+.sessionOptionPhoto {
+    display: block;
+    width: 108px;
+    height: 136px;
+    flex: 0 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--portal-cream);
+}
+
+.optionImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cropSolo .optionImage {
+    object-position: center 28%;
+}
+
+.cropSquad .optionImage {
+    object-position: center 36%;
+}
+
+.cropCustom .optionImage {
+    object-position: center 32%;
+    filter: saturate(0.92);
+}
+
+.sessionOptionContent {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    padding: 4px 2px 4px 0;
+}
+
+.sessionOptionTitle {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sessionOptionTitle strong {
+    font-size: 18px;
+    letter-spacing: -0.02em;
+}
+
+.sessionOptionTitle b {
+    color: var(--portal-teal);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.sessionOptionDescription {
+    color: var(--portal-secondary);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.sessionChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+}
+
+.sessionChips small {
+    padding: 4px 7px;
+    border-radius: 99px;
+    background: var(--portal-cream);
+    color: #465150;
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.scheduleSection,
+.slotSection {
+    margin-bottom: 22px;
+}
+
+.weekHeading,
+.slotHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.weekHeading h2,
+.slotHeading h2 {
+    font-size: 16px;
+}
+
+.weekNav {
+    display: flex;
+    gap: 8px;
+}
+
+.weekNav button {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--portal-border);
+    border-radius: 50%;
+    background: var(--portal-card);
+    color: inherit;
+}
+
+.weekNav button:disabled {
+    opacity: 0.35;
+}
+
+.dayStrip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.dayButton {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 2px;
+    border: 1px solid var(--portal-border);
+    border-radius: 14px;
+    background: var(--portal-card);
+    color: inherit;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dayButton small {
+    color: var(--portal-secondary);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.dayButton strong {
+    font-size: 14px;
+}
+
+.dayButton:disabled {
+    opacity: 0.36;
+}
+
+.dayButton.selected {
+    border-color: var(--portal-teal);
+    background: var(--portal-teal);
+    color: #ffffff;
+}
+
+.dayButton.selected small {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.dayButton i {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--portal-teal);
+}
+
+.dayButton.selected i {
+    background: #ffffff;
+}
+
+.periodToggle {
+    display: flex;
+    padding: 3px;
+    border-radius: 12px;
+    background: #ede8de;
+}
+
+.periodToggle button {
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--portal-secondary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.periodToggle button.selected {
+    background: var(--portal-card);
+    color: var(--portal-teal);
+    box-shadow: 0 2px 8px rgba(23, 35, 34, 0.08);
+}
+
+.slotGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.slotGrid button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 58px;
+    padding: 8px 4px;
+    border: 1px solid var(--portal-border);
+    border-radius: 14px;
+    background: var(--portal-card);
+    color: inherit;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.slotGrid button strong {
+    font-size: 13.5px;
+}
+
+.slotGrid button small {
+    color: var(--portal-secondary);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.slotGrid button:disabled {
+    background: #f3f0ea;
+    color: #8c9594;
+    opacity: 0.72;
+}
+
+.slotGrid button.selected {
+    border-color: var(--portal-teal);
+    background: var(--portal-light-teal);
+    color: var(--portal-dark-teal);
+}
+
+.slotGrid button.selected small {
+    color: var(--portal-dark-teal);
+}
+
+.slotGrid button > svg {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    color: var(--portal-teal);
+}
+
+.scheduleHelper {
+    margin: 12px 0 0;
+    color: var(--portal-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.extensionCard {
+    margin-bottom: 18px;
+}
+
+.extensionCard > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.extensionCard strong {
+    font-size: 13.5px;
+}
+
+.extensionCard small {
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.goodToKnow {
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--portal-cream);
+}
+
+.goodToKnow h2 {
+    margin-bottom: 14px;
+}
+
+.infoRow {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 0;
+    border-top: 1px solid rgba(23, 35, 34, 0.08);
+}
+
+.infoRow:first-of-type {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.infoRow > span {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--portal-teal);
+}
+
+.infoRow strong {
+    font-size: 13px;
+}
+
+.infoRow p {
+    margin: 3px 0 0;
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+/* Confirm */
+
+.confirmHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.confirmHeader h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+}
+
+.confirmHeader > span {
+    min-width: 40px;
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.summaryCard {
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #0d4f4d 0%, #008084 100%);
+    color: #ffffff;
+    box-shadow: 0 16px 34px rgba(11, 59, 59, 0.18);
+}
+
+.summaryMain {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.summaryCard .eyebrow {
+    color: var(--portal-selected-teal);
+}
+
+.summaryMain h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(20px, 4.8vw, 25px);
+    line-height: 1.15;
+}
+
+.summaryTime {
+    margin: 7px 0 0;
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.summaryMain button {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.summaryFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 14px;
+    margin-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+}
+
+.summaryFooter > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.summaryFooter strong {
+    color: #ffffff;
+}
+
+.formSection {
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--portal-border);
+    border-radius: 20px;
+    background: var(--portal-card);
+}
+
+.formSection h2 {
+    margin-bottom: 4px;
+    font-size: 18px;
+}
+
+.fieldLabel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fieldLabel span {
+    color: var(--portal-secondary);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.emailLabel {
+    margin-top: 16px;
+}
+
+.textInput {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--portal-border);
+    border-radius: 12px;
+    background: #fdfcf9;
+    color: var(--portal-text);
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.textInput:focus {
+    border-color: var(--portal-teal);
+    box-shadow: 0 0 0 3px rgba(0, 128, 132, 0.12);
+    outline: none;
+}
+
+.textInput.invalid {
+    border-color: var(--portal-danger);
+}
+
+.fieldHelp {
+    margin: 6px 0 0;
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.fieldError {
+    color: var(--portal-danger);
+}
+
+.titleRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.framePill {
+    padding: 6px 10px;
+    border-radius: 99px;
+    background: var(--portal-light-teal);
+    color: var(--portal-teal);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.framePill.full {
+    background: #fdecea;
+    color: var(--portal-danger);
+}
+
+.stepperList {
+    display: flex;
+    flex-direction: column;
+}
+
+.stepperRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #f0ebe1;
+}
+
+.stepperRow:first-child {
+    border-top: 0;
+}
+
+.stepperCopy {
+    min-width: 0;
+}
+
+.stepperLabel {
+    display: block;
+    font-size: 13px;
+}
+
+.stepperDescription {
+    margin: 3px 0 0;
+    color: var(--portal-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 0 0 auto;
+}
+
+.stepperButton {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid var(--portal-border);
+    border-radius: 50%;
+    background: var(--portal-card);
+    color: inherit;
+}
+
+.stepperButton:disabled {
+    opacity: 0.35;
+}
+
+.stepperValue {
+    min-width: 18px;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.petNote {
+    padding: 10px 12px;
+    margin: 8px 0 0;
+    border-radius: 10px;
+    background: #fff6e4;
+    color: #795a1d;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.sectionHelp {
+    margin: 4px 0 0;
+    color: var(--portal-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.swatches button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+}
+
+.swatches button > span {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1;
+    place-items: center;
+    border: 2px solid #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--portal-border);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.swatches button.selected > span {
+    box-shadow: 0 0 0 2px var(--portal-teal);
+}
+
+.swatches small {
+    color: var(--portal-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.addonGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.addonGrid button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 92px;
+    padding: 13px 12px;
+    border: 1px solid var(--portal-border);
+    border-radius: 14px;
+    background: #fdfcf9;
+    color: inherit;
+    text-align: left;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.addonGrid button.selected {
+    border-color: var(--portal-teal);
+    background: #f4fbfa;
+}
+
+.addonGrid strong {
+    padding-right: 24px;
+    font-size: 12.5px;
+    line-height: 1.3;
+}
+
+.addonGrid small {
+    color: var(--portal-secondary);
+    font-size: 11px;
+}
+
+.addonCheck {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border: 1.5px solid #d2cabb;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #ffffff;
+}
+
+.addonGrid button.selected .addonCheck {
+    border-color: var(--portal-teal);
+    background: var(--portal-teal);
+}
+
+.selectWrap {
+    position: relative;
+}
+
+.selectWrap select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 40px 0 14px;
+    border: 1px solid var(--portal-border);
+    border-radius: 12px;
+    appearance: none;
+    background: #fdfcf9;
+    color: var(--portal-text);
+    font-size: 14px;
+}
+
+.selectWrap > svg {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    color: var(--portal-secondary);
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+.priceCard {
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--portal-border);
+    border-radius: 20px;
+    background: var(--portal-card);
+}
+
+.priceCard h2 {
+    margin-bottom: 12px;
+    font-size: 16px;
+}
+
+.priceCard > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    color: var(--portal-secondary);
+    font-size: 13px;
+}
+
+.priceCard > div strong {
+    color: var(--portal-text);
+}
+
+.priceCard > div.totalRow {
+    align-items: flex-end;
+    padding-top: 14px;
+    margin-top: 8px;
+    border-top: 1px solid var(--portal-border);
+}
+
+.totalRow span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.totalRow span strong {
+    font-size: 15px;
+}
+
+.totalRow span small {
+    color: var(--portal-secondary);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.priceCard > div.totalRow > strong {
+    font-size: 22px;
+    letter-spacing: -0.03em;
+}
+
+.priceCard > p {
+    margin: 12px 0 0;
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.finePrint {
+    padding: 4px 4px 0;
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.finePrint p {
+    margin: 0 0 6px;
+}
+
+.finePrint strong {
+    color: var(--portal-text);
+}
+
+/* Bottom action */
+
+.bottomBar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(
+        to top,
+        rgba(251, 249, 244, 0.99) 64%,
+        rgba(251, 249, 244, 0)
+    );
+    pointer-events: none;
+}
+
+.bottomInner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 628px;
+    padding: 10px 12px;
+    margin: 0 auto;
+    border: 1px solid var(--portal-border);
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 12px 32px rgba(23, 35, 34, 0.12);
+    backdrop-filter: blur(14px);
+    pointer-events: auto;
+}
+
+.bottomInnerSummary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bottomSummary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.bottomSummary small {
+    color: var(--portal-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.bottomSummary strong {
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.actionHint {
+    color: var(--portal-secondary);
+    font-size: 11.5px;
+    text-align: center;
+}
+
+.primaryButton,
+.secondaryButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 20px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.primaryButton {
+    border: 0;
+    background: var(--portal-teal);
+    color: #ffffff;
+}
+
+.primaryButton:hover:not(:disabled) {
+    background: var(--portal-dark-teal);
+}
+
+.primaryButton:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.primaryButton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.bottomInner:not(.bottomInnerSummary) .primaryButton {
+    width: 100%;
+}
+
+.bottomInnerSummary .primaryButton {
+    min-width: 132px;
+}
+
+.secondaryButton {
+    border: 1px solid var(--portal-border);
+    background: var(--portal-card);
+    color: var(--portal-text);
+}
+
+.secondaryButton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.spinner {
+    animation: spin 0.9s linear infinite;
+}
+
+/* Modal */
+
+.modalBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(12, 24, 23, 0.55);
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.18s ease both;
+}
+
+.confirmationModal {
+    width: 100%;
+    max-width: 420px;
+    max-height: calc(100svh - 40px);
+    padding: 26px 22px 20px;
+    overflow-y: auto;
+    border-radius: 26px;
+    background: var(--portal-card);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+    text-align: center;
+    animation: modalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.closing {
+    pointer-events: none;
+}
+
+.modalBackdrop.closing {
+    animation: fadeOut 0.18s ease both;
+}
+
+.confirmationModal.closing {
+    animation: modalOut 0.18s ease both;
+}
+
+.modalCheck {
+    position: relative;
+    display: grid;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 12px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--portal-light-teal);
+    color: var(--portal-teal);
+}
+
+.modalCheckRipple {
+    position: absolute;
+    inset: -6px;
+    border: 1px solid rgba(0, 128, 132, 0.26);
+    border-radius: 50%;
+    animation: ripple 1.8s ease-out infinite;
+}
+
+.modalCheck svg {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+}
+
+.modalPill {
+    display: inline-block;
+    padding: 5px 10px;
+    margin: 0 0 10px;
+    border-radius: 99px;
+    background: var(--portal-cream);
+    color: var(--portal-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.confirmationModal h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.025em;
+}
+
+.confirmationModal > p:not(.modalPill) {
+    margin: 7px auto 0;
+    color: var(--portal-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.modalDetails {
+    padding: 4px 14px;
+    margin: 18px 0 0;
+    border: 1px solid var(--portal-border);
+    border-radius: 16px;
+    text-align: left;
+}
+
+.modalDetailRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
+    border-top: 1px solid #f0ebe1;
+    font-size: 12px;
+}
+
+.modalDetailRow:first-child {
+    border-top: 0;
+}
+
+.modalDetailLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    color: var(--portal-secondary);
+}
+
+.modalDetailLabel svg {
+    color: var(--portal-teal);
+}
+
+.modalDetailRow > strong {
+    min-width: 0;
+    font-size: 12px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.modalTotalRow > strong {
+    font-size: 16px;
+}
+
+.modalActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.modalActions button {
+    flex: 1;
+    min-height: 46px;
+    padding: 0 12px;
+}
+
+/* Done */
+
+.doneScreen .brandWrap {
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.successCelebration {
+    position: relative;
+    display: grid;
+    width: 92px;
+    height: 92px;
+    margin: 0 auto 18px;
+    place-items: center;
+}
+
+.successIcon {
+    display: grid;
+    width: 82px;
+    height: 82px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--portal-light-teal);
+    color: var(--portal-teal);
+}
+
+.successCelebration.celebrate .successIcon {
+    animation: pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.successIcon svg {
+    width: 58px;
+    height: 58px;
+}
+
+.successIcon circle {
+    fill: var(--portal-teal);
+}
+
+.successIcon path {
+    fill: none;
+    stroke: #ffffff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+}
+
+.confettiBurst {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.confettiBurst span {
+    position: absolute;
+    top: 42%;
+    left: 48%;
+    width: 7px;
+    height: 12px;
+    border-radius: 2px;
+    background: #f2b84b;
+    animation: confetti 0.8s ease-out both;
+}
+
+.confettiBurst span:nth-child(2n) {
+    background: #50c8c8;
+}
+
+.confettiBurst span:nth-child(3n) {
+    background: #e77b64;
+}
+
+.confettiBurst span:nth-child(1) { --tx: -42px; --ty: -34px; --rot: -70deg; }
+.confettiBurst span:nth-child(2) { --tx: -18px; --ty: -48px; --rot: 40deg; }
+.confettiBurst span:nth-child(3) { --tx: 20px; --ty: -46px; --rot: 85deg; }
+.confettiBurst span:nth-child(4) { --tx: 44px; --ty: -28px; --rot: 120deg; }
+.confettiBurst span:nth-child(5) { --tx: 48px; --ty: 20px; --rot: 70deg; }
+.confettiBurst span:nth-child(6) { --tx: 26px; --ty: 44px; --rot: 30deg; }
+.confettiBurst span:nth-child(7) { --tx: -12px; --ty: 46px; --rot: -45deg; }
+.confettiBurst span:nth-child(8) { --tx: -44px; --ty: 28px; --rot: -100deg; }
+.confettiBurst span:nth-child(9) { --tx: -50px; --ty: 0; --rot: -30deg; }
+.confettiBurst span:nth-child(10) { --tx: 2px; --ty: -42px; --rot: 160deg; }
+
+.doneScreen h1 {
+    margin-top: 4px;
+}
+
+.doneScreen .lead {
+    max-width: 430px;
+    margin: 12px auto 22px;
+}
+
+.doneTotal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    margin-top: 14px;
+    border-radius: 16px;
+    background: var(--portal-cream);
+    font-size: 12px;
+    text-align: left;
+}
+
+.doneTotal span {
+    color: var(--portal-secondary);
+}
+
+.doneTotal strong {
+    font-size: 18px;
+}
+
+.doneNote {
+    padding: 16px 18px;
+    margin: 14px 0 18px;
+    border: 1px solid var(--portal-border);
+    border-radius: 16px;
+    background: var(--portal-card);
+    text-align: left;
+}
+
+.doneNote strong {
+    font-size: 13px;
+}
+
+.doneNote p {
+    margin: 4px 0 0;
+    color: var(--portal-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.messengerButton {
+    width: 100%;
+}
+
+.closingText {
+    margin: 18px 0 0;
+    color: var(--portal-secondary);
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media (min-width: 720px) {
+    .screen {
+        padding: 36px 32px 150px;
+    }
+
+    .sessionRedesign {
+        padding-top: 0;
+    }
+
+    .sessionHeaderShell {
+        padding: 18px 32px 0;
+        margin: 0 -32px 24px;
+    }
+
+    .slotGrid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .bottomInner {
+        max-width: 660px;
+        padding: 12px 14px;
+    }
+
+    .bottomBar {
+        padding-bottom: 20px;
+    }
+}
+
+@media (max-width: 420px) {
+    .sessionOptionPhoto {
+        width: 88px;
+        height: 116px;
+    }
+
+    .sessionOptionContent {
+        gap: 5px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .sessionOptionTitle strong {
+        font-size: 16px;
+    }
+
+    .sessionChips small {
+        font-size: 10px;
+        padding: 3px 6px;
+    }
+
+    .locationStatus {
+        display: none;
+    }
+
+    .addonGrid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@keyframes screenIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes partIn {
+    from {
+        opacity: 0;
+        transform: translateX(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes modalOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+}
+
+@keyframes ripple {
+    0% {
+        opacity: 0.7;
+        transform: scale(0.86);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.18);
+    }
+}
+
+@keyframes pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+    70% {
+        transform: scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes confetti {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+    }
+}

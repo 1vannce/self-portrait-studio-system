@@ -7,7 +7,7 @@ import { useState } from "react";
 import { StaffLoginFieldsDTO } from "@/schemas";
 import { signInStaffAction } from "@/modules/staff/staff.auth.actions";
 
-import headingImage from "@/app/OH_MEDIA_HEADING_IMAGE.jpg";
+import headingImage from "@/components/media/OH_MEDIA_HEADING_IMAGE.jpg";
 import BrandLogo from "@/components/ui/BrandLogo";
 import Icon from "@/components/ui/Icons";
 

@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import logo from "@/app/OH_MEDIA_LOGO.jpg";
+import logo from "@/components/media/oh-media-logo.png";
 
 type BrandLogoProps = {
     className?: string;
@@ -9,7 +9,7 @@ type BrandLogoProps = {
 export default function BrandLogo({ className }: BrandLogoProps) {
     let badgeClass = "logo-badge";
     if (className) {
-        badgeClass += ` ${className}`;
+        badgeClass = `${badgeClass} ${className}`;
     }
 
     return (
@@ -17,8 +17,8 @@ export default function BrandLogo({ className }: BrandLogoProps) {
             <Image
                 src={logo}
                 alt="OH Media logo"
-                width={58}
-                height={58}
+                width={1040}
+                height={1040}
                 className="logo-image"
             />
         </div>
