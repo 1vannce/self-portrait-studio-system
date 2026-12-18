@@ -210,9 +210,9 @@ Rules:
 
 Route: `/portal` · Module: `src/modules/portal/`
 
-Phase 1 (public UI) is complete. The portal currently uses fixture data and does
-not create reservations; do not send real booking links until the Phase 2 items
-are complete.
+Phase 1 (public UI) is complete. Phase 2 loads real data but does not create
+reservations yet; do not send real booking links until the Phase 2 items are
+complete.
 
 - [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
 - [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
@@ -225,9 +225,9 @@ are complete.
   not configured
 - [x] Add tests for the flow reducer, display pricing, schedule helpers, and
   public-path allowlist
-- [ ] Resolve the personal booking-link token on the server and show a neutral
+- [x] Resolve the personal booking-link token on the server and show a neutral
   invalid/expired state
-- [ ] Load active packages, add-ons, studio details, and real availability from
+- [x] Load active packages, add-ons, studio details, and real availability from
   server services
 - [ ] Submit fixed-price bookings through the existing booking service using
   `CreateBookingDTO` and server-authoritative pricing

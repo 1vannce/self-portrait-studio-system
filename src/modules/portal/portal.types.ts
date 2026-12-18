@@ -1,6 +1,9 @@
 /**
  * Serializable view models shared by the server entry and client portal.
  * Keep database rows and server-only helpers out of this file.
+ *
+ * Every money field is a whole number of centavos (₱500 is 50000), so the
+ * display estimates never add floating-point pesos.
  */
 export type PortalStep = 1 | 2 | 3 | 4;
 
@@ -55,8 +58,12 @@ export type PortalDay = {
     isFull: boolean;
 };
 
+/**
+ * A window of studio days. `day` numbers count from the first of
+ * `monthIndex`/`year` and may run past the month's end (32 is the next
+ * month's 1st), so a window can cross into the next month.
+ */
 export type PortalSchedule = {
-    monthLabel: string;
     monthIndex: number;
     year: number;
     today: number;

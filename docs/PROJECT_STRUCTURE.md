@@ -89,9 +89,10 @@ src/
 │   └── api/health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
 │
 ├── modules/
-│   └── portal/                # PUBLIC BOOKING PORTAL (Phase 1, fixture-driven)
-│       ├── portal.types.ts    # Portal view models and draft types
-│       ├── portal.fixture.ts  # Temporary fixture packages, schedule, studio, and add-ons
+│   └── portal/                # PUBLIC BOOKING PORTAL ("/portal?token=...")
+│       ├── portal.types.ts    # Portal view models and draft types (money in centavos)
+│       ├── portal.loader.ts   # Server-only: rate-limits, resolves the token, loads catalog and availability
+│       ├── portal.data.ts     # Pure mapping from catalog rows and availability to view models
 │       ├── portal.flow.ts     # Pure reducer for step and draft state
 │       ├── portal.pricing.ts  # Display-price and validation helpers
 │       ├── portal.schedule.ts # Slot, date, availability, and extension helpers

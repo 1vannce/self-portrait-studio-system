@@ -142,15 +142,16 @@ export function getTimeStarts(
     return values;
 }
 
+/** An extension books the next start time, one slot step after the chosen one. */
 export function getExtensionStart(
+    schedule: PortalSchedule,
     time: string,
-    pack: PortalPackage,
 ): number | null {
     if (!time) {
         return null;
     }
 
-    return parseSlot(time) + pack.minutes;
+    return parseSlot(time) + schedule.slotStepMinutes;
 }
 
 export function canExtendSession(
@@ -159,12 +160,29 @@ export function canExtendSession(
     selectedDay: number | null,
     time: string,
 ): boolean {
-    const extensionStart = getExtensionStart(time, pack);
+    const extensionStart = getExtensionStart(schedule, time);
     if (extensionStart === null) {
         return false;
     }
 
     return isBlockOpen(schedule, pack, selectedDay, extensionStart);
+}
+
+/** The studio date ("YYYY-MM-DD") of a schedule day number. */
+export function toStudioDateString(
+    schedule: PortalSchedule,
+    day: number,
+): string {
+    return new Date(Date.UTC(schedule.year, schedule.monthIndex, day))
+        .toISOString()
+        .slice(0, 10);
+}
+
+/** A slot label ("9:00 AM") as a 24-hour start time ("09:00"). */
+export function toStartTime(label: string): string {
+    const minutes = parseSlot(label);
+    const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+    return `${hours}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 export function getDefaultGuests(includedPax: number) {

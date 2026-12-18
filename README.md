@@ -241,15 +241,14 @@ The customer portal is served at `/portal` by the thin wrapper in
 session; the public-path allowlist lives in `src/lib/public-paths.ts` and is
 used by `src/lib/proxy.ts`.
 
-Portal-specific UI and flow logic live in `src/modules/portal/`. The current
-Phase 1 implementation uses fixture data in `portal.fixture.ts`, pure flow,
-pricing, and schedule helpers, and scoped styles in `portal.module.css`. The
-Custom Package is a Messenger handoff rather than a quote-request form.
+Portal-specific UI and flow logic live in `src/modules/portal/`. A customer
+opens `/portal?token=<token>`; `portal.loader.ts` checks the token on the server
+and loads active packages, add-ons, and real availability, and `portal.data.ts`
+maps them into the view model. Invalid links show a neutral notice. The Custom
+Package is a Messenger handoff rather than a quote-request form.
 
-Phase 2 still needs to resolve personal booking-link tokens on the server, load
-active packages and real availability, and submit bookings through the existing
-Booking & Reservation services. Do not send real booking links until that work,
-including rate limiting and token-safe logging, is complete.
+Booking submission is not wired yet: do not send real booking links until the
+confirm step creates reservations through the Booking & Reservation services.
 
 ### Supabase client usage
 

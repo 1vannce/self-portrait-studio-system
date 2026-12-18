@@ -12,10 +12,17 @@ export const metadata: Metadata = {
         index: false,
         follow: false,
     },
+    // The URL carries the personal booking token; never send it to other sites.
+    referrer: "no-referrer",
 };
 
 export const dynamic = "force-dynamic";
 
-export default function PortalPage() {
-    return <PortalView />;
+export default async function PortalPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+    const { token } = await searchParams;
+    return <PortalView token={token} />;
 }

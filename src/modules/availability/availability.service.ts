@@ -61,6 +61,44 @@ export async function getDayAvailabilityForDate(
     });
 }
 
+/**
+ * Availability for every studio day from `from` to `to`, both included, in
+ * two queries. Use it to show a calendar window; the booking itself still
+ * re-checks one day with `getDayAvailabilityForDate`.
+ */
+export async function getAvailabilityForRange(
+    from: string,
+    to: string,
+    now: Date = new Date(),
+): Promise<DayAvailability[]> {
+    const range = blockedDateRangeSchema.parse({ from, to });
+    const [blocked, heldStarts] = await Promise.all([
+        getBlockedDatesRepo(range.from, range.to),
+        getHeldStartsRepo(
+            studioDayBounds(range.from).start,
+            studioDayBounds(range.to).end,
+        ),
+    ]);
+
+    const days: DayAvailability[] = [];
+    for (
+        let time = Date.parse(range.from);
+        time <= Date.parse(range.to);
+        time += DAY_MS
+    ) {
+        const date = new Date(time).toISOString().slice(0, 10);
+        days.push(
+            getDayAvailability({
+                date,
+                now,
+                isBlocked: blocked.includes(date),
+                heldStarts,
+            }),
+        );
+    }
+    return days;
+}
+
 /** Blocked dates from `from` to `to`, both included, so a calendar can grey them out. */
 export async function getBlockedDates(
     from: string,

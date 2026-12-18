@@ -44,7 +44,7 @@ export default function ScheduleStep({
     const [weekStart, setWeekStart] = useState(data.schedule.initialWeekStart);
     const [period, setPeriod] = useState<SchedulePeriod>("morning");
 
-    const extensionStart = getExtensionStart(draft.time, pack);
+    const extensionStart = getExtensionStart(data.schedule, draft.time);
     const canExtend =
         extensionStart !== null &&
         canExtendSession(data.schedule, pack, draft.day, draft.time);

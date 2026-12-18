@@ -1,3 +1,5 @@
+import { countExtraGuests } from "@/modules/booking/booking.rules";
+
 import type {
     PortalAddon,
     PortalDraft,
@@ -6,8 +8,9 @@ import type {
 } from "./portal.types";
 
 /**
- * Display-only estimates for the portal UI. In Phase 2 the server recomputes
- * every price from database snapshots before creating a reservation.
+ * Display-only estimates for the portal UI, in centavos. They follow the same
+ * extra-guest rules as the booking service, but the server recomputes every
+ * price from the database before creating a reservation.
  */
 export function getSessionPrice(
     pack: PortalPackage,
@@ -35,13 +38,12 @@ export function getExtraGuestTotal(
     pack: PortalPackage,
     guests: PortalGuestCounts,
 ): number {
-    const extraAdults = Math.max(0, guests.adults - pack.includedPax);
-    const extraPets = Math.max(0, guests.pets - pack.freePets);
+    const extras = countExtraGuests(guests, pack);
 
     return (
-        extraAdults * pack.extraAdultPrice +
-        guests.children * pack.extraChildPrice +
-        extraPets * pack.extraPetPrice
+        extras.extraAdults * pack.extraAdultPrice +
+        extras.extraChildren * pack.extraChildPrice +
+        extras.extraPets * pack.extraPetPrice
     );
 }
 
@@ -74,8 +76,23 @@ export function getBookingTotal(
     return sessionPrice + extras + addonTotal;
 }
 
-export function formatPeso(value: number): string {
-    return `₱${value.toLocaleString("en-US")}`;
+/** A centavo amount as pesos: 50000 is "₱500" and 4050 is "₱40.50". */
+export function formatPeso(cents: number): string {
+    let fractionDigits = 0;
+    if (cents % 100 !== 0) {
+        fractionDigits = 2;
+    }
+
+    return `₱${(cents / 100).toLocaleString("en-US", {
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
+    })}`;
+}
+
+/** A decimal peso string from the database ("150.00") as whole centavos. */
+export function toCentavos(amount: string): number {
+    const [pesos, centavos = ""] = amount.split(".");
+    return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
 }
 
 export function isValidEmail(value: string): boolean {
