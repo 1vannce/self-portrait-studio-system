@@ -2,6 +2,8 @@
 
 import { useReducer, type Dispatch } from "react";
 
+import { toCents } from "@/modules/booking/booking.rules";
+
 import {
     createInitialFlowState,
     portalFlowReducer,
@@ -9,7 +11,6 @@ import {
     type PortalFlowState,
 } from "../portal.flow";
 import { submitPortalBookingAction } from "../portal.actions";
-import { toCents } from "@/modules/booking/booking.rules";
 import { toBookingInput } from "../portal.submit";
 import type {
     PortalInitialData,

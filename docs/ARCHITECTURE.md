@@ -151,9 +151,17 @@ model; every price in it is a whole number of centavos. A missing, malformed,
 unknown, expired, revoked, or used token shows the same neutral notice. The page
 sets `Referrer-Policy: no-referrer` so the token is not sent to other sites.
 Start times follow the studio schedule rules (hourly, no lunch-hour start); an
-extension is the next hourly start. The confirmation step does not write a
-reservation yet. The Custom Package hands off to Messenger instead of
-submitting a quote request.
+extension is the next hourly start. The Custom Package hands off to Messenger
+instead of submitting a quote request.
+
+Confirming a booking calls `submitPortalBookingAction` in `portal.actions.ts`.
+`portal.submit.ts` builds the request from the draft: only the customer's
+choices and the token, never prices or a customer ID. The action rate-limits per
+IP address, parses the request with `CreateBookingDTO`, and calls
+`createBooking`, which reads the customer from the token and every price from
+the database. The done screen shows the reservation codes and the total the
+server computed. The action never logs its input, which holds the token and
+the customer's email.
 
 The rate limiter in `src/lib/rate-limit.ts` keeps counts in server memory, so
 each server instance counts separately. It slows down guessing; a shared store
@@ -161,10 +169,9 @@ is needed for a hard limit. It keys on the first `X-Forwarded-For` address, so
 it relies on the host (such as Vercel) overwriting that header. When it tracks
 10,000 addresses at once it refuses new ones until windows expire.
 
-**Next phase requirements.** Before sending real booking links, `/portal` must
-submit fixed-price bookings through the existing Booking & Reservation service.
-The submit action must validate input with Zod, rate-limit submissions, avoid
-logging raw tokens, and show the totals the server computed.
+**Known limits.** The add-on picker books one unit of each add-on. The name
+field on the confirm step is not sent: the booking uses the customer's name on
+file.
 
 ## Current implementation state
 
