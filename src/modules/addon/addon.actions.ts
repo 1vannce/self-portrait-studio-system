@@ -27,7 +27,7 @@ import {
     updateAddon,
 } from "./addon.service";
 
-const addonPath = "/addons";
+const addonPath = "/packages";
 
 export async function createAddonAction(
     addonData: CreateAddonInput,

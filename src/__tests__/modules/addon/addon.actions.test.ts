@@ -119,7 +119,7 @@ describe("Addon actions", () => {
             },
             { actorId },
         );
-        expect(revalidatePathMock).toHaveBeenCalledWith("/addons");
+        expect(revalidatePathMock).toHaveBeenCalledWith("/packages");
     });
 
     it("returns validation errors without calling the service", async () => {
@@ -151,7 +151,7 @@ describe("Addon actions", () => {
             { name: "Updated add-on" },
             { actorId },
         );
-        expect(revalidatePathMock).toHaveBeenCalledWith("/addons");
+        expect(revalidatePathMock).toHaveBeenCalledWith("/packages");
 
         serviceMocks.getAddonById.mockResolvedValueOnce(null);
         const missing = await getAddonByIdAction(addonId);
@@ -178,7 +178,7 @@ describe("Addon actions", () => {
         expect(serviceMocks.deactivateAddon).toHaveBeenCalledWith(addonId, {
             actorId,
         });
-        expect(revalidatePathMock).toHaveBeenCalledWith("/addons");
+        expect(revalidatePathMock).toHaveBeenCalledWith("/packages");
 
         serviceMocks.deactivateAddon.mockResolvedValueOnce(null);
         const missing = await deactivateAddonAction(addonId);

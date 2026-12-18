@@ -35,6 +35,26 @@ export function statusLabel(status: Reservation["status"]): Status {
     return statusLabels[status];
 }
 
+/** Formats a decimal money string, dropping ".00" when there are no centavos. */
+export function formatPesoAmount(value: string): string {
+    const trimmed = value.trim();
+    const [wholePart, fractionPart = ""] = trimmed.split(".");
+    const whole = Number(wholePart);
+    let wholeLabel = wholePart;
+
+    if (Number.isFinite(whole)) {
+        wholeLabel = whole.toLocaleString("en-PH");
+    }
+
+    const fraction = fractionPart.padEnd(2, "0").slice(0, 2);
+
+    if (fraction === "00") {
+        return `₱${wholeLabel}`;
+    }
+
+    return `₱${wholeLabel}.${fraction}`;
+}
+
 export function formatTime(value: Date): string {
     return timeFormatter.format(value);
 }

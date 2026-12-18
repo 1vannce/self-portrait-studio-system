@@ -1,14 +1,24 @@
+"use client";
+
+import { useEffect, useState, type MouseEvent } from "react";
+
 import type { AddonRecord } from "@/components/types/front-desk.types";
 import EmptyState from "@/components/ui/EmptyState";
 import Icon from "@/components/ui/Icons";
+import type { ActionResult } from "@/lib/actions";
+import { formatPesoAmount } from "@/lib/format";
+
+import {
+    deactivateAddonAction,
+    getAllAddonsAction,
+    updateAddonAction,
+} from "../addon.actions";
 
 type AddonsPanelProps = {
-    addons: AddonRecord[];
-    onToggleAddon: (addonId: string) => void;
     notify: (message: string, undo?: () => void) => void;
 };
 
-function activeBadgeClass(isActive: boolean): string {
+function statusBadgeClass(isActive: boolean): string {
     if (isActive) {
         return "badge active-badge";
     }
@@ -16,7 +26,7 @@ function activeBadgeClass(isActive: boolean): string {
     return "badge inactive-badge";
 }
 
-function activeLabel(isActive: boolean): string {
+function statusLabel(isActive: boolean): string {
     if (isActive) {
         return "Active";
     }
@@ -24,19 +34,129 @@ function activeLabel(isActive: boolean): string {
     return "Inactive";
 }
 
-function toggleButtonClass(isActive: boolean): string {
-    if (isActive) {
-        return "table-button";
+function quantityLabel(allowsQuantity: boolean): string {
+    if (allowsQuantity) {
+        return "Any";
     }
 
-    return "table-button primary-small";
+    return "One only";
 }
 
-export default function AddonsPanel({
-    addons,
-    onToggleAddon,
-    notify,
-}: AddonsPanelProps) {
+function toggleLabel(isActive: boolean): string {
+    if (isActive) {
+        return "Deactivate";
+    }
+
+    return "Reactivate";
+}
+
+function toggleMenuClass(isActive: boolean): string | undefined {
+    if (isActive) {
+        return "danger-menu-item";
+    }
+
+    return undefined;
+}
+
+function closeActionMenu(event: MouseEvent<HTMLButtonElement>) {
+    const menu = event.currentTarget.closest("details");
+    if (menu) {
+        menu.removeAttribute("open");
+    }
+}
+
+export default function AddonsPanel({ notify }: AddonsPanelProps) {
+    const [addons, setAddons] = useState<AddonRecord[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [pendingAddonId, setPendingAddonId] = useState<string | null>(null);
+    const [reloadToken, setReloadToken] = useState(0);
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadAddons() {
+            setIsLoading(true);
+            setLoadError(null);
+
+            try {
+                const result = await getAllAddonsAction();
+                if (!active) {
+                    return;
+                }
+
+                if (result.success) {
+                    setAddons(result.data);
+                    return;
+                }
+
+                setAddons([]);
+                setLoadError(result.error);
+            } catch {
+                if (active) {
+                    setAddons([]);
+                    setLoadError("Unable to load add-ons. Please try again.");
+                }
+            } finally {
+                if (active) {
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        loadAddons();
+
+        return () => {
+            active = false;
+        };
+    }, [reloadToken]);
+
+    async function handleToggle(addon: AddonRecord) {
+        if (pendingAddonId !== null) {
+            return;
+        }
+
+        setPendingAddonId(addon.id);
+
+        let result: ActionResult<AddonRecord>;
+        try {
+            if (addon.isActive) {
+                result = await deactivateAddonAction(addon.id);
+            } else {
+                result = await updateAddonAction(addon.id, { isActive: true });
+            }
+        } catch {
+            setPendingAddonId(null);
+            notify("Unable to update the add-on. Please try again.");
+            return;
+        }
+
+        setPendingAddonId(null);
+
+        if (!result.success) {
+            notify(result.error);
+            return;
+        }
+
+        const updated = result.data;
+        setAddons((items) =>
+            items.map((item) => {
+                if (item.id !== updated.id) {
+                    return item;
+                }
+
+                return updated;
+            }),
+        );
+
+        if (addon.isActive) {
+            notify(`${updated.name} deactivated`);
+            return;
+        }
+
+        notify(`${updated.name} reactivated`);
+    }
+
     let addonsContent = (
         <EmptyState
             icon="packages"
@@ -45,7 +165,32 @@ export default function AddonsPanel({
         />
     );
 
-    if (addons.length > 0) {
+    if (isLoading) {
+        addonsContent = (
+            <EmptyState
+                icon="packages"
+                title="Loading add-ons"
+                description="Fetching add-ons from the catalog."
+            />
+        );
+    } else if (loadError) {
+        addonsContent = (
+            <EmptyState
+                icon="packages"
+                title="Unable to load add-ons"
+                description={loadError}
+                action={
+                    <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setReloadToken((value) => value + 1)}
+                    >
+                        Try again
+                    </button>
+                }
+            />
+        );
+    } else if (addons.length > 0) {
         addonsContent = (
             <div className="table-wrap">
                 <table className="catalog-table addon-table">
@@ -53,9 +198,9 @@ export default function AddonsPanel({
                         <tr>
                             <th>Add-on</th>
                             <th>Price</th>
-                            <th>Unit</th>
                             <th>Quantity</th>
                             <th>Status</th>
+                            <th aria-label="Actions" />
                         </tr>
                     </thead>
                     <tbody>
@@ -67,29 +212,58 @@ export default function AddonsPanel({
                                 </td>
                                 <td>
                                     <span className="catalog-price">
-                                        ₱{item.price}
+                                        {formatPesoAmount(item.price)}
                                     </span>
+                                    <small className="catalog-price-unit">
+                                        per {item.unit}
+                                    </small>
                                 </td>
-                                <td>{item.unit}</td>
+                                <td>{quantityLabel(item.allowsQuantity)}</td>
                                 <td>
                                     <span
-                                        className={activeBadgeClass(
-                                            item.allowsQuantity,
+                                        className={statusBadgeClass(
+                                            item.isActive,
                                         )}
                                     >
-                                        {activeLabel(item.allowsQuantity)}
+                                        {statusLabel(item.isActive)}
                                     </span>
                                 </td>
                                 <td>
-                                    <button
-                                        type="button"
-                                        className={toggleButtonClass(
-                                            item.isActive,
-                                        )}
-                                        onClick={() => onToggleAddon(item.id)}
-                                    >
-                                        {activeLabel(item.isActive)}
-                                    </button>
+                                    <details className="action-menu">
+                                        <summary
+                                            aria-label={`Actions for ${item.name}`}
+                                        >
+                                            ⋯
+                                        </summary>
+                                        <div>
+                                            <button
+                                                type="button"
+                                                onClick={(event) => {
+                                                    closeActionMenu(event);
+                                                    notify(
+                                                        "Add-on editor is not wired yet",
+                                                    );
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={toggleMenuClass(
+                                                    item.isActive,
+                                                )}
+                                                disabled={
+                                                    pendingAddonId !== null
+                                                }
+                                                onClick={(event) => {
+                                                    closeActionMenu(event);
+                                                    handleToggle(item);
+                                                }}
+                                            >
+                                                {toggleLabel(item.isActive)}
+                                            </button>
+                                        </div>
+                                    </details>
                                 </td>
                             </tr>
                         ))}
@@ -104,7 +278,7 @@ export default function AddonsPanel({
             <header className="page-card-head">
                 <div>
                     <h2>Add-ons</h2>
-                    <p>Optional extras for reservations.</p>
+                    <p>Optional extras available at the front desk.</p>
                 </div>
                 <button
                     type="button"

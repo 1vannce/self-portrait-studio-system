@@ -14,7 +14,6 @@ import { peso, toCentavos } from "@/components/types/currency.types";
 import type {
     ActivityAction,
     ActivityEntry,
-    AddonRecord,
     BookingInput,
     BookingMode,
     FrontDeskReservation,
@@ -90,8 +89,7 @@ function useFrontDeskState() {
     const [now] = useState(() => new Date());
     const [role, setRoleState] = useState<Role>("Admin");
     const [reservations, setReservations] = useState<FrontDeskReservation[]>([]);
-    const [packages, setPackages] = useState<PackageRecord[]>([]);
-    const [addons, setAddons] = useState<AddonRecord[]>([]);
+    const [packages] = useState<PackageRecord[]>([]);
     const [staff, setStaff] = useState<StaffRecord[]>([]);
     const [activities, setActivities] = useState<ActivityEntry[]>([]);
     const [selectedCode, setSelectedCode] = useState<string | null>(null);
@@ -409,70 +407,6 @@ function useFrontDeskState() {
         );
     }
 
-    function togglePackage(packageId: string) {
-        const item = packages.find((entry) => entry.id === packageId);
-        if (!item) {
-            return;
-        }
-
-        const nextActive = !item.isActive;
-        setPackages((items) =>
-            items.map((entry) => {
-                if (entry.id !== packageId) {
-                    return entry;
-                }
-
-                return { ...entry, isActive: nextActive };
-            }),
-        );
-
-        let action: ActivityAction = "update";
-        let stateLabel = "reactivated";
-        if (item.isActive) {
-            action = "deactivate";
-            stateLabel = "deactivated";
-        }
-
-        log(
-            action,
-            "—",
-            `${item.name}: is_active: ${item.isActive} → ${nextActive}`,
-        );
-        notify(`${item.name} ${stateLabel}`);
-    }
-
-    function toggleAddon(addonId: string) {
-        const item = addons.find((entry) => entry.id === addonId);
-        if (!item) {
-            return;
-        }
-
-        const nextActive = !item.isActive;
-        setAddons((items) =>
-            items.map((entry) => {
-                if (entry.id !== addonId) {
-                    return entry;
-                }
-
-                return { ...entry, isActive: nextActive };
-            }),
-        );
-
-        let action: ActivityAction = "update";
-        let stateLabel = "reactivated";
-        if (item.isActive) {
-            action = "deactivate";
-            stateLabel = "deactivated";
-        }
-
-        log(
-            action,
-            "—",
-            `${item.name}: is_active: ${item.isActive} → ${nextActive}`,
-        );
-        notify(`${item.name} ${stateLabel}`);
-    }
-
     function toggleStaff(staffId: string) {
         const member = staff.find((entry) => entry.id === staffId);
         if (!member) {
@@ -531,7 +465,6 @@ function useFrontDeskState() {
         reservations,
         today,
         packages,
-        addons,
         activePackages,
         staff,
         activities,
@@ -549,8 +482,6 @@ function useFrontDeskState() {
         changeReservation,
         bookReservation,
         recordPayment,
-        togglePackage,
-        toggleAddon,
         toggleStaff,
         flowToReservation,
         openPayment,
