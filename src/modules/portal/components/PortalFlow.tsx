@@ -1,6 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useReducer, type Dispatch } from "react";
+
+import { toCents } from "@/modules/booking/booking.rules";
 
 import {
     createInitialFlowState,
@@ -8,6 +11,8 @@ import {
     type PortalFlowAction,
     type PortalFlowState,
 } from "../portal.flow";
+import { submitPortalBookingAction } from "../portal.actions";
+import { toBookingInput } from "../portal.submit";
 import type {
     PortalInitialData,
     PortalPackage,
@@ -24,9 +29,15 @@ import SessionStep from "./SessionStep";
  */
 type PortalFlowProps = {
     initialData: PortalInitialData;
+    /** The customer's personal booking-link token, sent back with the booking. */
+    token: string;
 };
 
-export default function PortalFlow({ initialData }: PortalFlowProps) {
+/** Returns an error message to show, or null once the booking is created. */
+export type SubmitBooking = () => Promise<string | null>;
+
+export default function PortalFlow({ initialData, token }: PortalFlowProps) {
+    const router = useRouter();
     const [state, dispatch] = useReducer(
         portalFlowReducer,
         initialData,
@@ -41,10 +52,38 @@ export default function PortalFlow({ initialData }: PortalFlowProps) {
         });
     }
 
+    async function submitBooking(): Promise<string | null> {
+        const input = toBookingInput(token, state.draft, initialData.schedule);
+        if (!input) {
+            return "Pick a date and start time first.";
+        }
+
+        const result = await submitPortalBookingAction(input);
+        if (!result.success) {
+            if (result.code === "CONFLICT") {
+                // Someone else took the time: reload availability from the
+                // server and clear the stale choice so a free time can be picked.
+                dispatch({ type: "setTime", time: "" });
+                router.refresh();
+            }
+            return result.error;
+        }
+
+        dispatch({
+            type: "confirmBooking",
+            confirmation: {
+                codes: result.data.codes,
+                total: toCents(result.data.total),
+            },
+        });
+        return null;
+    }
+
     const screen = renderStep({
         data: initialData,
         state,
         selectPackage,
+        submitBooking,
         dispatch,
     });
 
@@ -61,10 +100,17 @@ type RenderStepInput = {
     data: PortalInitialData;
     state: PortalFlowState;
     selectPackage: (option: PortalPackage) => void;
+    submitBooking: SubmitBooking;
     dispatch: Dispatch<PortalFlowAction>;
 };
 
-function renderStep({ data, state, selectPackage, dispatch }: RenderStepInput) {
+function renderStep({
+    data,
+    state,
+    selectPackage,
+    submitBooking,
+    dispatch,
+}: RenderStepInput) {
     if (state.step === 1) {
         return (
             <LinkCheckStep
@@ -102,10 +148,16 @@ function renderStep({ data, state, selectPackage, dispatch }: RenderStepInput) {
                 onUpdateDraft={(patch) =>
                     dispatch({ type: "updateDraft", patch })
                 }
-                onConfirm={() => dispatch({ type: "confirmBooking" })}
+                onConfirm={submitBooking}
             />
         );
     }
 
-    return <DoneStep data={data} draft={state.draft} />;
+    return (
+        <DoneStep
+            data={data}
+            draft={state.draft}
+            confirmation={state.confirmation}
+        />
+    );
 }

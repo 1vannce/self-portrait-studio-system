@@ -11,6 +11,7 @@ import {
     getSessionPrice,
 } from "../portal.pricing";
 import type {
+    PortalConfirmation,
     PortalDraft,
     PortalInitialData,
     PortalPackage,
@@ -23,6 +24,7 @@ import SuccessCelebration from "./shared/SuccessCelebration";
 type DoneStepProps = {
     data: PortalInitialData;
     draft: PortalDraft;
+    confirmation: PortalConfirmation | null;
 };
 
 function findPack(data: PortalInitialData, packageId: string): PortalPackage {
@@ -34,11 +36,17 @@ function findPack(data: PortalInitialData, packageId: string): PortalPackage {
     return data.packages[0];
 }
 
-export default function DoneStep({ data, draft }: DoneStepProps) {
+export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
     const pack = findPack(data, draft.packageId);
     const sessionMinutes = getSessionMinutes(pack, draft.extended);
     const sessionPrice = getSessionPrice(pack, draft.extended);
-    const total = getBookingTotal(pack, draft, data.addons);
+    // Show the server's total; the local estimate is only a fallback.
+    let total = getBookingTotal(pack, draft, data.addons);
+    let codes: string[] = [];
+    if (confirmation) {
+        total = confirmation.total;
+        codes = confirmation.codes;
+    }
 
     return (
         <main
@@ -67,6 +75,7 @@ export default function DoneStep({ data, draft }: DoneStepProps) {
                 sessionMinutes={sessionMinutes}
                 sessionPrice={sessionPrice}
             />
+            {renderCodes(codes)}
             <div className={styles.doneTotal}>
                 <span>Total due at the studio</span>
                 <strong>{formatPeso(total)}</strong>
@@ -91,5 +100,23 @@ export default function DoneStep({ data, draft }: DoneStepProps) {
                 We can’t wait to see what you create.
             </p>
         </main>
+    );
+}
+
+function renderCodes(codes: string[]) {
+    if (codes.length === 0) {
+        return null;
+    }
+
+    let label = "Booking code";
+    if (codes.length > 1) {
+        label = "Booking codes";
+    }
+
+    return (
+        <div className={styles.doneTotal}>
+            <span>{label}</span>
+            <strong>{codes.join(" · ")}</strong>
+        </div>
     );
 }

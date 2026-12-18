@@ -1,5 +1,6 @@
 import { getDefaultGuests } from "./portal.schedule";
 import type {
+    PortalConfirmation,
     PortalDraft,
     PortalDraftDetails,
     PortalGuestCounts,
@@ -17,6 +18,8 @@ export type PortalFlowState = {
     step: PortalStep;
     sessionPart: SessionPart;
     draft: PortalDraft;
+    /** Set once the server has created the booking. */
+    confirmation: PortalConfirmation | null;
 };
 
 export type PortalFlowAction =
@@ -32,7 +35,7 @@ export type PortalFlowAction =
     | { type: "backToSchedule" }
     | { type: "updateDraft"; patch: Partial<PortalDraftDetails> }
     | { type: "setGuests"; guests: PortalGuestCounts }
-    | { type: "confirmBooking" };
+    | { type: "confirmBooking"; confirmation: PortalConfirmation };
 
 export function createInitialFlowState(
     data: PortalInitialData,
@@ -54,6 +57,7 @@ export function createInitialFlowState(
             addonIds: [],
             occasion: "",
         },
+        confirmation: null,
     };
 }
 
@@ -155,7 +159,7 @@ export function portalFlowReducer(
     }
 
     if (action.type === "confirmBooking") {
-        return { ...state, step: 4 };
+        return { ...state, step: 4, confirmation: action.confirmation };
     }
 
     return state;

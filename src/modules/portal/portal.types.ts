@@ -115,6 +115,14 @@ export type PortalDraft = {
     occasion: string;
 };
 
+/** What the server returned for a created booking. */
+export type PortalConfirmation = {
+    /** One reservation code per booked hour (two when extended). */
+    codes: string[];
+    /** Total due at the studio before overtime, in centavos, as the server computed it. */
+    total: number;
+};
+
 export type PortalDraftDetails = Pick<
     PortalDraft,
     "name" | "email" | "guests" | "backdrops" | "addonIds" | "occasion"

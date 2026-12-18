@@ -210,9 +210,10 @@ Rules:
 
 Route: `/portal` · Module: `src/modules/portal/`
 
-Phase 1 (public UI) is complete. Phase 2 loads real data but does not create
-reservations yet; do not send real booking links until the Phase 2 items are
-complete.
+Phase 1 (public UI) and Phase 2 (real data and booking submission) are
+complete. Booking links still need to be issued from the workspace and the
+`booking_links` migration applied to each database before customers can use
+the portal.
 
 - [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
 - [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
@@ -229,11 +230,11 @@ complete.
   invalid/expired state
 - [x] Load active packages, add-ons, studio details, and real availability from
   server services
-- [ ] Submit fixed-price bookings through the existing booking service using
+- [x] Submit fixed-price bookings through the existing booking service using
   `CreateBookingDTO` and server-authoritative pricing
-- [ ] Add rate limiting, token-safe logging, conflict handling, and real
+- [x] Add rate limiting, token-safe logging, conflict handling, and real
   confirmation details
-- [ ] Add production metadata/header safeguards and portal action tests
+- [x] Add production metadata/header safeguards and portal action tests
 
 ## Final release gate
 

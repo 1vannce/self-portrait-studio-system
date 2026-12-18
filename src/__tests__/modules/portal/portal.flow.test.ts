@@ -72,7 +72,11 @@ describe("portalFlowReducer", () => {
         expect(back.draft.time).toBe("9:00 AM");
         expect(back.draft.email).toBe("ana@example.com");
 
-        const confirmed = portalFlowReducer(back, { type: "confirmBooking" });
+        const confirmed = portalFlowReducer(back, {
+            type: "confirmBooking",
+            confirmation: { codes: ["RES-ABC234", "RES-DEF567"], total: 100000 },
+        });
         expect(confirmed.step).toBe(4);
+        expect(confirmed.confirmation?.codes).toEqual(["RES-ABC234", "RES-DEF567"]);
     });
 });

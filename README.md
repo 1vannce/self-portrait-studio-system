@@ -247,8 +247,9 @@ and loads active packages, add-ons, and real availability, and `portal.data.ts`
 maps them into the view model. Invalid links show a neutral notice. The Custom
 Package is a Messenger handoff rather than a quote-request form.
 
-Booking submission is not wired yet: do not send real booking links until the
-confirm step creates reservations through the Booking & Reservation services.
+Confirming sends the customer's choices to `submitPortalBookingAction`, which
+rate-limits the request and creates the reservations through the Booking &
+Reservation service with server-side pricing.
 
 ### Supabase client usage
 

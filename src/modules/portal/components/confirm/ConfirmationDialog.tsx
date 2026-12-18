@@ -31,6 +31,8 @@ type ConfirmationDialogProps = {
     sessionMinutes: number;
     total: number;
     onClose: () => void;
+    /** A booking failure from the server, shown above the actions. */
+    error: string | null;
     onConfirm: () => void;
 };
 
@@ -64,6 +66,7 @@ export default function ConfirmationDialog({
     time,
     sessionMinutes,
     total,
+    error,
     onClose,
     onConfirm,
 }: ConfirmationDialogProps) {
@@ -127,6 +130,8 @@ export default function ConfirmationDialog({
                 </div>
             </div>
 
+            {renderError(error)}
+
             <div className={styles.modalActions}>
                 <button
                     type="button"
@@ -148,6 +153,18 @@ export default function ConfirmationDialog({
                 </button>
             </div>
         </ConfirmDialog>
+    );
+}
+
+function renderError(error: string | null) {
+    if (!error) {
+        return null;
+    }
+
+    return (
+        <p className={styles.fieldError} role="alert">
+            {error}
+        </p>
     );
 }
 

@@ -22,5 +22,5 @@ export default async function PortalView({ token }: PortalViewProps) {
         );
     }
 
-    return <PortalFlow initialData={result.data} />;
+    return <PortalFlow initialData={result.data} token={result.token} />;
 }
