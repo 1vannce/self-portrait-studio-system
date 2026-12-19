@@ -6,9 +6,11 @@ import {
     PackageStateDTO,
     ResponsePackageDTO,
     UpdatePackageDTO,
+    UpdatePackageOvertimeDTO,
     uuidSchema,
     type CreatePackageInput,
     type UpdatePackageInput,
+    type UpdatePackageOvertimeInput,
 } from "@/schemas";
 
 import {
@@ -17,6 +19,7 @@ import {
     getActivePackagesRepo,
     getPackageByIdRepo,
     insertPackageRepo,
+    updatePackageOvertimeRuleRepo,
     updatePackageRepo,
     type PackageMutationContext,
 } from "./package.repository";
@@ -135,6 +138,16 @@ export async function updatePackage(
     } catch (error) {
         toActionError(error);
     }
+}
+
+export async function updatePackageOvertimeRule(
+    overtimeData: UpdatePackageOvertimeInput,
+    context: PackageMutationContext = defaultMutationContext,
+): Promise<ResponsePackageDTO[]> {
+    const input = UpdatePackageOvertimeDTO.parse(overtimeData);
+    const updated = await updatePackageOvertimeRuleRepo(input, context);
+
+    return updated.map((packageRow) => ResponsePackageDTO.parse(packageRow));
 }
 
 export async function deactivatePackage(

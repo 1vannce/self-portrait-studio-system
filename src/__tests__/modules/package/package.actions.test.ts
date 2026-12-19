@@ -12,6 +12,7 @@ const serviceMocks = vi.hoisted(() => ({
     getActivePackages: vi.fn(),
     getPackageById: vi.fn(),
     updatePackage: vi.fn(),
+    updatePackageOvertimeRule: vi.fn(),
     deactivatePackage: vi.fn(),
 }));
 
@@ -28,6 +29,7 @@ import {
     getAllPackagesAction,
     getPackageByIdAction,
     updatePackageAction,
+    updatePackageOvertimeAction,
 } from "@/modules/package/package.actions";
 
 const packageId = "550e8400-e29b-41d4-a716-446655440000";
@@ -83,6 +85,7 @@ describe("Package actions", () => {
         serviceMocks.getActivePackages.mockResolvedValue([packageRow]);
         serviceMocks.getPackageById.mockResolvedValue(packageRow);
         serviceMocks.updatePackage.mockResolvedValue(packageRow);
+        serviceMocks.updatePackageOvertimeRule.mockResolvedValue([packageRow]);
         serviceMocks.deactivatePackage.mockResolvedValue(packageRow);
     });
 
@@ -181,6 +184,38 @@ describe("Package actions", () => {
             success: false,
             code: "NOT_FOUND",
         });
+    });
+
+    it("updates the overtime rule across packages with the server-resolved actor", async () => {
+        const result = await updatePackageOvertimeAction({
+            overtimeIntervalMin: 30,
+            overtimeRate: 175.5,
+        });
+
+        expect(result).toEqual({ success: true, data: [packageRow] });
+        expect(serviceMocks.updatePackageOvertimeRule).toHaveBeenCalledWith(
+            {
+                overtimeIntervalMin: 30,
+                overtimeRate: "175.50",
+            },
+            { actorId },
+        );
+        expect(revalidatePathMock).toHaveBeenCalledWith("/packages");
+    });
+
+    it("rejects an invalid overtime rule before calling the service", async () => {
+        const result = await updatePackageOvertimeAction({
+            overtimeIntervalMin: 0,
+            overtimeRate: "invalid",
+        });
+
+        expect(result).toMatchObject({
+            success: false,
+            code: "VALIDATION_ERROR",
+        });
+        expect(
+            serviceMocks.updatePackageOvertimeRule,
+        ).not.toHaveBeenCalled();
     });
 
     it("deactivates a package with the server-resolved actor", async () => {

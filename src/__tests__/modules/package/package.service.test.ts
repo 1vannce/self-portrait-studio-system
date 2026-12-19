@@ -8,6 +8,7 @@ const repoMocks = vi.hoisted(() => ({
     getActivePackagesRepo: vi.fn(),
     getPackageByIdRepo: vi.fn(),
     updatePackageRepo: vi.fn(),
+    updatePackageOvertimeRuleRepo: vi.fn(),
     deactivatePackageRepo: vi.fn(),
 }));
 
@@ -20,6 +21,7 @@ import {
     getAllPackages,
     getPackageById,
     updatePackage,
+    updatePackageOvertimeRule,
 } from "@/modules/package/package.service";
 
 const packageId = "550e8400-e29b-41d4-a716-446655440000";
@@ -259,6 +261,39 @@ describe("Package service", () => {
 
         expect(result).toBeNull();
         expect(repoMocks.updatePackageRepo).not.toHaveBeenCalled();
+    });
+
+    it("validates and normalizes the global overtime rule before updating", async () => {
+        const updated = {
+            ...packageRow,
+            overtimeIntervalMin: 30,
+            overtimeRate: "175.50",
+        };
+        repoMocks.updatePackageOvertimeRuleRepo.mockResolvedValue([updated]);
+
+        const result = await updatePackageOvertimeRule(
+            { overtimeIntervalMin: 30, overtimeRate: 175.5 },
+            { actorId },
+        );
+
+        expect(repoMocks.updatePackageOvertimeRuleRepo).toHaveBeenCalledWith(
+            { overtimeIntervalMin: 30, overtimeRate: "175.50" },
+            { actorId },
+        );
+        expect(result).toEqual([updated]);
+    });
+
+    it("rejects an invalid overtime rule before calling the repository", async () => {
+        await expect(
+            updatePackageOvertimeRule(
+                { overtimeIntervalMin: 1, overtimeRate: "-1" },
+                { actorId },
+            ),
+        ).rejects.toThrow();
+
+        expect(
+            repoMocks.updatePackageOvertimeRuleRepo,
+        ).not.toHaveBeenCalled();
     });
 
     it("deactivates a package and returns null when missing", async () => {

@@ -2093,7 +2093,9 @@ tfoot td:last-child {
     }
 }
 .reservation-modal,
-.addon-editor-modal {
+.addon-editor-modal,
+.package-editor-modal,
+.overtime-editor-modal {
     width: min(100%, 560px);
     max-height: calc(100vh - 48px);
     display: flex;
@@ -2108,25 +2110,41 @@ tfoot td:last-child {
 .addon-editor-modal {
     width: min(100%, 520px);
 }
-.addon-editor-modal .modal-header h2 {
+.package-editor-modal {
+    width: min(100%, 600px);
+}
+.overtime-editor-modal {
+    width: min(100%, 480px);
+}
+.addon-editor-modal .modal-header h2,
+.package-editor-modal .modal-header h2,
+.overtime-editor-modal .modal-header h2 {
     margin: 0;
     color: var(--deep-teal);
     font-size: 19px;
     letter-spacing: -0.02em;
 }
-.addon-editor-modal .modal-close:disabled {
+.addon-editor-modal .modal-close:disabled,
+.package-editor-modal .modal-close:disabled,
+.overtime-editor-modal .modal-close:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
-.addon-editor-form {
+.addon-editor-form,
+.package-editor-form,
+.overtime-editor-form {
     min-height: 0;
     display: flex;
     flex-direction: column;
 }
-.addon-editor-content {
+.addon-editor-content,
+.package-editor-content,
+.overtime-editor-content {
     padding-top: 20px;
 }
-.addon-editor-error {
+.addon-editor-error,
+.package-editor-error,
+.overtime-editor-error {
     margin: 0 0 14px;
     padding: 10px 12px;
     border-radius: 8px;
@@ -2135,17 +2153,20 @@ tfoot td:last-child {
     font-size: 11px;
     line-height: 1.4;
 }
-.addon-editor-row {
+.addon-editor-row,
+.package-editor-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
 }
-.addon-quantity-field {
+.addon-quantity-field,
+.package-editor-option {
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
-.addon-checkbox {
+.addon-checkbox,
+.package-checkbox {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -2156,24 +2177,61 @@ tfoot td:last-child {
     font-weight: 400;
     cursor: pointer;
 }
-.addon-checkbox input {
+.addon-checkbox input,
+.package-checkbox input {
     width: 16px;
     height: 16px;
     flex: 0 0 auto;
     margin: 2px 0 0;
     accent-color: var(--teal);
 }
-.addon-checkbox span {
+.addon-checkbox span,
+.package-checkbox span {
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
-.addon-checkbox strong {
+.addon-checkbox strong,
+.package-checkbox strong {
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
 }
-.addon-checkbox small {
+.addon-checkbox small,
+.package-checkbox small {
+    color: var(--secondary);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+.package-editor-note {
+    margin: 0;
+    padding: 11px 12px;
+    border-radius: 10px;
+    color: var(--dark-teal);
+    background: var(--light-teal);
+    font-size: 11px;
+    line-height: 1.45;
+}
+.package-editor-section {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+.package-editor-section-head h3 {
+    margin: 0;
+    color: var(--deep-teal);
+    font-size: 12px;
+}
+.package-editor-section-head p {
+    margin: 4px 0 0;
+    color: var(--secondary);
+    font-size: 11px;
+}
+.field-hint {
+    margin: -2px 0 0;
     color: var(--secondary);
     font-size: 11px;
     font-weight: 400;
@@ -2766,7 +2824,9 @@ tfoot td:last-child {
         padding: 0;
     }
     .reservation-modal,
-    .addon-editor-modal {
+    .addon-editor-modal,
+    .package-editor-modal,
+    .overtime-editor-modal {
         width: 100%;
         max-height: 92dvh;
         border-right: 0;
@@ -2774,6 +2834,9 @@ tfoot td:last-child {
         border-left: 0;
         border-radius: 20px 20px 0 0;
         animation-name: sheet-rise;
+    }
+    .package-editor-row {
+        grid-template-columns: 1fr;
     }
     @keyframes sheet-rise {
         from {

@@ -13,10 +13,28 @@ import {
     getAllPackagesAction,
     updatePackageAction,
 } from "../package.actions";
+import PackageEditorDialog from "./PackageEditorDialog";
+import PackageOvertimeDialog from "./PackageOvertimeDialog";
 
 type PackagesPanelProps = {
     notify: (message: string, undo?: () => void) => void;
 };
+
+type EditorState =
+    | { mode: "create"; pack: null }
+    | { mode: "edit"; pack: PackageRecord };
+
+function sortPackagesByName(items: PackageRecord[]): PackageRecord[] {
+    return [...items].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function editorKeyFor(editor: EditorState): string {
+    if (editor.mode === "edit") {
+        return `edit-${editor.pack.id}`;
+    }
+
+    return "create";
+}
 
 function statusBadgeClass(isActive: boolean): string {
     if (isActive) {
@@ -104,6 +122,8 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
         null,
     );
     const [reloadToken, setReloadToken] = useState(0);
+    const [editor, setEditor] = useState<EditorState | null>(null);
+    const [overtimeEditorOpen, setOvertimeEditorOpen] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -188,6 +208,42 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
         }
 
         notify(`${updated.name} reactivated`);
+    }
+
+    function closeEditor() {
+        setEditor(null);
+    }
+
+    function handleEditorSaved(saved: PackageRecord) {
+        if (editor !== null && editor.mode === "edit") {
+            setPackages((items) =>
+                sortPackagesByName(
+                    items.map((item) => {
+                        if (item.id !== saved.id) {
+                            return item;
+                        }
+
+                        return saved;
+                    }),
+                ),
+            );
+            notify(`${saved.name} updated`);
+        } else {
+            setPackages((items) => sortPackagesByName([...items, saved]));
+            notify(`${saved.name} added`);
+        }
+
+        setEditor(null);
+    }
+
+    function closeOvertimeEditor() {
+        setOvertimeEditorOpen(false);
+    }
+
+    function handleOvertimeSaved(updatedPackages: PackageRecord[]) {
+        setPackages(sortPackagesByName(updatedPackages));
+        setOvertimeEditorOpen(false);
+        notify("Overtime rule updated");
     }
 
     let packagesContent = (
@@ -286,11 +342,15 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
                                         <div>
                                             <button
                                                 type="button"
+                                                disabled={
+                                                    pendingPackageId !== null
+                                                }
                                                 onClick={(event) => {
                                                     closeActionMenu(event);
-                                                    notify(
-                                                        "Package editor is not wired yet",
-                                                    );
+                                                    setEditor({
+                                                        mode: "edit",
+                                                        pack: item,
+                                                    });
                                                 }}
                                             >
                                                 Edit
@@ -321,9 +381,14 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
         );
     }
 
+    let referencePackage: PackageRecord | null = null;
+    if (packages.length > 0) {
+        referencePackage = packages[0];
+    }
+
     let overtimeRule = null;
-    if (!isLoading && !loadError && packages.length > 0) {
-        const referencePackage = packages[0];
+    if (!isLoading && !loadError && referencePackage !== null) {
+        const rulePackage = referencePackage;
         overtimeRule = (
             <footer className="overtime-rule">
                 <div>
@@ -332,14 +397,16 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
                         <strong>Overtime rule</strong>
                         <span>
                             Sessions that run past their time are charged{" "}
-                            {formatPesoAmount(referencePackage.overtimeRate)} for
-                            every {referencePackage.overtimeIntervalMin} minutes.
+                            {formatPesoAmount(rulePackage.overtimeRate)} for
+                            every {rulePackage.overtimeIntervalMin} minutes.
                         </span>
                     </p>
                 </div>
                 <button
                     type="button"
-                    onClick={() => notify("Package editor is not wired yet")}
+                    aria-label="Edit overtime rule"
+                    disabled={pendingPackageId !== null}
+                    onClick={() => setOvertimeEditorOpen(true)}
                 >
                     Edit
                 </button>
@@ -347,24 +414,59 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
         );
     }
 
+    let editorDialog = null;
+    if (editor !== null) {
+        editorDialog = (
+            <PackageEditorDialog
+                key={editorKeyFor(editor)}
+                mode={editor.mode}
+                pack={editor.pack}
+                referencePackage={referencePackage}
+                onClose={closeEditor}
+                onSaved={handleEditorSaved}
+            />
+        );
+    }
+
+    let overtimeDialog = null;
+    if (overtimeEditorOpen && referencePackage !== null) {
+        overtimeDialog = (
+            <PackageOvertimeDialog
+                currentRule={{
+                    overtimeRate: referencePackage.overtimeRate,
+                    overtimeIntervalMin: referencePackage.overtimeIntervalMin,
+                }}
+                onClose={closeOvertimeEditor}
+                onSaved={handleOvertimeSaved}
+            />
+        );
+    }
+
     return (
-        <section className="page-card card catalog-card package-card">
-            <header className="page-card-head">
-                <div>
-                    <h2>Packages</h2>
-                    <p>Studio session formats and inclusions.</p>
-                </div>
-                <button
-                    type="button"
-                    className="table-button catalog-add"
-                    onClick={() => notify("Package editor is not wired yet")}
-                >
-                    <Icon name="plus" />
-                    Add package
-                </button>
-            </header>
-            {packagesContent}
-            {overtimeRule}
-        </section>
+        <>
+            <section className="page-card card catalog-card package-card">
+                <header className="page-card-head">
+                    <div>
+                        <h2>Packages</h2>
+                        <p>Studio session formats and inclusions.</p>
+                    </div>
+                    <button
+                        type="button"
+                        className="table-button catalog-add"
+                        disabled={pendingPackageId !== null}
+                        onClick={() =>
+                            setEditor({ mode: "create", pack: null })
+                        }
+                    >
+                        <Icon name="plus" />
+                        Add package
+                    </button>
+                </header>
+                {packagesContent}
+                {overtimeRule}
+            </section>
+            {editorDialog}
+            {overtimeDialog}
+        </>
     );
 }

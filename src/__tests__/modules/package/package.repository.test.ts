@@ -26,6 +26,7 @@ import {
     getActivePackagesRepo,
     getPackageByIdRepo,
     insertPackageRepo,
+    updatePackageOvertimeRuleRepo,
     updatePackageRepo,
 } from "@/modules/package/package.repository";
 
@@ -89,6 +90,10 @@ function selectBuilder(result: unknown[]) {
         reject: (reason: unknown) => unknown,
     ) => Promise.resolve(result).then(resolve, reject);
     return builder;
+}
+
+function selectBuilderFor(result: unknown[]) {
+    return selectBuilder(result);
 }
 
 function createTx(options: {
@@ -413,6 +418,170 @@ describe("Package repository", () => {
         const result = await deactivatePackageRepo(packageId, { actorId });
 
         expect(result).toBeNull();
+        expect(tx.update).not.toHaveBeenCalled();
+        expect(auditMock).not.toHaveBeenCalled();
+    });
+
+    it("updates overtime on every changed package and audits each change", async () => {
+        const changedPackage = {
+            ...basePackage,
+            overtimeIntervalMin: 10,
+            overtimeRate: "120.00",
+        };
+        const inactiveChangedPackage = {
+            ...changedPackage,
+            id: "550e8400-e29b-41d4-a716-446655440002",
+            name: "Custom Package",
+            isQuoteOnly: true,
+            price: null,
+            sessionMin: null,
+            isActive: false,
+        };
+        const updatedChangedPackage = {
+            ...changedPackage,
+            overtimeIntervalMin: 30,
+            overtimeRate: "175.50",
+            updatedAt: new Date("2026-12-17T00:00:00Z"),
+        };
+        const updatedInactivePackage = {
+            ...inactiveChangedPackage,
+            overtimeIntervalMin: 30,
+            overtimeRate: "175.50",
+            updatedAt: new Date("2026-12-17T00:00:00Z"),
+        };
+        const unchangedPackage = {
+            ...basePackage,
+            id: "550e8400-e29b-41d4-a716-446655440003",
+            name: "Already Updated",
+            overtimeIntervalMin: 30,
+            overtimeRate: "175.50",
+        };
+        const allPackages = [
+            unchangedPackage,
+            changedPackage,
+            inactiveChangedPackage,
+        ];
+        const updatedRows = [updatedChangedPackage, updatedInactivePackage];
+        let updateIndex = 0;
+        const updatedValues: unknown[] = [];
+        const selectBuilder = selectBuilderFor(allPackages);
+        const tx = {
+            select: vi.fn(() => selectBuilder),
+            update: vi.fn(() => ({
+                set: vi.fn((values: unknown) => {
+                    updatedValues.push(values);
+                    return {
+                        where: vi.fn(() => ({
+                            returning: vi.fn(async () => {
+                                const row = updatedRows[updateIndex];
+                                updateIndex += 1;
+                                return [row];
+                            }),
+                        })),
+                    };
+                }),
+            })),
+            delete: vi.fn(),
+        };
+        dbMocks.transaction.mockImplementationOnce(async (callback) =>
+            callback(tx),
+        );
+
+        const result = await updatePackageOvertimeRuleRepo(
+            { overtimeIntervalMin: 30, overtimeRate: "175.50" },
+            { actorId },
+        );
+
+        expect(result).toEqual([
+            unchangedPackage,
+            updatedChangedPackage,
+            updatedInactivePackage,
+        ]);
+        expect(selectBuilder.for).toHaveBeenCalledWith("update");
+        expect(tx.update).toHaveBeenCalledTimes(2);
+        expect(updatedValues[0]).toEqual(
+            expect.objectContaining({
+                overtimeIntervalMin: 30,
+                overtimeRate: "175.50",
+                updatedAt: expect.any(Date),
+            }),
+        );
+        expect(auditMock).toHaveBeenCalledTimes(2);
+        expect(auditMock).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                staffId: actorId,
+                action: "update",
+                tableName: "packages",
+                recordId: changedPackage.id,
+                oldValues: expect.objectContaining({
+                    overtimeIntervalMin: 10,
+                    overtimeRate: "120.00",
+                }),
+                newValues: expect.objectContaining({
+                    overtimeIntervalMin: 30,
+                    overtimeRate: "175.50",
+                }),
+            }),
+            tx,
+        );
+        expect(auditMock).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                staffId: actorId,
+                action: "update",
+                tableName: "packages",
+                recordId: inactiveChangedPackage.id,
+                oldValues: expect.objectContaining({
+                    isActive: false,
+                    overtimeRate: "120.00",
+                }),
+                newValues: expect.objectContaining({
+                    overtimeIntervalMin: 30,
+                    overtimeRate: "175.50",
+                }),
+            }),
+            tx,
+        );
+    });
+
+    it("skips writes and audits when every package already matches the rule", async () => {
+        const selectBuilder = selectBuilderFor([basePackage, quoteOnlyPackage]);
+        const tx = {
+            select: vi.fn(() => selectBuilder),
+            update: vi.fn(),
+            delete: vi.fn(),
+        };
+        dbMocks.transaction.mockImplementationOnce(async (callback) =>
+            callback(tx),
+        );
+
+        const result = await updatePackageOvertimeRuleRepo(
+            { overtimeIntervalMin: 15, overtimeRate: "150.00" },
+            { actorId },
+        );
+
+        expect(result).toEqual([basePackage, quoteOnlyPackage]);
+        expect(tx.update).not.toHaveBeenCalled();
+        expect(auditMock).not.toHaveBeenCalled();
+    });
+
+    it("returns an empty list when the package catalog is empty", async () => {
+        const tx = {
+            select: vi.fn(() => selectBuilderFor([])),
+            update: vi.fn(),
+            delete: vi.fn(),
+        };
+        dbMocks.transaction.mockImplementationOnce(async (callback) =>
+            callback(tx),
+        );
+
+        const result = await updatePackageOvertimeRuleRepo(
+            { overtimeIntervalMin: 30, overtimeRate: "175.50" },
+            { actorId },
+        );
+
+        expect(result).toEqual([]);
         expect(tx.update).not.toHaveBeenCalled();
         expect(auditMock).not.toHaveBeenCalled();
     });
