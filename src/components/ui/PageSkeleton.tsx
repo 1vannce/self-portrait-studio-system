@@ -190,7 +190,7 @@ export default function PageSkeleton({ page }: PageSkeletonProps) {
         content = <TableSkeleton filters columns={7} />;
     } else if (page === "Payments") {
         content = <PaymentsSkeleton />;
-    } else if (page === "Packages and add-ons") {
+    } else if (page === "Packages") {
         content = <PackagesSkeleton />;
     } else {
         content = <AdminSkeleton columns={5} />;

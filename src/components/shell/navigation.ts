@@ -10,7 +10,7 @@ export const workspaceNavItems: NavItem[] = [
 ];
 
 export const adminNavItems: NavItem[] = [
-    { page: "Packages and add-ons", href: "/packages", icon: "packages" },
+    { page: "Packages", href: "/packages", icon: "packages" },
     { page: "Staff accounts", href: "/staff", icon: "staff" },
     { page: "Audit log", href: "/audit-log", icon: "log" },
 ];

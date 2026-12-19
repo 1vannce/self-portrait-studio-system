@@ -14,7 +14,7 @@ export default function PackagesView() {
     }
 
     if (state.isLoading) {
-        return <PageSkeleton page="Packages and add-ons" />;
+        return <PageSkeleton page="Packages" />;
     }
 
     return (
