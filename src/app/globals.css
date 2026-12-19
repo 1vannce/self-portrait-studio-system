@@ -1464,10 +1464,95 @@ tfoot td:last-child {
     color: #5d4b8c;
     background: #eee9f8;
 }
+.action-logout {
+    color: #6b5a33;
+    background: #f4efe3;
+}
+.action-login_failed {
+    color: #b03a32;
+    background: #f9e6e3;
+}
 .change-cell {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--secondary);
     font-size: 10px;
+    overflow-wrap: anywhere;
+}
+.audit-log-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+    color: var(--secondary);
+    font-size: 11px;
+}
+.audit-log-footer .button {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 11px;
+}
+.audit-log-footer .button:disabled {
+    cursor: default;
+    opacity: 0.55;
+    box-shadow: none;
+    transform: none;
+}
+.admin-stack.audit-log-view {
+    width: 100%;
+    max-width: 1680px;
+}
+.page-card.audit-log-card {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+.audit-log-body {
+    height: 640px;
+    overflow: hidden;
+}
+.audit-log-body .empty-state {
+    height: 100%;
+    min-height: 0;
+}
+.audit-log-card .table-wrap {
+    height: 100%;
+    overflow: auto;
+}
+.audit-log-card .table-wrap table {
+    width: 100%;
+    min-width: 1100px;
+    table-layout: fixed;
+}
+.audit-log-card .table-wrap thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+}
+.audit-log-card .table-wrap th:nth-child(1) {
+    width: 15%;
+}
+.audit-log-card .table-wrap th:nth-child(2) {
+    width: 22%;
+}
+.audit-log-card .table-wrap th:nth-child(3) {
+    width: 10%;
+}
+.audit-log-card .table-wrap th:nth-child(4) {
+    width: 20%;
+}
+.audit-log-card .table-wrap th:nth-child(5) {
+    width: 33%;
+}
+.audit-log-card .table-wrap td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+.audit-log-card .wide-cell {
+    min-width: 0;
+    max-width: none;
 }
 .toast {
     position: fixed;
