@@ -12,7 +12,7 @@ checks for each entity before moving on.
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Complete              |
-| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (booking creation complete) |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (booking creation and reads complete) |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Partially implemented (created during booking) |
 | 7     | Payment             | `payments`            | Reservation, Staff        | Not started           |
 | 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
@@ -119,10 +119,13 @@ Rules:
 
 ## Phase 5: Reservation
 
-Table: `reservations` · Module: `src/modules/reservation/`
+Table: `reservations` · Module: `src/modules/reservations/`
 
-- [ ] Repository CRUD with list, get by ID/code, create, and status updates
-  (only transactional booking creation exists in `src/modules/booking/booking.repository.ts`)
+- [x] Repository reads for the reservation list and detail by ID/code
+  (`src/modules/reservations/reservation.repository.ts`)
+- [ ] Repository writes for staff-side status updates and session times
+  (transactional booking creation exists in `src/modules/booking/booking.repository.ts`)
+- [x] Service validation and output parsing for reservation reads
 - [ ] Service validation for customer, package, schedule, pax, pets, backdrop,
   occasion, and status transitions (booking creation validates these; status
   transitions are still pending)
@@ -134,9 +137,11 @@ Table: `reservations` · Module: `src/modules/reservation/`
 - [ ] Validate allowed status transitions: confirmed, checked_in, in_session,
   completed, cancelled, no_show
 - [ ] Record session start/end times and derive overtime charge
-- [ ] Server actions/route handlers with authenticated staff/admin access
+- [x] Reservations workspace table reads live data and shows a read-only detail panel
+- [x] Staff-authorized server actions for reservation list and detail reads
+- [ ] Staff-authorized server actions for reservation mutations and workflows
 - [ ] Add focused tests for overbooking prevention, transitions, and snapshots
-  (overbooking and snapshot tests exist; transition tests are pending)
+  (overbooking and snapshot tests exist; read tests exist; transition tests are pending)
 - [x] Wire mutations into audit logging (booking creation writes audit entries;
   future staff-side mutations must do the same)
 

@@ -1,13 +1,24 @@
 import { z } from "zod";
 
+import { ResponsePaymentDTO } from "./payments";
+import { ResponseReservationAddonDTO } from "./reservation-addons";
 import {
     decimalMoneySchema,
     integerSchema,
+    nameSchema,
     reservationStatusSchema,
     shortTextSchema,
     timestampSchema,
     uuidSchema,
 } from "./shared";
+
+export const reservationCodeSchema = z
+    .string({ error: "Reservation code must be text." })
+    .trim()
+    .min(1, { error: "Reservation code is required." })
+    .max(50, {
+        error: "Reservation code must be 50 characters or fewer.",
+    });
 
 const optionalOccasionSchema = z
     .string({ error: "Occasion must be text." })
@@ -50,13 +61,7 @@ export const UpdateReservationDTO = z
 export const ResponseReservationDTO = z.object(
     {
         id: uuidSchema,
-        code: z
-            .string({ error: "Reservation code must be text." })
-            .trim()
-            .min(1, { error: "Reservation code is required." })
-            .max(50, {
-                error: "Reservation code must be 50 characters or fewer.",
-            }),
+        code: reservationCodeSchema,
         customerId: uuidSchema,
         packageId: uuidSchema,
         ...reservationDetailFields,
@@ -74,6 +79,20 @@ export const ResponseReservationDTO = z.object(
     { error: "Reservation data is in an invalid format." },
 );
 
+export const ReservationAddonReadDTO = ResponseReservationAddonDTO.extend({
+    name: nameSchema,
+});
+
+// READ DTO — reservation snapshots joined with display names and related rows.
+export const ReservationReadDTO = ResponseReservationDTO.extend({
+    customerName: nameSchema,
+    packageName: nameSchema,
+    addOns: z.array(ReservationAddonReadDTO),
+    payments: z.array(ResponsePaymentDTO),
+});
+
 export type CreateReservationDTO = z.infer<typeof CreateReservationDTO>;
 export type UpdateReservationDTO = z.infer<typeof UpdateReservationDTO>;
 export type ResponseReservationDTO = z.infer<typeof ResponseReservationDTO>;
+export type ReservationAddonReadDTO = z.infer<typeof ReservationAddonReadDTO>;
+export type ReservationReadDTO = z.infer<typeof ReservationReadDTO>;
