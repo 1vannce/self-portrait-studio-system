@@ -41,8 +41,10 @@ dates) together with the `reservations_no_overlapping_holds` exclusion
 constraint, and booking creation runs link use, reservation creation, add-ons,
 and audit writes in one transaction. Public booking currently creates
 `confirmed` reservations; staff-side status transitions, check-in, the session
-timer, and overtime are not implemented yet and must validate transitions
-server-side when added. Do not permit a client to set an arbitrary status.
+timer, and derived overtime charging are not implemented yet and must validate
+transitions server-side when added. Catalog overtime terms are managed as a
+studio-wide rule from the Packages panel and copied into reservations at
+booking time. Do not permit a client to set an arbitrary status.
 
 ### Point of Sale (POS) & Billing
 
@@ -92,7 +94,7 @@ src/
 ├── modules/
 │   ├── staff/              # Staff CRUD, Supabase Auth login, and admin screen
 │   ├── customers/          # Customer CRUD and validation
-│   ├── package/            # Package CRUD, rules, and admin panel
+│   ├── package/            # Package CRUD, rules, global overtime rule, and admin panel
 │   ├── addon/              # Add-on CRUD, rules, and admin panel
 │   ├── audit-log/          # Append-only repository, admin read action, and view
 │   ├── availability/       # Blocked-date and held-slot availability

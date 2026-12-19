@@ -116,7 +116,7 @@ src/
 │   │   ├── staff.auth.actions.ts  # Sign-in/sign-out actions and login audit logging
 │   │   └── components/            # Login screen and StaffAccountsView
 │   ├── customers/             # Customer repository, service, actions (no admin screen yet)
-│   ├── package/               # Package repository/service/rules/actions and admin panel
+│   ├── package/               # Package repository/service/rules/actions, editor/overtime modals, and admin panel
 │   ├── addon/                 # Add-on repository/service/rules/actions and admin panel
 │   ├── audit-log/             # Append-only repository, admin-only read action, AuditLogView
 │   ├── availability/          # Availability service/repository using blocked dates and held slots
@@ -199,7 +199,7 @@ src/
 
 | Screen | Source of data | Notes |
 | --- | --- | --- |
-| `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels |
+| `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels with create/edit modals, deactivate/reactivate controls, and studio-wide overtime rule editor |
 | `/staff` (Staff accounts) | Server actions to Drizzle | Admin-only list, deactivate/reactivate |
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
 | `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination plus a read-only detail panel; no staff mutation controls yet |
