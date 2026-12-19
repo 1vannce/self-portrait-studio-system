@@ -352,6 +352,79 @@
     max-width: 1380px;
     margin: 0 auto;
 }
+.reservations-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+    gap: 24px;
+    align-items: start;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+.reservations-grid > .page-card {
+    max-width: none;
+    margin: 0;
+    min-width: 0;
+}
+.reservations-table {
+    min-width: 720px;
+}
+.reservations-table th,
+.reservations-table td {
+    padding-left: 18px;
+    padding-right: 18px;
+}
+.reservations-list-body {
+    height: 590px;
+    overflow: hidden;
+}
+.reservations-list-body .table-wrap {
+    height: 100%;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dark-border) transparent;
+}
+.reservations-list-body .reservations-table thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+}
+.reservations-list-body .empty-state {
+    height: 100%;
+    min-height: 0;
+}
+.reservations-list-body > [role="alert"] {
+    height: 100%;
+}
+.reservations-skeleton td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+.reservations-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    color: var(--secondary);
+    font-size: 11px;
+}
+.reservations-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.reservations-pagination .button {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 11px;
+}
+.reservations-pagination .button:disabled {
+    cursor: default;
+    opacity: 0.55;
+    box-shadow: none;
+    transform: none;
+}
 .card {
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -563,6 +636,21 @@
     padding: 24px;
     animation: panel-in 0.2s ease-out;
 }
+.detail-skeleton-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f1ede6;
+}
+.detail-payments {
+    margin-top: 18px;
+}
+.detail-payments h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+}
 @keyframes panel-in {
     from {
         opacity: 0.25;
@@ -588,6 +676,20 @@
     color: var(--secondary);
     font-size: 12px;
     line-height: 1.5;
+}
+.detail-heading-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.detail-heading-name h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.detail-heading-name .badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 .notice {
     margin: 16px 0;
@@ -2755,11 +2857,22 @@ tfoot td:last-child {
     }
 }
 
+@media (max-width: 1480px) {
+    .reservations-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .reservations-grid .side-panel {
+        position: static;
+        max-height: none;
+    }
+}
+
 @media (max-width: 1050px) {
     .app-shell {
         grid-template-columns: 210px minmax(0, 1fr);
     }
-    .today-grid {
+    .today-grid,
+    .reservations-grid {
         grid-template-columns: minmax(0, 1fr);
     }
     .side-panel {
@@ -2936,6 +3049,9 @@ tfoot td:last-child {
     }
     .page-content {
         padding: 18px 14px 34px;
+    }
+    .reservations-pagination {
+        flex-wrap: wrap;
     }
     .schedule-row {
         grid-template-columns: 76px 1fr 16px;

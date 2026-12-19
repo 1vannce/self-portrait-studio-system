@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. The Staff accounts, Packages and add-ons, and Audit log screens read and write server data; Packages and add-ons includes create/edit modals, deactivate/reactivate controls, and a studio-wide overtime rule editor. The Today, Reservations, and Payments workspace screens still use client-side demo state, and staff-side reservation workflows (check-in, session timer, derived overtime charging, rescheduling, payment recording) are not implemented yet.
+> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservation reads, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. The Staff accounts, Packages and add-ons, and Audit log screens read and write server data; the Reservations screen reads server data and shows a read-only detail panel. The Today and Payments workspace screens still use client-side demo state, and staff-side reservation workflows (check-in, session timer, overtime, rescheduling, payment recording) are not implemented yet.
 
 ## The big picture
 
@@ -95,7 +95,7 @@ src/
 │   ├── (workspace)/           # Staff workspace, protected by layout.tsx
 │   │   ├── layout.tsx         # Server auth check (active staff) and FrontDeskShell wrapper
 │   │   ├── today/page.tsx     # "/today": today's schedule (client demo state)
-│   │   ├── reservations/page.tsx # "/reservations": reservation list (client demo state)
+│   │   ├── reservations/page.tsx # "/reservations": live reservation list with read-only detail panel
 │   │   ├── payments/page.tsx  # "/payments": payments overview (client demo state)
 │   │   ├── packages/page.tsx  # "/packages": admin packages and add-ons, wired to server actions
 │   │   ├── staff/page.tsx     # "/staff": admin staff accounts, wired to server actions
@@ -137,7 +137,7 @@ src/
 │   │       ├── portal.schedule.ts # Slot, date, availability, and extension helpers
 │   │       ├── portal.module.css  # Scoped portal styles
 │   │       └── components/        # PortalView, PortalFlow, step components, shared portal UI
-│   └── reservations/          # Workspace Today/Reservations/Payments UI components (client demo state)
+│   └── reservations/          # Reservation read repository/service/actions and workspace Today/Reservations/Payments UI (Reservations reads live data; Today/Payments use demo state)
 │
 ├── db/                        # DATABASE
 │   ├── schemas/               # One Drizzle table file per table, plus shared enums
@@ -184,7 +184,7 @@ src/
     ├── schemas/               # DTO validation tests
     ├── api/                   # Botcake booking-link route tests
     └── modules/               # Staff, customers, package, addon, audit-log, availability,
-                               # booking, booking-links, messenger, and portal tests
+                               # booking, reservation, booking-links, messenger, and portal tests
 ```
 
 ## How the database schema is organized
@@ -202,7 +202,8 @@ src/
 | `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels with create/edit modals, deactivate/reactivate controls, and studio-wide overtime rule editor |
 | `/staff` (Staff accounts) | Server actions to Drizzle | Admin-only list, deactivate/reactivate |
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
-| `/today`, `/reservations`, `/payments` | `useFrontDesk` client demo state | Not connected to the database yet; mutations are local only |
+| `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination plus a read-only detail panel; no staff mutation controls yet |
+| `/today`, `/payments` | `useFrontDesk` client demo state | Not connected to the database yet; mutations are local only |
 | `/portal?token=...` | Server loader + booking action | Real booking-link validation, catalog, availability, and booking creation |
 
 ## Follow one action: signing in
@@ -248,6 +249,7 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 | Personal booking links | `src/modules/booking-links/` |
 | Botcake booking-link integration | `src/app/api/integrations/botcake/booking-link/route.ts` and `src/modules/messenger/` |
 | Admin packages, add-ons, staff, and audit screens | `src/app/(workspace)/`, `src/modules/package/`, `src/modules/addon/`, `src/modules/staff/`, `src/modules/audit-log/` |
+| Reservation list and detail reads | `src/modules/reservations/`, `src/modules/reservations/components/` |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts`, `src/lib/supabase-admin.ts` |
 | Outside service settings | `src/lib/integrations/contracts.ts` |
 | Tests | `src/__tests__/` |

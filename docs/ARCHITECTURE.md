@@ -102,7 +102,7 @@ src/
 │   ├── messenger/          # Messenger contacts and Botcake booking-link handling
 │   ├── booking/            # Booking service, repository, rules, and the public portal
 │   │   └── portal/         # Customer portal flow, loader, actions, pure helpers, and scoped styles
-│   └── reservations/       # Workspace Today/Reservations/Payments UI (client demo state for now)
+│   └── reservations/       # Reservation read repository/service/actions and workspace Today/Reservations/Payments UI (Reservations reads live data; Today/Payments use demo state)
 ├── db/
 │   ├── schemas/            # One Drizzle table file per table, plus shared enums
 │   ├── schema.ts           # Compatibility barrel re-exporting ./schemas
@@ -233,22 +233,22 @@ booking-link owner, and non-overlapping held reservations.
 
 Server modules exist for staff (CRUD and Auth login), customers, packages,
 add-ons, audit-log writes/reads, availability, booking links, booking creation,
-and Messenger booking links. Their mutation paths write audit logs in the same
-transaction, and sign-in records login and failed-login events. Staff-side
-reservation lifecycle actions (status transitions, check-in, session timer,
-overtime) and payment recording/reversals are not implemented yet.
+reservation reads, and Messenger booking links. Their mutation paths write
+audit logs in the same transaction, and sign-in records login and failed-login
+events. Staff-side reservation lifecycle actions (status transitions, check-in,
+session timer, overtime) and payment recording/reversals are not implemented
+yet.
 
 The workspace layout and root page enforce an active staff session on the
-server. The Staff accounts, Packages and add-ons, and Audit log screens call
-server actions and read Drizzle data. The Packages and add-ons screen includes
-admin create/edit modals for packages and add-ons, deactivate/reactivate
-actions, and a studio-wide overtime rule editor that updates every package row
-transactionally with one audit entry per changed package. New packages inherit
-the current overtime rule, and booking creation snapshots the overtime terms
-into each reservation. The Today, Reservations, and Payments screens still
-render client-local demo state through `useFrontDesk`; check-in, timer,
-rescheduling, and payment actions there are not persisted, and signing out
-does not yet write a logout audit entry.
+server. The Staff accounts, Packages and add-ons, Audit log, and Reservations
+screens call server actions and read Drizzle data. The Reservations screen shows
+the live reservation list with a fixed-height table, client-side status
+filtering and pagination, and a read-only detail panel loaded by ID; check-in,
+timer, reschedule, cancellation, and
+payment controls are omitted there until their write actions exist. The Today
+and Payments screens still render client-local demo state through
+`useFrontDesk`; check-in, timer, rescheduling, and payment actions there are not
+persisted, and signing out does not yet write a logout audit entry.
 
 RLS is enabled with no policies on `blocked_dates`, `booking_links`, and
 `messenger_contacts`, keeping them off the Supabase Data API while server code
