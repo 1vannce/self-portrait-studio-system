@@ -216,6 +216,7 @@ stateDiagram-v2
 - Quote-only packages have `is_quote_only = true`, `price = null`, and `session_min = null`; fixed packages require both price and session length. A check constraint enforces the pairing.
 - `included_pax` is the number of people the package price covers (Solo/Duo 2, Squad 4). It cannot exceed `max_pax`.
 - Kids aged 6 to 12 fill the included pax first. Only people beyond it need the extra-person or extra-kid add-on.
+- Overtime is a studio-wide rule managed from the admin Packages panel. Updating it applies the same overtime rate and interval to every package row, including inactive ones, in one transaction with one audit entry per changed package. New packages inherit the current rule, and the first package establishes it.
 
 ### Booking links and Messenger contacts
 
@@ -231,6 +232,7 @@ stateDiagram-v2
 ### Price snapshots
 
 - Copy `package_price`, `session_min`, `overtime_interval_min` and `overtime_rate` into the reservation at booking time.
+- Changing the studio-wide overtime rule does not alter overtime terms already snapshotted on existing reservations.
 - Copy `unit_price` into each reservation add-on.
 - Only active, fixed-price packages can be booked through the portal; quote-only packages hand off to Messenger.
 
