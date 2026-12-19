@@ -767,7 +767,8 @@
     font-size: 12px;
     font-weight: 600;
 }
-.field input {
+.field input,
+.field textarea {
     width: 100%;
     min-height: 44px;
     padding: 0 12px;
@@ -778,12 +779,25 @@
     font-size: 13px;
     font-weight: 400;
 }
-.field input::placeholder {
+.field textarea {
+    min-height: 96px;
+    padding: 10px 12px;
+    line-height: 1.45;
+    resize: vertical;
+}
+.field input::placeholder,
+.field textarea::placeholder {
     color: #9b9f9a;
 }
-.field input[aria-invalid="true"] {
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
     border-color: var(--danger);
     background: #fffafa;
+}
+.field input:disabled,
+.field textarea:disabled {
+    background: #f7f5f0;
+    opacity: 0.75;
 }
 .field-error {
     margin: 4px 0 0;
@@ -2078,7 +2092,8 @@ tfoot td:last-child {
         opacity: 0;
     }
 }
-.reservation-modal {
+.reservation-modal,
+.addon-editor-modal {
     width: min(100%, 560px);
     max-height: calc(100vh - 48px);
     display: flex;
@@ -2089,6 +2104,80 @@ tfoot td:last-child {
     background: white;
     box-shadow: 0 24px 60px rgba(6, 25, 25, 0.25);
     animation: modal-rise 0.2s ease-out;
+}
+.addon-editor-modal {
+    width: min(100%, 520px);
+}
+.addon-editor-modal .modal-header h2 {
+    margin: 0;
+    color: var(--deep-teal);
+    font-size: 19px;
+    letter-spacing: -0.02em;
+}
+.addon-editor-modal .modal-close:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.addon-editor-form {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.addon-editor-content {
+    padding-top: 20px;
+}
+.addon-editor-error {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--danger);
+    background: #fff1ef;
+    font-size: 11px;
+    line-height: 1.4;
+}
+.addon-editor-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+.addon-quantity-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.addon-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--dark-border);
+    border-radius: 10px;
+    background: white;
+    font-weight: 400;
+    cursor: pointer;
+}
+.addon-checkbox input {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    accent-color: var(--teal);
+}
+.addon-checkbox span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.addon-checkbox strong {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+}
+.addon-checkbox small {
+    color: var(--secondary);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
 }
 @keyframes modal-rise {
     from {
@@ -2676,7 +2765,8 @@ tfoot td:last-child {
         align-items: end;
         padding: 0;
     }
-    .reservation-modal {
+    .reservation-modal,
+    .addon-editor-modal {
         width: 100%;
         max-height: 92dvh;
         border-right: 0;

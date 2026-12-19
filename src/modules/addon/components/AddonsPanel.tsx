@@ -13,10 +13,27 @@ import {
     getAllAddonsAction,
     updateAddonAction,
 } from "../addon.actions";
+import AddonEditorDialog from "./AddonEditorDialog";
 
 type AddonsPanelProps = {
     notify: (message: string, undo?: () => void) => void;
 };
+
+type EditorState =
+    | { mode: "create"; addon: null }
+    | { mode: "edit"; addon: AddonRecord };
+
+function sortAddonsByName(items: AddonRecord[]): AddonRecord[] {
+    return [...items].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function editorKeyFor(editor: EditorState): string {
+    if (editor.mode === "edit") {
+        return `edit-${editor.addon.id}`;
+    }
+
+    return "create";
+}
 
 function statusBadgeClass(isActive: boolean): string {
     if (isActive) {
@@ -71,6 +88,7 @@ export default function AddonsPanel({ notify }: AddonsPanelProps) {
     const [loadError, setLoadError] = useState<string | null>(null);
     const [pendingAddonId, setPendingAddonId] = useState<string | null>(null);
     const [reloadToken, setReloadToken] = useState(0);
+    const [editor, setEditor] = useState<EditorState | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -157,6 +175,32 @@ export default function AddonsPanel({ notify }: AddonsPanelProps) {
         notify(`${updated.name} reactivated`);
     }
 
+    function closeEditor() {
+        setEditor(null);
+    }
+
+    function handleEditorSaved(saved: AddonRecord) {
+        if (editor !== null && editor.mode === "edit") {
+            setAddons((items) =>
+                sortAddonsByName(
+                    items.map((item) => {
+                        if (item.id !== saved.id) {
+                            return item;
+                        }
+
+                        return saved;
+                    }),
+                ),
+            );
+            notify(`${saved.name} updated`);
+        } else {
+            setAddons((items) => sortAddonsByName([...items, saved]));
+            notify(`${saved.name} added`);
+        }
+
+        setEditor(null);
+    }
+
     let addonsContent = (
         <EmptyState
             icon="packages"
@@ -238,11 +282,15 @@ export default function AddonsPanel({ notify }: AddonsPanelProps) {
                                         <div>
                                             <button
                                                 type="button"
+                                                disabled={
+                                                    pendingAddonId !== null
+                                                }
                                                 onClick={(event) => {
                                                     closeActionMenu(event);
-                                                    notify(
-                                                        "Add-on editor is not wired yet",
-                                                    );
+                                                    setEditor({
+                                                        mode: "edit",
+                                                        addon: item,
+                                                    });
                                                 }}
                                             >
                                                 Edit
@@ -273,23 +321,42 @@ export default function AddonsPanel({ notify }: AddonsPanelProps) {
         );
     }
 
+    let editorDialog = null;
+    if (editor !== null) {
+        editorDialog = (
+            <AddonEditorDialog
+                key={editorKeyFor(editor)}
+                mode={editor.mode}
+                addon={editor.addon}
+                onClose={closeEditor}
+                onSaved={handleEditorSaved}
+            />
+        );
+    }
+
     return (
-        <section className="page-card card catalog-card addon-card">
-            <header className="page-card-head">
-                <div>
-                    <h2>Add-ons</h2>
-                    <p>Optional extras available at the front desk.</p>
-                </div>
-                <button
-                    type="button"
-                    className="table-button catalog-add"
-                    onClick={() => notify("Add-on editor is not wired yet")}
-                >
-                    <Icon name="plus" />
-                    Add add-on
-                </button>
-            </header>
-            {addonsContent}
-        </section>
+        <>
+            <section className="page-card card catalog-card addon-card">
+                <header className="page-card-head">
+                    <div>
+                        <h2>Add-ons</h2>
+                        <p>Optional extras available at the front desk.</p>
+                    </div>
+                    <button
+                        type="button"
+                        className="table-button catalog-add"
+                        disabled={pendingAddonId !== null}
+                        onClick={() =>
+                            setEditor({ mode: "create", addon: null })
+                        }
+                    >
+                        <Icon name="plus" />
+                        Add add-on
+                    </button>
+                </header>
+                {addonsContent}
+            </section>
+            {editorDialog}
+        </>
     );
 }
