@@ -11,12 +11,16 @@ erDiagram
   RESERVATIONS ||--o{ PAYMENTS : "paid by"
   STAFF ||--o{ PAYMENTS : records
   STAFF |o--o{ AUDIT_LOGS : generates
+  STAFF |o--o{ BOOKING_LINKS : "creates when issued by staff"
+  CUSTOMERS |o--o{ BOOKING_LINKS : "opens"
+  MESSENGER_CONTACTS |o--o{ BOOKING_LINKS : "opens"
+  CUSTOMERS |o--o{ MESSENGER_CONTACTS : "linked after booking"
 
   CUSTOMERS {
     uuid id PK
     string full_name
     string email
-    string mobile UK
+    string mobile "nullable, unique when present"
     timestamp created_at
     timestamp updated_at
   }
@@ -24,10 +28,11 @@ erDiagram
     uuid id PK
     string name
     text inclusions
-    decimal price
+    boolean is_quote_only "no fixed price or session length when true"
+    decimal price "nullable for quote-only"
     int max_pax
     int included_pax
-    int session_min
+    int session_min "nullable for quote-only"
     int selection_min
     int overtime_interval_min
     decimal overtime_rate
@@ -115,21 +120,42 @@ erDiagram
     timestamp created_at
     timestamp updated_at
   }
+  BOOKING_LINKS {
+    uuid id PK
+    uuid customer_id FK "nullable; exactly one owner"
+    uuid messenger_contact_id FK "nullable; exactly one owner"
+    string token_hash UK "SHA-256 of the raw token"
+    timestamp expires_at
+    timestamp used_at "nullable"
+    timestamp revoked_at "nullable"
+    uuid created_by_staff_id FK "nullable"
+    timestamp created_at
+  }
+  MESSENGER_CONTACTS {
+    uuid id PK
+    string psid UK "page-scoped Messenger PSID"
+    string display_name "nullable"
+    uuid customer_id FK "nullable; linked after booking"
+    timestamp created_at
+    timestamp updated_at
+  }
 ```
 
 ## Tables
 
-| Table                | Purpose                                        |
-| -------------------- | ---------------------------------------------- |
-| `CUSTOMERS`          | Contact details for booking and photo delivery |
-| `PACKAGES`           | Session packages managed by admins             |
-| `ADDONS`             | Extra items and their descriptions             |
-| `RESERVATIONS`       | One booking and its session timer              |
-| `RESERVATION_ADDONS` | Add-ons attached to a booking                  |
-| `PAYMENTS`           | Payments recorded by staff after the session   |
-| `STAFF`              | Staff and admin accounts                       |
-| `AUDIT_LOGS`         | History of data changes and logins             |
-| `BLOCKED_DATES`      | Dates the studio is closed (holidays, events)  |
+| Table                  | Purpose                                        |
+| ---------------------- | ---------------------------------------------- |
+| `CUSTOMERS`            | Contact details for booking and photo delivery; `mobile` is optional and unique when present |
+| `PACKAGES`             | Session packages managed by admins; quote-only packages have no fixed price or session length |
+| `ADDONS`               | Extra items and their descriptions             |
+| `RESERVATIONS`         | One booking and its session timer              |
+| `RESERVATION_ADDONS`   | Add-ons attached to a booking                  |
+| `PAYMENTS`             | Payments recorded by staff after the session   |
+| `STAFF`                | Staff and admin accounts                       |
+| `AUDIT_LOGS`           | History of data changes and logins             |
+| `BLOCKED_DATES`        | Dates the studio is closed (holidays, events)  |
+| `BOOKING_LINKS`        | Personal hashed-token links that open the portal |
+| `MESSENGER_CONTACTS`   | Messenger PSIDs linked to customers after booking |
 
 ## Allowed values
 
@@ -185,10 +211,17 @@ stateDiagram-v2
 - The exclusion constraint `reservations_no_overlapping_holds` stops two reservations that are not `cancelled` or `no_show` from overlapping, each holding one hour from `scheduled_at` (custom SQL in `drizzle/0006_reservation_hold_overlap.sql`). A conflicting insert fails with SQLSTATE `23P01`.
 - An extension is a second reservation in the next hour, each at the full package price.
 
-### Included pax
+### Package terms
 
+- Quote-only packages have `is_quote_only = true`, `price = null`, and `session_min = null`; fixed packages require both price and session length. A check constraint enforces the pairing.
 - `included_pax` is the number of people the package price covers (Solo/Duo 2, Squad 4). It cannot exceed `max_pax`.
 - Kids aged 6 to 12 fill the included pax first. Only people beyond it need the extra-person or extra-kid add-on.
+
+### Booking links and Messenger contacts
+
+- A booking link belongs to exactly one customer or one Messenger contact, enforced by a check constraint.
+- Only the SHA-256 hash of the token is stored. A link lasts 24 hours, is single-use (`used_at` is set in the booking transaction), and is revoked when a newer link is issued for the same owner.
+- A Messenger contact's PSID is unique. When a first-time Messenger contact confirms a booking, the portal creates a customer (name and email required, mobile optional) and links the contact to that customer in the same transaction.
 
 ### Occasion and backdrop
 
@@ -199,6 +232,7 @@ stateDiagram-v2
 
 - Copy `package_price`, `session_min`, `overtime_interval_min` and `overtime_rate` into the reservation at booking time.
 - Copy `unit_price` into each reservation add-on.
+- Only active, fixed-price packages can be booked through the portal; quote-only packages hand off to Messenger.
 
 ### Add-ons
 

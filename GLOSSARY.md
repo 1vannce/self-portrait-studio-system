@@ -19,7 +19,7 @@ _Avoid_: owner, superuser
 ## Booking
 
 **Package**:
-A type of studio session the customer can book, with its inclusions, price, max pax, session length, photo selection time, and overtime terms.
+A type of studio session the customer can book, with its inclusions, price, max pax, included pax, session length, photo selection time, and overtime terms.
 _Avoid_: service, session type, product
 
 **Quote-only package**:
@@ -29,6 +29,14 @@ _Avoid_: custom booking, open package
 **Reservation**:
 One customer's booking of a package at a scheduled time. It has a unique reservation code.
 _Avoid_: appointment
+
+**Booking link**:
+A personal, single-use link that opens the booking portal for one customer or one Messenger contact. It carries a random token whose hash is stored, lasts 24 hours, and is revoked when a newer link is issued. Only an unused, unrevoked, unexpired link can create a booking.
+_Avoid_: portal link (used alone), invite code
+
+**Messenger contact**:
+A Messenger user identified by the page-scoped PSID from Botcake. A contact can book through a Messenger booking link and becomes linked to a customer when the booking is confirmed.
+_Avoid_: Messenger user, lead
 
 **Time slot**:
 A date with a start and end time that a reservation can take, within opening hours (8:00 AM to 6:00 PM, Asia/Manila). Reservations start on the hour and each holds one hour; none starts during the lunch break or on a blocked date.

@@ -3,6 +3,8 @@
 | Document | Purpose |
 | --- | --- |
 | [Project structure guide](./PROJECT_STRUCTURE.md) | Plain-language, folder-by-folder tour of the repository |
+| [Studio booking system ERD](./STUDIO-BOOKING-SYSTEM-ERD.md) | Source of truth for tables, allowed values, status lifecycle, and business rules |
+| [Glossary](../GLOSSARY.md) | Shared domain terms used in code, UI, and docs |
 | [Implementation phases checklist](./IMPLEMENTATION_PHASES.md) | Chronological entity checklist with dependencies and business rules |
 | [Architecture](./ARCHITECTURE.md) | System boundaries, directories, data flow, and integration roles |
 | [Agent instructions](./AGENT_INSTRUCTIONS.md) | Required implementation and review rules for coding agents |

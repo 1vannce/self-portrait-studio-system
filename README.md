@@ -15,12 +15,16 @@ packages and add-ons, and every data change is written to an audit log.
 > payment processes in one system to reduce manual work, improve information
 > tracking, and support better business workflow.
 
-> **Project status:** the data layer, staff login and workspace shell are in
-> place. The public customer booking portal is at Phase 1: its pages and flow
-> are implemented with fixture data, while live booking-link validation, real
-> availability, and booking submission are not wired yet. Staff workflows such
-> as check-in, the session timer, and payment recording are still to be
-> implemented.
+> **Project status:** the database schema and migrations, staff login, and the
+> workspace shell are in place. The public customer booking portal is complete:
+> it validates personal booking links, loads real packages, add-ons, and
+> availability, and submits bookings with server-side pricing. The Botcake
+> booking-link endpoint issues portal links for Messenger contacts. The Staff
+> accounts, Packages and add-ons, and Audit log screens are wired to server
+> data. The Today, Reservations, and Payments workspace screens still use
+> client-side demo state, and the server modules for staff-side reservation
+> workflows (check-in, session timer, overtime, rescheduling, payments) are not
+> implemented yet.
 
 ## Table of contents
 
@@ -70,6 +74,9 @@ Read it before changing a table, status, or rule. In short:
 | `payments`           | Payments recorded by staff after the session   |
 | `staff`              | Staff and admin accounts                       |
 | `audit_logs`         | Append-only history of data changes and logins |
+| `blocked_dates`      | Dates the studio is closed (no slots can start) |
+| `booking_links`      | Personal hashed-token links that open the portal |
+| `messenger_contacts` | Messenger PSIDs linked to customers after booking |
 
 ### Booking statuses
 
@@ -260,6 +267,9 @@ Messenger contact, issues a fresh 24-hour personal portal link, and returns
 contact books by entering a name and email in the portal; no mobile number is
 required.
 
+Booking links are currently issued by that Botcake endpoint; a staff workspace
+screen for issuing links to existing customers is not built yet.
+
 ### Supabase client usage
 
 The Supabase shadcn block provides:
@@ -314,18 +324,31 @@ hand. Do not apply unreviewed or destructive changes to shared databases.
 src/
 ├── app/                      # App Router pages, layouts, and route handlers
 │   ├── (public)/portal/      # "/portal": thin wrapper for the public booking portal
+│   ├── (workspace)/          # Staff workspace: today, reservations, payments, packages, staff, audit-log
 │   ├── api/health/           # Liveness endpoint
+│   ├── api/integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 │   └── auth/                 # Login page and auth callback
 ├── components/
 │   ├── media/                # Shared brand and studio images
+│   ├── shell/                # Workspace shell, navigation, role checks, and demo front-desk state
+│   ├── types/                # Shared UI types for the workspace screens
 │   └── ui/                   # Shared UI primitives (Button, BrandLogo, Progress, dialogs, etc.)
 ├── modules/
-│   ├── portal/               # Public booking portal flow, fixtures, helpers, and components
-│   └── ...                   # Staff and domain modules
+│   ├── addon/                # Add-on CRUD, rules, actions, and admin panel
+│   ├── audit-log/            # Append-only audit repository, admin read action, and view
+│   ├── availability/         # Blocked dates and held-slot availability
+│   ├── booking/              # Booking service, repository, rules, and public portal
+│   │   └── portal/           # Public portal flow, loader, actions, helpers, and components
+│   ├── booking-links/        # Hashed-token personal booking links
+│   ├── customers/            # Customer CRUD, validation, and actions
+│   ├── messenger/            # Messenger contacts and Botcake booking-link handling
+│   ├── package/              # Package CRUD, rules, actions, and admin panel
+│   ├── reservations/         # Workspace reservation/today UI (still client demo state)
+│   └── staff/                # Staff CRUD, Supabase Auth login, and admin screen
 ├── db/
 │   ├── index.ts              # Server-only Drizzle client
 │   ├── schemas/              # One Drizzle table file per table, plus enums
-│   ├── schema.ts             # Re-exports ./schemas for older imports
+│   ├── schema.ts             # Compatibility re-export of ./schemas
 │   ├── ping.ts               # Database connection check
 │   ├── seed.ts               # Seed runner (npm run db:seed)
 │   ├── seed-data.ts          # Demo data and its validation
@@ -335,14 +358,19 @@ src/
 │   ├── client.ts             # Supabase browser client
 │   ├── server.ts             # Supabase server client
 │   ├── proxy.ts              # Supabase session refresh helper
+│   ├── auth.ts               # Server-side active-staff and admin checks
+│   ├── actions.ts            # Shared server-action result and error helpers
+│   ├── workspace-auth.ts     # Workspace layout/root page auth resolution
+│   ├── supabase-admin.ts     # Server-only staff Auth admin helper
+│   ├── rate-limit.ts         # In-memory rate limiter for public endpoints
 │   ├── public-paths.ts       # Allowlist for unauthenticated routes such as /portal
 │   └── integrations/         # Server-only provider configuration contracts
 ├── instrumentation.ts        # Runs the database ping at server startup
 ├── proxy.ts                  # Next.js proxy that refreshes the session
 └── __tests__/                # Vitest tests
 
-docs/                         # ERD, architecture, agent guidance, and templates
-drizzle/                      # Generated SQL migrations
+docs/                         # ERD, architecture, progress checklist, agent guidance, and templates
+drizzle/                      # SQL migrations 0000-0008 and Drizzle metadata
 prompt/                       # Reusable prompts for AI-assisted development work
 drizzle.config.ts             # Drizzle Kit configuration
 components.json               # shadcn/ui configuration and Supabase registry
@@ -392,8 +420,10 @@ implementation checklist.
 
 The configuration boundary is
 [`src/lib/integrations/contracts.ts`](./src/lib/integrations/contracts.ts).
-It currently reads typed, server-only configuration for Botcake, the payment
-service, and Contavo; it does not yet make provider requests.
+It reads typed, server-only configuration for Botcake, the payment service, and
+Contavo. Botcake's **Book Now** flow is wired through
+`POST /api/integrations/botcake/booking-link`, which issues portal links; the
+payment service and Contavo integrations do not make provider requests yet.
 
 When introducing a provider client:
 
