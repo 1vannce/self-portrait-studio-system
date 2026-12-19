@@ -149,6 +149,15 @@ export const PackageStateDTO = z
     .superRefine(validateQuoteOnlyTerms)
     .superRefine(validateIncludedPax);
 
+// GLOBAL OVERTIME RULE DTO
+export const UpdatePackageOvertimeDTO = z.strictObject(
+    {
+        overtimeIntervalMin: overtimeIntervalSchema,
+        overtimeRate: decimalMoneySchema,
+    },
+    { error: "Provide valid overtime rule details." },
+);
+
 // RESPONSE DTO
 export const ResponsePackageDTO = z
     .object(
@@ -178,4 +187,10 @@ export type CreatePackageInput = z.input<typeof CreatePackageDTO>;
 export type UpdatePackageDTO = z.infer<typeof UpdatePackageDTO>;
 export type UpdatePackageInput = z.input<typeof UpdatePackageDTO>;
 export type PackageStateDTO = z.infer<typeof PackageStateDTO>;
+export type UpdatePackageOvertimeDTO = z.infer<
+    typeof UpdatePackageOvertimeDTO
+>;
+export type UpdatePackageOvertimeInput = z.input<
+    typeof UpdatePackageOvertimeDTO
+>;
 export type ResponsePackageDTO = z.infer<typeof ResponsePackageDTO>;

@@ -13,9 +13,11 @@ import {
     CreatePackageDTO,
     ResponsePackageDTO,
     UpdatePackageDTO,
+    UpdatePackageOvertimeDTO,
     uuidSchema,
     type CreatePackageInput,
     type UpdatePackageInput,
+    type UpdatePackageOvertimeInput,
 } from "@/schemas";
 
 import {
@@ -25,6 +27,7 @@ import {
     getAllPackages,
     getPackageById,
     updatePackage,
+    updatePackageOvertimeRule,
 } from "./package.service";
 
 const packagePath = "/packages";
@@ -137,6 +140,31 @@ export async function updatePackageAction(
     } catch (error) {
         return handleActionError(error, {
             fallbackMessage: "Unable to update the package. Please try again.",
+        });
+    }
+}
+
+export async function updatePackageOvertimeAction(
+    overtimeData: UpdatePackageOvertimeInput,
+): Promise<ActionResult<ResponsePackageDTO[]>> {
+    try {
+        const actor = await requireAdmin();
+
+        const parsed = UpdatePackageOvertimeDTO.safeParse(overtimeData);
+        if (!parsed.success) {
+            return validationFailure(parsed.error);
+        }
+
+        const updated = await updatePackageOvertimeRule(parsed.data, {
+            actorId: actor.id,
+        });
+        revalidatePath(packagePath);
+
+        return { success: true, data: updated };
+    } catch (error) {
+        return handleActionError(error, {
+            fallbackMessage:
+                "Unable to update the overtime rule. Please try again.",
         });
     }
 }
