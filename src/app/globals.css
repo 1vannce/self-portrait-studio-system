@@ -1561,6 +1561,59 @@ tfoot td:last-child {
     min-width: 0;
     max-width: none;
 }
+.staff-card {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+.staff-table-body {
+    min-height: 220px;
+}
+.staff-card .table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: var(--dark-border) transparent;
+}
+.staff-table {
+    width: 100%;
+    min-width: 720px;
+    table-layout: fixed;
+}
+.staff-table th:nth-child(1) {
+    width: 24%;
+}
+.staff-table th:nth-child(2) {
+    width: 30%;
+}
+.staff-table th:nth-child(3) {
+    width: 12%;
+}
+.staff-table th:nth-child(4) {
+    width: 14%;
+}
+.staff-table th:nth-child(5) {
+    width: 20%;
+}
+.staff-table th,
+.staff-table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.staff-table td strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.staff-skeleton {
+    pointer-events: none;
+}
+.staff-skeleton td {
+    padding-top: 15px;
+    padding-bottom: 15px;
+}
+.staff-skeleton tbody tr:hover {
+    background: transparent;
+}
 .toast {
     position: fixed;
     z-index: 100;
