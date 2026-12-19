@@ -35,17 +35,23 @@ and must be authorized server-side.
 
 ### Booking & Reservation
 
-This subsystem owns availability and reservation state. Future data models
-should make overbooking impossible through database constraints or a
-transactional availability workflow. Reservation status transitions must be
-validated; do not permit a client to set an arbitrary status.
+This subsystem owns availability and reservation state. Overbooking is
+prevented by the availability service (opening hours, lunch break, blocked
+dates) together with the `reservations_no_overlapping_holds` exclusion
+constraint, and booking creation runs link use, reservation creation, add-ons,
+and audit writes in one transaction. Public booking currently creates
+`confirmed` reservations; staff-side status transitions, check-in, the session
+timer, and overtime are not implemented yet and must validate transitions
+server-side when added. Do not permit a client to set an arbitrary status.
 
 ### Point of Sale (POS) & Billing
 
 This subsystem owns the financial record of orders, bill totals, payment state,
-and receipts. Monetary values must use integer minor units or a fixed-precision
-numeric type — never floating-point values. Payment-provider responses are not
-authoritative until a signed webhook is verified and recorded idempotently.
+and receipts. The current schema models `payments` against reservations;
+orders and receipts are not part of the schema yet. Monetary values must use
+integer minor units or a fixed-precision numeric type — never floating-point
+values. Payment-provider responses are not authoritative until a signed webhook
+is verified and recorded idempotently.
 
 ### Inventory & Supply Management
 
@@ -72,33 +78,57 @@ client to overwrite stock counts without recording the reason and actor.
 ```text
 src/
 ├── app/                    # App Router pages, layouts, and route handlers
-│   ├── (public)/portal/     # "/portal": thin public booking portal route wrapper
-│   └── api/health/          # Liveness endpoint
+│   ├── (public)/portal/    # "/portal": thin public booking portal route wrapper
+│   ├── (workspace)/        # Staff workspace routes: today, reservations, payments, packages, staff, audit-log
+│   ├── auth/               # Login page and auth callback
+│   └── api/
+│       ├── health/         # Liveness endpoint
+│       └── integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 ├── components/
-│   ├── media/               # Shared brand and studio images
-│   └── ui/                  # shadcn/ui plus generic UI primitives (Progress, QuantityStepper, dialogs)
+│   ├── media/              # Shared brand and studio images
+│   ├── shell/              # Workspace shell, navigation, role checks, and demo front-desk state
+│   ├── types/              # Workspace UI types
+│   └── ui/                 # shadcn/ui plus generic UI primitives (Progress, QuantityStepper, dialogs, Skeleton)
 ├── modules/
-│   └── booking/             # Booking service, repository, rules, and the public portal
-│       └── portal/          # Customer portal flow, pure helpers, and scoped styles
+│   ├── staff/              # Staff CRUD, Supabase Auth login, and admin screen
+│   ├── customers/          # Customer CRUD and validation
+│   ├── package/            # Package CRUD, rules, and admin panel
+│   ├── addon/              # Add-on CRUD, rules, and admin panel
+│   ├── audit-log/          # Append-only repository, admin read action, and view
+│   ├── availability/       # Blocked-date and held-slot availability
+│   ├── booking-links/      # Hashed 24-hour personal booking links
+│   ├── messenger/          # Messenger contacts and Botcake booking-link handling
+│   ├── booking/            # Booking service, repository, rules, and the public portal
+│   │   └── portal/         # Customer portal flow, loader, actions, pure helpers, and scoped styles
+│   └── reservations/       # Workspace Today/Reservations/Payments UI (client demo state for now)
 ├── db/
-│   ├── schema.ts            # Drizzle table, enum, and Zod schema definitions
-│   └── index.ts             # Server-only Drizzle database client
+│   ├── schemas/            # One Drizzle table file per table, plus shared enums
+│   ├── schema.ts           # Compatibility barrel re-exporting ./schemas
+│   ├── index.ts            # Server-only Drizzle database client
+│   ├── studio-schedule.ts  # Opening hours, slots, lunch break, grace period, short notice
+│   └── seed.ts, seed-data.ts, ping.ts
+├── schemas/                # Zod DTO schemas for validating incoming/outgoing data
 └── lib/
-    ├── client.ts            # Supabase browser client from the Supabase block
-    ├── server.ts            # Supabase server client from the Supabase block
-    ├── middleware.ts        # Session-refresh helper from the Supabase block
-    ├── public-paths.ts      # Public route allowlist used by the proxy
-    ├── supabase/            # Existing Supabase client helpers
-    └── integrations/        # Server-only external-provider configuration
+    ├── client.ts           # Supabase browser client
+    ├── server.ts           # Supabase server client
+    ├── proxy.ts            # Session-refresh and redirect helper used by src/proxy.ts
+    ├── auth.ts             # requireActiveStaff() and requireAdmin()
+    ├── workspace-auth.ts   # Workspace layout/root page authentication resolution
+    ├── actions.ts          # ActionResult shapes and shared action error handling
+    ├── public-paths.ts     # Public route allowlist used by the proxy
+    ├── rate-limit.ts       # In-memory keyed rate limiter
+    ├── supabase-admin.ts   # Server-only Supabase Auth admin helper
+    ├── format.ts, utils.ts # Formatting and class-name helpers
+    └── integrations/       # Server-only external-provider configuration
 
-docs/                       # Architecture, agent guidance, and prompt template
+docs/                       # Architecture, ERD, progress checklist, agent guidance, and prompt template
 prompt/                     # Reusable prompts for AI-assisted development work
-drizzle.config.ts            # Drizzle Kit configuration
+drizzle.config.ts           # Drizzle Kit configuration
 ```
 
-Create feature modules and routes by subsystem as implementation begins. Share
-only intentionally generic code (auth, UI primitives, validation helpers, and
-integration infrastructure).
+Create feature modules and routes by subsystem as implementation proceeds.
+Share only intentionally generic code (auth, UI primitives, validation helpers,
+and integration infrastructure).
 
 ## Request and data flow
 
@@ -144,7 +174,7 @@ public configuration (`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` and
 keys, or staff records. The Leaflet map is loaded client-side only and falls
 back to the studio address when no Mapbox token is configured.
 
-**Current implementation: Phase 2, data loading.** A customer opens
+**Current implementation: public booking flow complete.** A customer opens
 `/portal?token=<token>`. `portal.loader.ts` (server-only) rate-limits the lookup
 per IP address, resolves the token with `resolveBookingLink`, and only then
 loads active packages, add-ons, and three weeks of availability through the
@@ -187,18 +217,40 @@ transaction that marks the link used and creates the reservations.
 **Known limits.** The add-on picker books one unit of each add-on. For a
 customer-based link, the booking still uses the customer's name on file; the
 submitted name is used only when creating a customer for a Messenger contact.
+Booking links are currently issued only through the Botcake endpoint; a staff
+workspace screen for issuing customer links is not built yet.
 
 ## Current implementation state
 
-The current Drizzle schema is an initial bootstrap and contains `profiles` plus
-portrait-oriented `portraits` records. It **does not yet model** the three
-business subsystems. Before implementing subsystem features, replace or migrate
-that placeholder schema into reviewed domain tables, constraints, indexes, RLS
-policies, and audit structures. Do not adapt the `portraits` table to represent
-reservations, bills, or inventory.
+The Drizzle schema in `src/db/schemas/` is implemented across migrations
+`0000`–`0008`. It includes `staff` (linked to Supabase Auth), `customers`,
+`packages`, `addons`, `reservations`, `reservation_addons`, `payments`,
+`audit_logs`, `blocked_dates`, `booking_links`, and `messenger_contacts`.
+Constraints enforce quote-only package terms, included pax bounds, a single
+booking-link owner, and non-overlapping held reservations.
 
-`updated_at` currently has a default for inserts only. Add a database trigger or
-set it in each update path before relying on it as a last-modified timestamp.
+Server modules exist for staff (CRUD and Auth login), customers, packages,
+add-ons, audit-log writes/reads, availability, booking links, booking creation,
+and Messenger booking links. Their mutation paths write audit logs in the same
+transaction, and sign-in records login and failed-login events. Staff-side
+reservation lifecycle actions (status transitions, check-in, session timer,
+overtime) and payment recording/reversals are not implemented yet.
+
+The workspace layout and root page enforce an active staff session on the
+server. The Staff accounts, Packages and add-ons, and Audit log screens call
+server actions and read Drizzle data. The Today, Reservations, and Payments
+screens still render client-local demo state through `useFrontDesk`; check-in,
+timer, rescheduling, and payment actions there are not persisted, and signing
+out does not yet write a logout audit entry.
+
+RLS is enabled with no policies on `blocked_dates`, `booking_links`, and
+`messenger_contacts`, keeping them off the Supabase Data API while server code
+uses Drizzle as the table owner. Reviewed RLS policies for the remaining tables,
+and Storage policies, are still required before any client-side Supabase data
+access is enabled.
+
+`updated_at` currently has a default for inserts only. No update trigger is
+applied; application update paths must set it explicitly.
 
 ## Authentication and access model
 
@@ -213,26 +265,35 @@ The public `/portal` route is allowed through the proxy without a Supabase
 session. It is a customer-facing entry point, not a staff role, and must not be
 given access to workspace data or privileged server helpers.
 
-The initial schema defines tables only; migrations and Row Level Security
-policies must be added before client-side access is enabled. Policies must
-reflect the actual business role and ownership/tenant model. A policy for an
-update must include both `USING` and `WITH CHECK` predicates. Treat Storage
-object paths and operational documents as user data and apply equivalent access
-controls to Storage policies.
+Workspace pages resolve the active staff account on the server through
+`resolveWorkspaceAuth()` and `requireActiveStaff()`. Server actions check
+`requireActiveStaff()` for staff reads/updates and `requireAdmin()` for staff
+account management, package/add-on management, and audit-log reads. Client-side
+role checks only control navigation and are never authorization.
+
+Most tables still need reviewed Row Level Security policies before any
+client-side Supabase data access is enabled. Policies must reflect the actual
+business role and ownership/tenant model. A policy for an update must include
+both `USING` and `WITH CHECK` predicates. Treat Storage object paths and
+operational documents as user data and apply equivalent access controls to
+Storage policies.
 
 ## Supabase client convention
 
-The Supabase shadcn block provides `src/lib/client.ts`, `src/lib/server.ts`,
-and `src/lib/middleware.ts`; prefer these helpers in new routes and components.
-`src/lib/supabase/` contains existing equivalent helpers from the initial
-scaffold. Do not mix both patterns in one feature. Consolidate callers onto one
-set before removing the unused set.
+Use `src/lib/client.ts` for browser components and `src/lib/server.ts` for
+server components, route handlers, and server actions. `src/lib/proxy.ts`
+holds the session refresh and redirect logic called by `src/proxy.ts`, and
+`src/lib/supabase-admin.ts` is the server-only Admin API helper for staff Auth
+users. Do not import `supabase-admin` from client components.
 
 ## Integration boundary
 
-`src/lib/integrations/contracts.ts` only resolves typed configuration today.
-Provider-specific clients should live beside it and expose narrow domain
-operations (for example, `createPayment`, `verifyPaymentWebhook`, or
+`src/lib/integrations/contracts.ts` resolves typed, server-only provider
+configuration. The Botcake booking-link endpoint is implemented and uses the
+contract to read the automation secret and app URL; the outbound provider
+clients for payments and Contavo are not built yet. Provider-specific clients
+should live beside the contracts and expose narrow domain operations (for
+example, `createPayment`, `verifyPaymentWebhook`, or
 `sendReservationNotification`). Route handlers must validate webhook signatures
 against raw request bodies, make idempotency explicit, and avoid persisting
 provider secrets or raw sensitive payloads.

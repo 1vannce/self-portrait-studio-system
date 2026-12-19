@@ -8,14 +8,14 @@ checks for each entity before moving on.
 
 | Phase | Entity              | Table                 | Depends on                | Current status        |
 | ----- | ------------------- | --------------------- | ------------------------- | --------------------- |
-| 1     | Staff               | `staff`               | None                      | In progress           |
+| 1     | Staff               | `staff`               | None                      | Complete              |
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Complete              |
-| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Blocked on phases 2-3 |
-| 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Blocked on phases 4-5 |
-| 7     | Payment             | `payments`            | Reservation, Staff        | Blocked on phases 1, 5 |
-| 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | Blocked on earlier phases |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (booking creation complete) |
+| 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Partially implemented (created during booking) |
+| 7     | Payment             | `payments`            | Reservation, Staff        | Not started           |
+| 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
 
 Phases 2, 3, and 4 are independent roots and may be developed in parallel.
 Reservations and payments cannot be completed correctly until their
@@ -122,19 +122,23 @@ Rules:
 Table: `reservations` · Module: `src/modules/reservation/`
 
 - [ ] Repository CRUD with list, get by ID/code, create, and status updates
+  (only transactional booking creation exists in `src/modules/booking/booking.repository.ts`)
 - [ ] Service validation for customer, package, schedule, pax, pets, backdrop,
-  occasion, and status transitions
-- [ ] Generate unique reservation code
-- [ ] Copy package price, session length, and overtime terms into the reservation
+  occasion, and status transitions (booking creation validates these; status
+  transitions are still pending)
+- [x] Generate unique reservation code
+- [x] Copy package price, session length, and overtime terms into the reservation
   as a price snapshot
-- [ ] Enforce opening hours (8:00 AM-6:00 PM, Asia/Manila), extensions, and
+- [x] Enforce opening hours (8:00 AM-6:00 PM, Asia/Manila), extensions, and
   non-overlapping time-slot availability transactionally
 - [ ] Validate allowed status transitions: confirmed, checked_in, in_session,
   completed, cancelled, no_show
 - [ ] Record session start/end times and derive overtime charge
 - [ ] Server actions/route handlers with authenticated staff/admin access
 - [ ] Add focused tests for overbooking prevention, transitions, and snapshots
-- [ ] Wire mutations into audit logging
+  (overbooking and snapshot tests exist; transition tests are pending)
+- [x] Wire mutations into audit logging (booking creation writes audit entries;
+  future staff-side mutations must do the same)
 
 Rules:
 
@@ -148,13 +152,15 @@ Rules:
 Table: `reservation_addons` · Module: `src/modules/reservation-addon/`
 
 - [ ] Repository CRUD scoped to a reservation (list by reservation, create,
-  update quantity, remove before finalization if policy allows)
+  update quantity, remove before finalization if policy allows; rows are only
+  inserted inside the booking transaction)
 - [ ] Service validation for reservation/addon ownership and quantity limits
-- [ ] Copy addon unit price into the reservation add-on record at creation
+- [x] Copy addon unit price into the reservation add-on record at creation
 - [ ] Reject quantity changes above 1 when the addon disallows quantity
+  (booking creation clamps disallowed quantities to 1; update paths are pending)
 - [ ] Server actions/route handlers with authenticated staff/admin access
-- [ ] Add focused tests
-- [ ] Wire mutations into audit logging
+- [ ] Add focused tests (booking tests cover creation pricing/rules only)
+- [ ] Wire mutations into audit logging (reservation add-ons are not audited separately yet)
 
 Rules:
 
@@ -166,6 +172,9 @@ Rules:
 ## Phase 7: Payment
 
 Table: `payments` · Module: `src/modules/payment/`
+
+Not started. The `/payments` workspace screen currently reads client demo state
+from `useFrontDesk`; no payment repository, service, or server actions exist.
 
 - [ ] Repository CRUD with list by reservation, get by ID, create, and
   correction/reversal support
@@ -188,15 +197,25 @@ Rules:
 
 Table: `audit_logs` · Module: `src/modules/audit-log/`
 
+In progress. The append-only repository (`insertAuditLogRepo`,
+`getAuditLogsRepo`) and admin read action exist; there is no separate
+`src/modules/audit-log/audit-log.service.ts` yet.
+
 - [ ] Append-only repository and service for creating and querying audit logs
-- [ ] Validate actor, action, table name, record ID, old/new values, and IP address
+  (repository and admin read action exist; service layer pending)
+- [x] Validate actor, action, table name, record ID, old/new values, and IP address
 - [ ] Record login, logout, and failed-login events separately from data changes
-- [ ] Save audit entries in the same transaction as each data change
+  (login and failed login are recorded; logout is not yet)
+- [x] Save audit entries in the same transaction as each data change
+  (implemented for current staff, customer, package, add-on, and booking mutations)
 - [ ] Integrate audit writes into staff, customer, package, addon, reservation,
-  reservation-addon, and payment mutation paths
-- [ ] Restrict audit-log reads to authorized admins
+  reservation-addon, and payment mutation paths (staff, customer, package,
+  addon, reservation creation, and booking-link paths are wired; remaining
+  reservation, reservation-addon, and payment mutations do not exist yet)
+- [x] Restrict audit-log reads to authorized admins
 - [ ] Add tests ensuring audit records cannot be updated or deleted
 - [ ] Review RLS and storage policies across all exposed public tables
+  (RLS is enabled only on `blocked_dates`, `booking_links`, and `messenger_contacts`)
 
 Rules:
 
@@ -211,9 +230,10 @@ Rules:
 Route: `/portal` · Module: `src/modules/booking/portal/`
 
 Phase 1 (public UI) and Phase 2 (real data and booking submission) are
-complete. Booking links still need to be issued from the workspace and the
-`booking_links` migration applied to each database before customers can use
-the portal.
+complete, and the Botcake booking-link endpoint issues links for Messenger
+contacts. The `booking_links` and `messenger_contacts` migrations must be
+applied to each database before customers can use the portal. A staff workspace
+screen for issuing booking links to existing customers is not built yet.
 
 - [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
 - [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
@@ -239,7 +259,7 @@ the portal.
 ## Final release gate
 
 - [ ] All entity repositories, services, actions/routes, and tests complete
-- [ ] Public booking portal wired to token validation, real availability, and
+- [x] Public booking portal wired to token validation, real availability, and
   booking submission with rate limiting
 - [ ] Every public table exposed through Supabase has reviewed RLS policies with
   both `USING` and `WITH CHECK` on updates
@@ -247,5 +267,5 @@ the portal.
 - [ ] Audit logging is transactional across all mutation paths
 - [ ] Financial, inventory, reservation, and audit invariants have tests
 - [ ] `npm run lint`, `npm run test:run`, and `npm run build` pass
-- [ ] `docs/ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md`, and this checklist
+- [x] `docs/ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md`, and this checklist
   reflect the implemented state
