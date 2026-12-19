@@ -41,8 +41,10 @@ dates) together with the `reservations_no_overlapping_holds` exclusion
 constraint, and booking creation runs link use, reservation creation, add-ons,
 and audit writes in one transaction. Public booking currently creates
 `confirmed` reservations; staff-side status transitions, check-in, the session
-timer, and overtime are not implemented yet and must validate transitions
-server-side when added. Do not permit a client to set an arbitrary status.
+timer, and derived overtime charging are not implemented yet and must validate
+transitions server-side when added. Catalog overtime terms are managed as a
+studio-wide rule from the Packages panel and copied into reservations at
+booking time. Do not permit a client to set an arbitrary status.
 
 ### Point of Sale (POS) & Billing
 
@@ -92,7 +94,7 @@ src/
 ├── modules/
 │   ├── staff/              # Staff CRUD, Supabase Auth login, and admin screen
 │   ├── customers/          # Customer CRUD and validation
-│   ├── package/            # Package CRUD, rules, and admin panel
+│   ├── package/            # Package CRUD, rules, global overtime rule, and admin panel
 │   ├── addon/              # Add-on CRUD, rules, and admin panel
 │   ├── audit-log/          # Append-only repository, admin read action, and view
 │   ├── availability/       # Blocked-date and held-slot availability
@@ -238,10 +240,15 @@ overtime) and payment recording/reversals are not implemented yet.
 
 The workspace layout and root page enforce an active staff session on the
 server. The Staff accounts, Packages and add-ons, and Audit log screens call
-server actions and read Drizzle data. The Today, Reservations, and Payments
-screens still render client-local demo state through `useFrontDesk`; check-in,
-timer, rescheduling, and payment actions there are not persisted, and signing
-out does not yet write a logout audit entry.
+server actions and read Drizzle data. The Packages and add-ons screen includes
+admin create/edit modals for packages and add-ons, deactivate/reactivate
+actions, and a studio-wide overtime rule editor that updates every package row
+transactionally with one audit entry per changed package. New packages inherit
+the current overtime rule, and booking creation snapshots the overtime terms
+into each reservation. The Today, Reservations, and Payments screens still
+render client-local demo state through `useFrontDesk`; check-in, timer,
+rescheduling, and payment actions there are not persisted, and signing out
+does not yet write a logout audit entry.
 
 RLS is enabled with no policies on `blocked_dates`, `booking_links`, and
 `messenger_contacts`, keeping them off the Supabase Data API while server code

@@ -89,8 +89,12 @@ Table: `packages` · Module: `src/modules/package/`
 - [x] Service validation for prices, pax, session, selection, and overtime fields
 - [x] Handle quote-only package (no fixed price or duration) explicitly
 - [x] Server actions/route handlers restricted to admins
-- [x] Add focused tests
-- [x] Wire mutations into audit logging
+- [x] Admin package create/edit modal (`PackageEditorDialog`) with fixed-price and quote-only terms
+- [x] Hide and submit `null` for price and session length on quote-only packages
+- [x] Studio-wide overtime rule editor (`PackageOvertimeDialog`) updating every package transactionally with per-package audit entries
+- [x] New packages inherit the current shared overtime rule; the first package establishes the initial rule
+- [x] Add focused package action, service, repository, and panel tests
+- [x] Wire mutations into audit logging, including global overtime updates
 
 Rules:
 
@@ -99,6 +103,13 @@ Rules:
 - Quote-only packages store no fixed price or session length; fixed packages
   require both. A database check constraint enforces the pairing.
 - Later price changes must not alter existing reservation price snapshots.
+- Overtime is a studio-wide rule, not a per-package setting. Editing it through
+  the Packages panel updates all package rows, including inactive ones, in one
+  transaction and writes an audit entry for each changed package.
+- New packages inherit the current shared overtime rule. The first package
+  establishes the initial rule.
+- Booking creation snapshots the package overtime terms into each reservation,
+  so later overtime rule changes do not alter existing reservations.
 
 ## Phase 4: Addon
 
@@ -207,7 +218,9 @@ In progress. The append-only repository (`insertAuditLogRepo`,
 - [ ] Record login, logout, and failed-login events separately from data changes
   (login and failed login are recorded; logout is not yet)
 - [x] Save audit entries in the same transaction as each data change
-  (implemented for current staff, customer, package, add-on, and booking mutations)
+  (implemented for current staff, customer, package, add-on, and booking
+  mutations; global overtime rule updates write one audit entry per changed
+  package)
 - [ ] Integrate audit writes into staff, customer, package, addon, reservation,
   reservation-addon, and payment mutation paths (staff, customer, package,
   addon, reservation creation, and booking-link paths are wired; remaining

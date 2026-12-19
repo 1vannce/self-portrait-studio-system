@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. The Staff accounts, Packages and add-ons, and Audit log screens read and write server data. The Today, Reservations, and Payments workspace screens still use client-side demo state, and staff-side reservation workflows (check-in, session timer, overtime, rescheduling, payment recording) are not implemented yet.
+> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. The Staff accounts, Packages and add-ons, and Audit log screens read and write server data; Packages and add-ons includes create/edit modals, deactivate/reactivate controls, and a studio-wide overtime rule editor. The Today, Reservations, and Payments workspace screens still use client-side demo state, and staff-side reservation workflows (check-in, session timer, derived overtime charging, rescheduling, payment recording) are not implemented yet.
 
 ## The big picture
 
@@ -116,7 +116,7 @@ src/
 │   │   ├── staff.auth.actions.ts  # Sign-in/sign-out actions and login audit logging
 │   │   └── components/            # Login screen and StaffAccountsView
 │   ├── customers/             # Customer repository, service, actions (no admin screen yet)
-│   ├── package/               # Package repository/service/rules/actions and admin panel
+│   ├── package/               # Package repository/service/rules/actions, editor/overtime modals, and admin panel
 │   ├── addon/                 # Add-on repository/service/rules/actions and admin panel
 │   ├── audit-log/             # Append-only repository, admin-only read action, AuditLogView
 │   ├── availability/          # Availability service/repository using blocked dates and held slots
@@ -199,7 +199,7 @@ src/
 
 | Screen | Source of data | Notes |
 | --- | --- | --- |
-| `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels |
+| `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels with create/edit modals, deactivate/reactivate controls, and studio-wide overtime rule editor |
 | `/staff` (Staff accounts) | Server actions to Drizzle | Admin-only list, deactivate/reactivate |
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
 | `/today`, `/reservations`, `/payments` | `useFrontDesk` client demo state | Not connected to the database yet; mutations are local only |
