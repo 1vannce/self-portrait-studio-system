@@ -1550,6 +1550,13 @@ tfoot td:last-child {
     overflow-wrap: anywhere;
     vertical-align: top;
 }
+.audit-log-skeleton {
+    pointer-events: none;
+}
+.audit-log-skeleton td {
+    padding-top: 15px;
+    padding-bottom: 15px;
+}
 .audit-log-card .wide-cell {
     min-width: 0;
     max-width: none;

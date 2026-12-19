@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useFrontDesk } from "@/components/shell/useFrontDesk";
 import EmptyState from "@/components/ui/EmptyState";
-import PageSkeleton from "@/components/ui/PageSkeleton";
+import Skeleton from "@/components/ui/Skeleton";
 import { formatDateTime } from "@/lib/format";
 import type { ResponseAuditLogDTO } from "@/schemas";
 import { getAuditLogsAction } from "../audit-log.actions";
 
 const PAGE_SIZE = 10;
+const skeletonRowKeys = Array.from(
+    { length: PAGE_SIZE },
+    (_, index) => `audit-skeleton-${index}`,
+);
 
 type AuditAction = ResponseAuditLogDTO["action"];
 
@@ -107,6 +111,68 @@ function ChangeDetails({ entry }: { entry: ResponseAuditLogDTO }) {
     );
 }
 
+function AuditLogSkeleton() {
+    return (
+        <div
+            className="table-wrap audit-log-skeleton"
+            aria-hidden="true"
+        >
+            <table>
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {skeletonRowKeys.map((rowKey) => (
+                        <tr key={rowKey}>
+                            <td>
+                                <Skeleton style={{ width: "78%", height: 12 }} />
+                            </td>
+                            <td>
+                                <Skeleton style={{ width: "86%", height: 12 }} />
+                                <Skeleton
+                                    style={{
+                                        width: "52%",
+                                        height: 9,
+                                        marginTop: 7,
+                                    }}
+                                />
+                            </td>
+                            <td>
+                                <Skeleton
+                                    style={{
+                                        width: 72,
+                                        height: 22,
+                                        borderRadius: 999,
+                                    }}
+                                />
+                            </td>
+                            <td>
+                                <Skeleton style={{ width: "62%", height: 12 }} />
+                                <Skeleton
+                                    style={{
+                                        width: "84%",
+                                        height: 9,
+                                        marginTop: 7,
+                                    }}
+                                />
+                            </td>
+                            <td>
+                                <Skeleton style={{ width: "90%", height: 12 }} />
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 export default function AuditLogView() {
     const state = useFrontDesk();
     const [entries, setEntries] = useState<ResponseAuditLogDTO[]>([]);
@@ -165,24 +231,18 @@ export default function AuditLogView() {
         return null;
     }
 
-    if (state.isLoading || (loading && entries.length === 0)) {
-        return <PageSkeleton page="Audit log" />;
-    }
-
     function retry() {
         setLoading(true);
         setReloadToken((value) => value + 1);
     }
 
-    let activityContent = (
-        <EmptyState
-            icon="log"
-            title="No audit entries yet"
-            description="Staff actions, logins, and record changes will appear here."
-        />
-    );
+    const showSkeleton =
+        state.isLoading || (loading && entries.length === 0 && !error);
+    let activityContent: ReactNode;
 
-    if (error) {
+    if (showSkeleton) {
+        activityContent = <AuditLogSkeleton />;
+    } else if (error) {
         activityContent = (
             <div role="alert">
                 <EmptyState
@@ -262,13 +322,25 @@ export default function AuditLogView() {
                 </table>
             </div>
         );
+    } else {
+        activityContent = (
+            <EmptyState
+                icon="log"
+                title="No audit entries yet"
+                description="Staff actions, logins, and record changes will appear here."
+            />
+        );
     }
 
     const pageNumber = Math.floor(offset / PAGE_SIZE) + 1;
+    const isLoading = state.isLoading || loading;
 
     return (
         <div className="admin-stack audit-log-view">
-            <section className="page-card card audit-log-card">
+            <section
+                className="page-card card audit-log-card"
+                aria-busy={isLoading}
+            >
                 <header className="page-card-head">
                     <div>
                         <h2>Audit log</h2>
@@ -280,7 +352,7 @@ export default function AuditLogView() {
                     <button
                         type="button"
                         className="button secondary"
-                        disabled={offset === 0 || loading}
+                        disabled={offset === 0 || isLoading}
                         onClick={() => {
                             setLoading(true);
                             setOffset(Math.max(0, offset - PAGE_SIZE));
@@ -292,7 +364,9 @@ export default function AuditLogView() {
                     <button
                         type="button"
                         className="button secondary"
-                        disabled={entries.length < PAGE_SIZE || loading}
+                        disabled={
+                            entries.length < PAGE_SIZE || isLoading
+                        }
                         onClick={() => {
                             setLoading(true);
                             setOffset(offset + PAGE_SIZE);
