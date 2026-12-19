@@ -2,6 +2,6 @@ export type Page =
     | "Today"
     | "Reservations"
     | "Payments"
-    | "Packages and add-ons"
+    | "Packages"
     | "Staff accounts"
     | "Audit log";
