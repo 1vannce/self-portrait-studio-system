@@ -23,6 +23,13 @@ export function toCents(amount: string): number {
     return Number(pesos) * 100 + Number(centavos.padEnd(2, "0").slice(0, 2));
 }
 
+/** Whole centavos to pesos as a decimal string, ready for a money column. */
+export function formatCents(cents: number): string {
+    const pesos = Math.floor(cents / 100);
+    const centavos = String(cents % 100).padStart(2, "0");
+    return `${pesos}.${centavos}`;
+}
+
 /** The backdrop colours the studio has. */
 export const BACKDROP_COLORS = ["brown", "white", "black", "gray"] as const;
 

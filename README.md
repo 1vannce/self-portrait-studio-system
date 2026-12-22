@@ -19,12 +19,11 @@ packages and add-ons, and every data change is written to an audit log.
 > workspace shell are in place. The public customer booking portal is complete:
 > it validates personal booking links, loads real packages, add-ons, and
 > availability, and submits bookings with server-side pricing. The Botcake
-> booking-link endpoint issues portal links for Messenger contacts. The Staff
-> accounts, Packages and add-ons, and Audit log screens are wired to server
-> data. The Today, Reservations, and Payments workspace screens still use
-> client-side demo state, and the server modules for staff-side reservation
-> workflows (check-in, session timer, overtime, rescheduling, payments) are not
-> implemented yet.
+> booking-link endpoint issues portal links for Messenger contacts. Every
+> staff workspace screen reads and writes server data: reservations and walk-ins,
+> check-in, the session timer with overtime, rescheduling, payments, packages,
+> add-ons, staff accounts, and the audit log. Payment reversals and automatic
+> no-shows at closing are not implemented yet.
 
 ## Table of contents
 
@@ -81,8 +80,9 @@ Read it before changing a table, status, or rule. In short:
 ### Booking statuses
 
 `confirmed` → `checked_in` → `in_session` → `completed`. A `confirmed` booking
-can also become `cancelled`, or `no_show` when the customer has not arrived by
-closing. A guest more than 10 minutes late may be moved to the next open slot
+can also become `cancelled`, or `no_show` when staff mark that the customer did
+not arrive (from 10 minutes after the start time). A `checked_in` booking can
+still be `cancelled`. A guest more than 10 minutes late may be moved to the next open slot
 and stays `confirmed`.
 
 ### Key rules
@@ -330,7 +330,7 @@ src/
 │   └── auth/                 # Login page and auth callback
 ├── components/
 │   ├── media/                # Shared brand and studio images
-│   ├── shell/                # Workspace shell, navigation, role checks, and demo front-desk state
+│   ├── shell/                # Workspace shell, navigation, signed-in staff, and shared screen state
 │   ├── types/                # Shared UI types for the workspace screens
 │   └── ui/                   # Shared UI primitives (Button, BrandLogo, Progress, dialogs, etc.)
 ├── modules/
@@ -343,7 +343,8 @@ src/
 │   ├── customers/            # Customer CRUD, validation, and actions
 │   ├── messenger/            # Messenger contacts and Botcake booking-link handling
 │   ├── package/              # Package CRUD, rules, actions, and admin panel
-│   ├── reservations/         # Workspace reservation/today UI (still client demo state)
+│   ├── payments/             # Payment recording and the Payments screen
+│   ├── reservations/         # Reservation reads, front desk changes, and the Today and Reservations screens
 │   └── staff/                # Staff CRUD, Supabase Auth login, and admin screen
 ├── db/
 │   ├── index.ts              # Server-only Drizzle client

@@ -39,10 +39,13 @@ This subsystem owns availability and reservation state. Overbooking is
 prevented by the availability service (opening hours, lunch break, blocked
 dates) together with the `reservations_no_overlapping_holds` exclusion
 constraint, and booking creation runs link use, reservation creation, add-ons,
-and audit writes in one transaction. Public booking currently creates
-`confirmed` reservations; staff-side status transitions, check-in, the session
-timer, and derived overtime charging are not implemented yet and must validate
-transitions server-side when added. Catalog overtime terms are managed as a
+and audit writes in one transaction. Public booking creates
+`confirmed` reservations. Staff create scheduled reservations and walk-ins (a
+walk-in is for today, may take the hour already running, and starts as
+`checked_in`). `reservation.rules.ts` holds the allowed status steps and the
+overtime rule: each full overtime interval past the package length is billed.
+Every staff change locks the reservation row, checks the step on the server,
+and writes its audit entry in the same transaction. Catalog overtime terms are managed as a
 studio-wide rule from the Packages panel and copied into reservations at
 booking time. Do not permit a client to set an arbitrary status.
 
@@ -88,7 +91,7 @@ src/
 │       └── integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 ├── components/
 │   ├── media/              # Shared brand and studio images
-│   ├── shell/              # Workspace shell, navigation, role checks, and demo front-desk state
+│   ├── shell/              # Workspace shell, navigation, signed-in staff, and shared screen state
 │   ├── types/              # Workspace UI types
 │   └── ui/                 # shadcn/ui plus generic UI primitives (Progress, QuantityStepper, dialogs, Skeleton)
 ├── modules/
@@ -102,7 +105,8 @@ src/
 │   ├── messenger/          # Messenger contacts and Botcake booking-link handling
 │   ├── booking/            # Booking service, repository, rules, and the public portal
 │   │   └── portal/         # Customer portal flow, loader, actions, pure helpers, and scoped styles
-│   └── reservations/       # Reservation read repository/service/actions and workspace Today/Reservations/Payments UI (Reservations reads live data; Today/Payments use demo state)
+│   ├── payments/           # Payment recording with a locked balance check, and the Payments screen
+│   └── reservations/       # Reservation reads, front desk changes, lifecycle rules, and the Today and Reservations screens
 ├── db/
 │   ├── schemas/            # One Drizzle table file per table, plus shared enums
 │   ├── schema.ts           # Compatibility barrel re-exporting ./schemas
@@ -242,20 +246,21 @@ Server modules exist for staff (CRUD and Auth login), customers, packages,
 add-ons, audit-log writes/reads, availability, booking links, booking creation,
 reservation reads, and Messenger booking links. Their mutation paths write
 audit logs in the same transaction, and sign-in records login and failed-login
-events. Staff-side reservation lifecycle actions (status transitions, check-in,
-session timer, overtime) and payment recording/reversals are not implemented
-yet.
+events. Staff can create reservations,
+check in, start and complete sessions, reschedule, cancel, mark no-shows, change
+add-ons, and record payments. A payment needs a completed session, cannot exceed
+the balance, must match the balance staff saw (so a retry cannot save it twice),
+and is checked while the reservation row is locked. Payment
+reversals are not implemented: `payments` has no reversal column, and recorded
+payments are never edited or deleted.
 
 The workspace layout and root page enforce an active staff session on the
-server. The Staff accounts, Packages and add-ons, Audit log, and Reservations
-screens call server actions and read Drizzle data. The Reservations screen shows
-the live reservation list with a fixed-height table, client-side status
-filtering and pagination, and a read-only detail panel loaded by ID; check-in,
-timer, reschedule, cancellation, and
-payment controls are omitted there until their write actions exist. The Today
-and Payments screens still render client-local demo state through
-`useFrontDesk`; check-in, timer, rescheduling, and payment actions there are not
-persisted, and signing out does not yet write a logout audit entry.
+server. Every workspace screen calls
+server actions and reads Drizzle data. Today and Reservations share one
+reservation panel for all reservation actions, and Today reloads every minute so
+new Messenger bookings appear. `useFrontDesk` holds only what screens share: the
+signed-in staff member, the selected reservation, the booking dialog, and the
+notification.
 
 RLS is enabled with no policies on `blocked_dates`, `booking_links`, and
 `messenger_contacts`, keeping them off the Supabase Data API while server code

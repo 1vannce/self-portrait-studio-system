@@ -13,7 +13,6 @@ const actionMocks = vi.hoisted(() => ({
 const frontDeskState = vi.hoisted(() => ({
     current: {
         role: "Admin",
-        isLoading: false,
         signedIn: "Studio Staff",
         staffId: "550e8400-e29b-41d4-a716-446655440000",
         notify: vi.fn(),
@@ -64,7 +63,6 @@ describe("StaffAccountsView", () => {
         vi.clearAllMocks();
         frontDeskState.current = {
             role: "Admin",
-            isLoading: false,
             signedIn: "Studio Staff",
         staffId: "550e8400-e29b-41d4-a716-446655440000",
             notify: vi.fn(),
@@ -81,31 +79,6 @@ describe("StaffAccountsView", () => {
             success: true,
             data: { ...inactiveStaffRecord, isActive: true },
         });
-    });
-
-    it("renders the fixed card skeleton while the workspace shell is loading", () => {
-        frontDeskState.current = {
-            ...frontDeskState.current,
-            isLoading: true,
-        };
-
-        const { container } = render(<StaffAccountsView />);
-
-        expect(
-            container.querySelector(
-                ".staff-card .staff-table-body .staff-skeleton",
-            ),
-        ).toBeTruthy();
-        expect(
-            screen.getByRole("heading", { name: "Staff accounts" }),
-        ).toBeTruthy();
-        expect(
-            container.querySelectorAll(".staff-skeleton thead th"),
-        ).toHaveLength(5);
-        expect(
-            container.querySelector(".staff-card[aria-busy='true']"),
-        ).toBeTruthy();
-        expect(actionMocks.getAllStaffAction).not.toHaveBeenCalled();
     });
 
     it("renders the fixed card skeleton while staff are being fetched", async () => {

@@ -9,186 +9,36 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import type { Panel } from "@/components/types/panel.types";
-import { peso, toCentavos } from "@/components/types/currency.types";
 import type {
-    ActivityAction,
-    ActivityEntry,
-    BookingInput,
     BookingMode,
-    FrontDeskReservation,
-    PackageRecord,
-    PaymentInput,
-    ReservationFilter,
     Role,
     SignedInStaff,
-    StaffRecord,
-    ToastState,
 } from "@/components/types/front-desk.types";
-import { formatTime, isSameStudioDay } from "@/lib/format";
 import { signOutStaffAction } from "@/modules/staff/staff.auth.actions";
+import type { ReservationReadDTO } from "@/schemas";
 
 import { canViewPage, getPageFromPathname, TODAY_PATH } from "./navigation";
-
-let sequence = 100;
-
-function createId(prefix: string): string {
-    sequence += 1;
-    return `${prefix}-${sequence}`;
-}
-
-function createDraftReservation(
-    activePackages: PackageRecord[],
-): FrontDeskReservation | null {
-    const packageForBooking = activePackages[0];
-
-    if (!packageForBooking) {
-        return null;
-    }
-
-    const scheduledAt = new Date();
-    scheduledAt.setMinutes(0, 0, 0);
-    scheduledAt.setHours(scheduledAt.getHours() + 3);
-    const now = new Date();
-
-    return {
-        id: createId("draft"),
-        code: createId("DRAFT"),
-        customerId: "00000000-0000-4000-8000-000000000000",
-        customerName: "",
-        packageId: packageForBooking.id,
-        packageName: packageForBooking.name,
-        scheduledAt,
-        pax: packageForBooking.includedPax ?? 2,
-        pets: 0,
-        occasion: null,
-        backdrop: "brown",
-        status: "confirmed",
-        packagePrice: packageForBooking.price ?? "0.00",
-        sessionMin: packageForBooking.sessionMin ?? 30,
-        overtimeIntervalMin: packageForBooking.overtimeIntervalMin,
-        overtimeRate: packageForBooking.overtimeRate,
-        startedAt: null,
-        endedAt: null,
-        overtimeCharge: "0.00",
-        createdAt: now,
-        updatedAt: now,
-        addOns: [],
-        payments: [],
-    };
-}
-
-function currentTimestamp(): Date {
-    return new Date();
-}
 
 const roleNames: Record<SignedInStaff["role"], Role> = {
     staff: "Staff",
     admin: "Admin",
 };
 
+/** What every workspace screen shares. Each screen loads its own records. */
 function useFrontDeskState(member: SignedInStaff) {
     const router = useRouter();
-    const pathname = usePathname();
-    const page = getPageFromPathname(pathname);
-    const [isLoading, setIsLoading] = useState(true);
-    const [now] = useState(() => new Date());
+    const page = getPageFromPathname(usePathname());
     const role = roleNames[member.role];
-    const signedIn = member.fullName;
-    const [reservations, setReservations] = useState<FrontDeskReservation[]>([]);
-    const [packages] = useState<PackageRecord[]>([]);
-    const [staff, setStaff] = useState<StaffRecord[]>([]);
-    const [activities, setActivities] = useState<ActivityEntry[]>([]);
-    const [selectedCode, setSelectedCode] = useState<string | null>(null);
-    const [panel, setPanel] = useState<Panel>("details");
-    const [bookingMode, setBookingMode] = useState<BookingMode>("reservation");
-    const [reservationFilter, setReservationFilter] =
-        useState<ReservationFilter>("All");
-    const [draft, setDraft] = useState<FrontDeskReservation | null>(null);
-    const [toast, setToast] = useState<ToastState | null>(null);
-
-    const today = reservations.filter((reservation) =>
-        isSameStudioDay(reservation.scheduledAt, now),
-    );
-
-    // Simulates the initial data load until the shell is wired to server data.
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            setIsLoading(false);
-        }, 600);
-
-        return () => window.clearTimeout(timer);
-    }, []);
+    const [bookingMode, setBookingMode] = useState<BookingMode | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [version, setVersion] = useState(0);
+    const [toast, setToast] = useState<string | null>(null);
 
     useEffect(() => {
-        if (isLoading) {
-            return;
-        }
-
         if (!canViewPage(page, role)) {
             router.replace(TODAY_PATH);
         }
-    }, [isLoading, page, role, router]);
-
-    const activePackages = packages.filter((item) => {
-        if (!item.isActive) {
-            return false;
-        }
-
-        if (item.name === "Custom Package") {
-            return false;
-        }
-
-        return true;
-    });
-
-    let selected: FrontDeskReservation | null = null;
-
-    if (draft) {
-        selected = draft;
-    } else {
-        const match = reservations.find(
-            (reservation) => reservation.code === selectedCode,
-        );
-
-        if (match) {
-            selected = match;
-        } else if (today.length > 0) {
-            selected = today[0];
-        } else if (reservations.length > 0) {
-            selected = reservations[0];
-        }
-    }
-
-    function notify(message: string, undo?: () => void) {
-        setToast({ message, undo });
-    }
-
-    function dismissToast() {
-        setToast(null);
-    }
-
-    function undoToast() {
-        if (toast?.undo) {
-            toast.undo();
-        }
-
-        setToast(null);
-    }
-
-    function log(action: ActivityAction, target: string, change: string) {
-        setActivities((items) => [
-            {
-                id: createId("activity"),
-                actor: signedIn,
-                action,
-                target,
-                change,
-                createdAt: currentTimestamp(),
-            },
-            ...items,
-        ]);
-    }
+    }, [page, role, router]);
 
     async function signOut() {
         setToast(null);
@@ -196,11 +46,11 @@ function useFrontDeskState(member: SignedInStaff) {
         try {
             const result = await signOutStaffAction();
             if (!result.success) {
-                notify(result.error);
+                setToast(result.error);
                 return;
             }
         } catch {
-            notify("Unable to sign out. Please try again.");
+            setToast("Unable to sign out. Please try again.");
             return;
         }
 
@@ -208,275 +58,31 @@ function useFrontDeskState(member: SignedInStaff) {
         router.refresh();
     }
 
-    function openReservation(reservation: FrontDeskReservation) {
-        setDraft(null);
-        setSelectedCode(reservation.code);
-        setPanel("details");
-    }
-
-    function openBooking(mode: BookingMode) {
-        const draftReservation = createDraftReservation(activePackages);
-
-        if (!draftReservation) {
-            notify("No active packages are available for booking.");
-            return;
-        }
-
-        setBookingMode(mode);
-        setDraft(draftReservation);
-        setSelectedCode(draftReservation.code);
-        setPanel("booking");
-
-        if (page !== "Today") {
-            router.push(TODAY_PATH);
-        }
-    }
-
-    function closeDraft() {
-        setDraft(null);
-        setSelectedCode(null);
-        setPanel("details");
-    }
-
-    function changeReservation(updated: FrontDeskReservation) {
-        if (draft && updated.id === draft.id) {
-            setDraft(updated);
-            return;
-        }
-
-        const previous = reservations.find((item) => item.id === updated.id);
-        setReservations((items) =>
-            items.map((item) => {
-                if (item.id !== updated.id) {
-                    return item;
-                }
-
-                return { ...updated, updatedAt: currentTimestamp() };
-            }),
-        );
-
-        if (previous && previous.status !== updated.status) {
-            log(
-                "update",
-                updated.code,
-                `status: ${previous.status} → ${updated.status}`,
-            );
-        }
-    }
-
-    function bookReservation(input: BookingInput) {
-        const selectedPackage = packages.find(
-            (item) => item.id === input.packageId,
-        );
-
-        if (!selectedPackage) {
-            notify("Select an active package before booking.");
-            return;
-        }
-
-        const newReservation: FrontDeskReservation = {
-            id: createId("reservation"),
-            code: `RES-${String(reservations.length + 1).padStart(4, "0")}`,
-            customerId: "00000000-0000-4000-8000-000000000000",
-            customerName: input.customerName,
-            packageId: selectedPackage.id,
-            packageName: selectedPackage.name,
-            scheduledAt: input.scheduledAt,
-            pax: input.pax,
-            pets: input.pets,
-            occasion: input.occasion,
-            backdrop: input.backdrop,
-            status: "confirmed",
-            packagePrice: selectedPackage.price ?? "0.00",
-            sessionMin: selectedPackage.sessionMin ?? 30,
-            overtimeIntervalMin: selectedPackage.overtimeIntervalMin,
-            overtimeRate: selectedPackage.overtimeRate,
-            startedAt: null,
-            endedAt: null,
-            overtimeCharge: "0.00",
-            createdAt: currentTimestamp(),
-            updatedAt: currentTimestamp(),
-            addOns: [],
-            payments: [],
-        };
-
-        setReservations((items) => [...items, newReservation]);
-        setDraft(null);
-        setSelectedCode(newReservation.code);
-        setPanel("details");
-
-        let bookingLabel = "reservation";
-        if (input.mode === "walkin") {
-            bookingLabel = "walk-in";
-        }
-
-        log(
-            "create",
-            newReservation.code,
-            `${bookingLabel} created for ${newReservation.customerName}`,
-        );
-        notify(
-            `${newReservation.customerName} added for ${formatTime(newReservation.scheduledAt)}`,
-            () => {
-                setReservations((items) =>
-                    items.filter(
-                        (item) => item.code !== newReservation.code,
-                    ),
-                );
-                setSelectedCode(null);
-                notify("Reservation removed");
-            },
-        );
-    }
-
-    function recordPayment(payment: PaymentInput) {
-        if (!selected) {
-            return;
-        }
-
-        const before = reservations.find((item) => item.id === selected.id);
-        if (!before) {
-            return;
-        }
-
-        const now = currentTimestamp();
-        const paymentRecord = {
-            id: createId("payment"),
-            reservationId: before.id,
-            staffId: member.id,
-            method: payment.method,
-            amount: payment.amount,
-            referenceNo: payment.referenceNo,
-            paidAt: now,
-            createdAt: now,
-            updatedAt: now,
-        };
-
-        setReservations((items) =>
-            items.map((item) => {
-                if (item.id !== before.id) {
-                    return item;
-                }
-
-                return {
-                    ...item,
-                    payments: [...item.payments, paymentRecord],
-                    updatedAt: now,
-                };
-            }),
-        );
-
-        let referenceSuffix = "";
-        if (payment.referenceNo) {
-            referenceSuffix = ` (${payment.referenceNo})`;
-        }
-
-        log(
-            "create",
-            before.code,
-            `payment: ${payment.method} ${peso(toCentavos(payment.amount))}${referenceSuffix}`,
-        );
-        setPanel("bill");
-        notify(
-            `${peso(toCentavos(payment.amount))} ${payment.method} payment recorded`,
-            () => {
-                setReservations((items) =>
-                    items.map((item) => {
-                        if (item.id !== before.id) {
-                            return item;
-                        }
-
-                        return before;
-                    }),
-                );
-                notify("Payment undone");
-            },
-        );
-    }
-
-    function toggleStaff(staffId: string) {
-        const member = staff.find((entry) => entry.id === staffId);
-        if (!member) {
-            return;
-        }
-
-        const nextActive = !member.isActive;
-        setStaff((items) =>
-            items.map((entry) => {
-                if (entry.id !== staffId) {
-                    return entry;
-                }
-
-                return { ...entry, isActive: nextActive };
-            }),
-        );
-
-        let action: ActivityAction = "update";
-        let stateLabel = "reactivated";
-        if (member.isActive) {
-            action = "deactivate";
-            stateLabel = "deactivated";
-        }
-
-        log(
-            action,
-            "—",
-            `${member.fullName}: is_active: ${member.isActive} → ${nextActive}`,
-        );
-        notify(`${member.fullName} ${stateLabel}`);
-    }
-
-    function flowToReservation(
-        reservation: FrontDeskReservation,
-        nextPanel: Panel,
-    ) {
-        setDraft(null);
-        setSelectedCode(reservation.code);
-        setPanel(nextPanel);
-        router.push(TODAY_PATH);
-    }
-
-    function openPayment(reservation: FrontDeskReservation) {
-        setDraft(null);
-        setSelectedCode(reservation.code);
-        router.push(TODAY_PATH);
-        setPanel("payment");
+    /** Shows a reservation just created in the dialog and reloads the lists. */
+    function finishBooking(reservation: ReservationReadDTO) {
+        setBookingMode(null);
+        setSelectedId(reservation.id);
+        setVersion((value) => value + 1);
+        setToast(`${reservation.customerName} added, ${reservation.code}`);
     }
 
     return {
-        isLoading,
-        now,
         page,
         role,
-        signedIn,
+        signedIn: member.fullName,
         staffId: member.id,
-        reservations,
-        today,
-        packages,
-        activePackages,
-        staff,
-        activities,
-        selected,
-        selectedCode,
-        panel,
+        /** Changes when a reservation is added, so lists know to load again. */
+        version,
+        selectedId,
+        select: setSelectedId,
         bookingMode,
-        reservationFilter,
+        openBooking: setBookingMode,
+        closeBooking: () => setBookingMode(null),
+        finishBooking,
         toast,
+        notify: setToast,
+        dismissToast: () => setToast(null),
         signOut,
-        openReservation,
-        openBooking,
-        closeDraft,
-        changeReservation,
-        bookReservation,
-        recordPayment,
-        toggleStaff,
-        flowToReservation,
-        openPayment,
-        setPanel,
-        setReservationFilter,
-        notify,
-        dismissToast,
-        undoToast,
     };
 }
 

@@ -76,10 +76,6 @@ export function initialsOf(fullName: string): string {
         .join("");
 }
 
-export function isSameStudioDay(left: Date, right: Date): boolean {
-    return dateFormatter.format(left) === dateFormatter.format(right);
-}
-
 export function isDimmedStatus(status: Reservation["status"]): boolean {
     if (status === "cancelled" || status === "no_show") {
         return true;

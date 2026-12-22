@@ -175,7 +175,8 @@ stateDiagram-v2
   checked_in --> in_session : staff starts timer
   in_session --> completed : staff ends session
   confirmed --> cancelled : booking cancelled
-  confirmed --> no_show : not arrived by closing
+  checked_in --> cancelled : customer leaves before starting
+  confirmed --> no_show : customer did not arrive
   completed --> [*]
   cancelled --> [*]
   no_show --> [*]
@@ -188,10 +189,11 @@ stateDiagram-v2
 | `in_session` | Timer is running                            | Staff             |
 | `completed`  | Session ended                               | Staff             |
 | `cancelled`  | Booking called off                          | Customer or staff |
-| `no_show`    | Customer did not arrive on the session date | System            |
+| `no_show`    | Customer did not arrive on the session date | Staff             |
 
 - A guest over 10 minutes late may lose the slot. Staff move them to the next open one. The status stays `confirmed`.
-- At closing, the system marks remaining `confirmed` bookings for that day as `no_show`.
+- Staff can mark a `confirmed` booking as `no_show` from 10 minutes after its start time. Marking the rest automatically at closing is not built yet.
+- A walk-in starts as `checked_in`.
 - Payment status is separate: `unpaid`, `partial` or `paid`. Compute it from the balance. A `completed` booking can still be `unpaid`.
 
 ## Business rules

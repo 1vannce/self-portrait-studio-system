@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useFrontDesk } from "@/components/shell/useFrontDesk";
 import type { ReservationFilter } from "@/components/types/front-desk.types";
@@ -9,13 +9,11 @@ import PaymentBadge from "@/components/ui/PaymentBadge";
 import Skeleton from "@/components/ui/Skeleton";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { formatDateTime, statusLabel } from "@/lib/format";
-import {
-    getReservationByIdAction,
-    getReservationsAction,
-} from "@/modules/reservations/reservation.actions";
+import { getReservationsAction } from "@/modules/reservations/reservation.actions";
 import type { ReservationReadDTO } from "@/schemas";
 
-import ReservationDetailPanel from "./ReservationDetailPanel";
+import ReservationPanel from "./ReservationPanel";
+import { useReservations } from "./useReservations";
 
 const PAGE_SIZE = 12;
 
@@ -126,140 +124,19 @@ function ReservationsTableSkeleton() {
 }
 
 export default function ReservationsView() {
-    const state = useFrontDesk();
-    const shellLoading = state.isLoading;
-
-    const [reservations, setReservations] = useState<ReservationReadDTO[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const [reloadToken, setReloadToken] = useState(0);
+    const { version, selectedId, select } = useFrontDesk();
+    const {
+        reservations,
+        loading: isBusy,
+        error: loadError,
+        retry: retryLoad,
+        replace,
+    } = useReservations(getReservationsAction, { version });
     const [filter, setFilter] = useState<ReservationFilter>("All");
     const [page, setPage] = useState(1);
-
-    const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [detail, setDetail] = useState<ReservationReadDTO | null>(null);
-    const [detailLoading, setDetailLoading] = useState(false);
-    const [detailError, setDetailError] = useState<string | null>(null);
-    const [detailReloadToken, setDetailReloadToken] = useState(0);
-
-    useEffect(() => {
-        if (shellLoading) {
-            return;
-        }
-
-        let active = true;
-
-        async function loadReservations() {
-            setLoading(true);
-            setLoadError(null);
-
-            try {
-                const result = await getReservationsAction();
-                if (!active) {
-                    return;
-                }
-
-                if (result.success) {
-                    setReservations(result.data);
-                    setPage(1);
-                    return;
-                }
-
-                setReservations([]);
-                setPage(1);
-                setLoadError(result.error);
-            } catch {
-                if (active) {
-                    setReservations([]);
-                    setLoadError(
-                        "Unable to load reservations. Please try again.",
-                    );
-                }
-            } finally {
-                if (active) {
-                    setLoading(false);
-                }
-            }
-        }
-
-        void loadReservations();
-
-        return () => {
-            active = false;
-        };
-    }, [reloadToken, shellLoading]);
-
-    useEffect(() => {
-        if (!selectedId) {
-            return;
-        }
-
-        const reservationId = selectedId;
-        let active = true;
-
-        async function loadDetail() {
-            setDetailLoading(true);
-            setDetailError(null);
-
-            try {
-                const result = await getReservationByIdAction(reservationId);
-                if (!active) {
-                    return;
-                }
-
-                if (result.success) {
-                    setDetail(result.data);
-                    return;
-                }
-
-                setDetail(null);
-                setDetailError(result.error);
-            } catch {
-                if (active) {
-                    setDetail(null);
-                    setDetailError(
-                        "Unable to load the reservation. Please try again.",
-                    );
-                }
-            } finally {
-                if (active) {
-                    setDetailLoading(false);
-                }
-            }
-        }
-
-        void loadDetail();
-
-        return () => {
-            active = false;
-        };
-    }, [detailReloadToken, selectedId]);
-
-    const isBusy = shellLoading || loading;
     const showSkeleton = isBusy && reservations.length === 0 && !loadError;
-
-    function retryLoad() {
-        setLoadError(null);
-        setLoading(true);
-        setReloadToken((value) => value + 1);
-    }
-
-    function retryDetail() {
-        setDetailError(null);
-        setDetailLoading(true);
-        setDetailReloadToken((value) => value + 1);
-    }
-
-    function handleOpen(reservation: ReservationReadDTO) {
-        if (selectedId === reservation.id) {
-            return;
-        }
-
-        setSelectedId(reservation.id);
-        setDetail(null);
-        setDetailError(null);
-        setDetailLoading(true);
-    }
+    const selected =
+        reservations.find((item) => item.id === selectedId) ?? null;
 
     function handleFilter(nextFilter: ReservationFilter) {
         setFilter(nextFilter);
@@ -362,7 +239,7 @@ export default function ReservationsView() {
                                     <button
                                         type="button"
                                         className="table-button"
-                                        onClick={() => handleOpen(reservation)}
+                                        onClick={() => select(reservation.id)}
                                     >
                                         Open
                                     </button>
@@ -378,7 +255,7 @@ export default function ReservationsView() {
             <EmptyState
                 icon="reservations"
                 title="No reservations yet"
-                description="New reservations and walk-in guests will appear here after they are booked."
+                description="New reservations and walk-ins will appear here after they are booked."
             />
         );
     } else {
@@ -463,11 +340,10 @@ export default function ReservationsView() {
                     </div>
                 </footer>
             </section>
-            <ReservationDetailPanel
-                reservation={detail}
-                loading={detailLoading}
-                error={detailError}
-                onRetry={retryDetail}
+            <ReservationPanel
+                reservation={selected}
+                emptyText="Choose Open on a reservation to see its bill and what to do next."
+                onChanged={replace}
             />
         </div>
     );
