@@ -1,7 +1,6 @@
 "use client";
 
 import { useFrontDesk } from "@/components/shell/useFrontDesk";
-import PageSkeleton from "@/components/ui/PageSkeleton";
 import AddonsPanel from "@/modules/addon/components/AddonsPanel";
 
 import PackagesPanel from "./PackagesPanel";
@@ -11,10 +10,6 @@ export default function PackagesView() {
 
     if (state.role !== "Admin") {
         return null;
-    }
-
-    if (state.isLoading) {
-        return <PageSkeleton page="Packages" />;
     }
 
     return (

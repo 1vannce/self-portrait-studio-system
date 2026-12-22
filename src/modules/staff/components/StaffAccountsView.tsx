@@ -123,7 +123,6 @@ function StaffTableSkeleton() {
 export default function StaffAccountsView() {
     const state = useFrontDesk();
     const role = state.role;
-    const shellLoading = state.isLoading;
     const signedIn = state.signedIn;
     const signedInId = state.staffId;
     const notify = state.notify;
@@ -136,7 +135,7 @@ export default function StaffAccountsView() {
     const [editor, setEditor] = useState<EditorState | null>(null);
 
     useEffect(() => {
-        if (role !== "Admin" || shellLoading) {
+        if (role !== "Admin") {
             return;
         }
 
@@ -178,7 +177,7 @@ export default function StaffAccountsView() {
         return () => {
             active = false;
         };
-    }, [reloadToken, role, shellLoading]);
+    }, [reloadToken, role]);
 
     if (role !== "Admin") {
         return null;
@@ -253,7 +252,7 @@ export default function StaffAccountsView() {
         notify(`${saved.fullName} updated`);
     }
 
-    const isBusy = shellLoading || loading;
+    const isBusy = loading;
     const showSkeleton = isBusy && staff.length === 0 && !loadError;
 
     let staffContent: ReactNode;

@@ -1,27 +1,11 @@
-import type { ToastState } from "@/components/types/front-desk.types";
 import Icon from "@/components/ui/Icons";
 
-type ToastProps = {
-    toast: ToastState;
-    onUndo: () => void;
-    onDismiss: () => void;
-};
+type ToastProps = { message: string; onDismiss: () => void };
 
-export default function Toast({ toast, onUndo, onDismiss }: ToastProps) {
-    let undoButton = null;
-
-    if (toast.undo) {
-        undoButton = (
-            <button type="button" className="undo" onClick={onUndo}>
-                Undo
-            </button>
-        );
-    }
-
+export default function Toast({ message, onDismiss }: ToastProps) {
     return (
         <div className="toast" role="status">
-            <span>{toast.message}</span>
-            {undoButton}
+            <span>{message}</span>
             <button
                 type="button"
                 className="toast-close"

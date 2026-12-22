@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import type { SignedInStaff } from "@/components/types/front-desk.types";
+import NewReservationDialog from "@/modules/reservations/components/NewReservationDialog";
 
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
@@ -16,9 +17,19 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     if (state.toast) {
         toast = (
             <Toast
-                toast={state.toast}
-                onUndo={state.undoToast}
+                message={state.toast}
                 onDismiss={state.dismissToast}
+            />
+        );
+    }
+
+    let bookingDialog = null;
+    if (state.bookingMode) {
+        bookingDialog = (
+            <NewReservationDialog
+                mode={state.bookingMode}
+                onClose={state.closeBooking}
+                onCreated={state.finishBooking}
             />
         );
     }
@@ -35,11 +46,11 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
                 <TopHeader
                     page={state.page}
                     role={state.role}
-                    now={state.now}
                     onOpenBooking={state.openBooking}
                 />
                 <div className="page-content">{children}</div>
             </main>
+            {bookingDialog}
             {toast}
         </div>
     );

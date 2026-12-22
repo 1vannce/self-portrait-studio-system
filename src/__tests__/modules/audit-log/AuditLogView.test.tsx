@@ -6,7 +6,7 @@ const actionMocks = vi.hoisted(() => ({
 }));
 
 const frontDeskState = vi.hoisted(() => ({
-    current: { role: "Admin", isLoading: false },
+    current: { role: "Admin" },
 }));
 
 vi.mock("@/components/shell/useFrontDesk", () => ({
@@ -53,7 +53,7 @@ function makeEntry(index: number) {
 describe("AuditLogView", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        frontDeskState.current = { role: "Admin", isLoading: false };
+        frontDeskState.current = { role: "Admin" };
         actionMocks.getAuditLogsAction.mockResolvedValue({
             success: true,
             data: [updateEntry, failedLoginEntry],
@@ -84,17 +84,6 @@ describe("AuditLogView", () => {
 
         resolveAction?.({ success: true, data: [failedLoginEntry] });
         expect(await screen.findByText("Failed login")).toBeTruthy();
-    });
-
-    it("renders the card skeleton while the workspace shell is loading", () => {
-        frontDeskState.current = { role: "Admin", isLoading: true };
-
-        const { container } = render(<AuditLogView />);
-
-        expect(
-            container.querySelector(".audit-log-card .audit-log-skeleton"),
-        ).toBeTruthy();
-        expect(actionMocks.getAuditLogsAction).not.toHaveBeenCalled();
     });
 
     it("loads audit entries from the action and renders them", async () => {

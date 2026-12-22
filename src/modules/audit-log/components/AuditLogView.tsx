@@ -182,7 +182,7 @@ export default function AuditLogView() {
     const [reloadToken, setReloadToken] = useState(0);
 
     useEffect(() => {
-        if (state.role !== "Admin" || state.isLoading) {
+        if (state.role !== "Admin") {
             return;
         }
 
@@ -225,7 +225,7 @@ export default function AuditLogView() {
         return () => {
             active = false;
         };
-    }, [offset, reloadToken, state.isLoading, state.role]);
+    }, [offset, reloadToken, state.role]);
 
     if (state.role !== "Admin") {
         return null;
@@ -237,7 +237,7 @@ export default function AuditLogView() {
     }
 
     const showSkeleton =
-        state.isLoading || (loading && entries.length === 0 && !error);
+        loading && entries.length === 0 && !error;
     let activityContent: ReactNode;
 
     if (showSkeleton) {
@@ -333,7 +333,7 @@ export default function AuditLogView() {
     }
 
     const pageNumber = Math.floor(offset / PAGE_SIZE) + 1;
-    const isLoading = state.isLoading || loading;
+    const isLoading = loading;
 
     return (
         <div className="admin-stack audit-log-view">

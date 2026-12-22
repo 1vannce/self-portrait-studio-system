@@ -3,19 +3,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const actionMocks = vi.hoisted(() => ({
     getReservationsAction: vi.fn(),
-    getReservationByIdAction: vi.fn(),
+    takeReservationStepAction: vi.fn(),
+    getBookingOptionsAction: vi.fn(),
+    setReservationAddonAction: vi.fn(),
+    rescheduleReservationAction: vi.fn(),
+    getStartTimesAction: vi.fn(),
 }));
 
-const frontDeskState = vi.hoisted(() => ({
-    current: {
-        isLoading: false,
-    },
-}));
-
-vi.mock("@/components/shell/useFrontDesk", () => ({
-    useFrontDesk: () => frontDeskState.current,
-}));
+vi.mock("@/components/shell/useFrontDesk", async () => {
+    const { useState } = await import("react");
+    return {
+        useFrontDesk: () => {
+            const [selectedId, select] = useState<string | null>(null);
+            return { version: 0, selectedId, select, notify: vi.fn() };
+        },
+    };
+});
 vi.mock("@/modules/reservations/reservation.actions", () => actionMocks);
+vi.mock("@/modules/payments/payment.actions", () => ({
+    recordPaymentAction: vi.fn(),
+}));
 
 import type { ReservationReadDTO } from "@/schemas";
 import ReservationsView from "@/modules/reservations/components/ReservationsView";
@@ -105,27 +112,10 @@ function pagedReservation(
 describe("ReservationsView", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        frontDeskState.current = { isLoading: false };
         actionMocks.getReservationsAction.mockResolvedValue({
             success: true,
             data: [baseReservation, completedReservation],
         });
-        actionMocks.getReservationByIdAction.mockResolvedValue({
-            success: true,
-            data: baseReservation,
-        });
-    });
-
-    it("keeps the card skeleton while the workspace shell is loading", () => {
-        frontDeskState.current = { isLoading: true };
-
-        const { container } = render(<ReservationsView />);
-
-        expect(
-            screen.getByRole("heading", { name: "Reservations" }),
-        ).toBeTruthy();
-        expect(container.querySelector(".reservations-skeleton")).toBeTruthy();
-        expect(actionMocks.getReservationsAction).not.toHaveBeenCalled();
     });
 
     it("shows a fixed table skeleton while reservations load", async () => {
@@ -252,51 +242,7 @@ describe("ReservationsView", () => {
         expect(await screen.findByText("No reservations yet")).toBeTruthy();
     });
 
-    it("loads and displays a read-only reservation detail on Open", async () => {
-        const { container } = render(<ReservationsView />);
-
-        const openButtons = await screen.findAllByRole("button", {
-            name: "Open",
-        });
-        fireEvent.click(openButtons[0]);
-
-        await waitFor(() => {
-            expect(actionMocks.getReservationByIdAction).toHaveBeenCalledWith(
-                reservationId,
-            );
-        });
-        expect(
-            await screen.findByRole("heading", { name: "Juan dela Cruz" }),
-        ).toBeTruthy();
-        expect(
-            container.querySelector(".detail-heading-name .badge")
-                ?.textContent,
-        ).toBe("₱480.00 Balance");
-        expect(screen.getByText("Extra print ×2")).toBeTruthy();
-        expect(screen.getByText("Birthday")).toBeTruthy();
-        expect(screen.getByText("₱580.00")).toBeTruthy();
-        expect(screen.getByText("₱480.00")).toBeTruthy();
-        expect(screen.getByText("Cash · ₱100.00")).toBeTruthy();
-        expect(
-            screen.queryByRole("button", { name: "Check in customer" }),
-        ).toBeNull();
-        expect(
-            screen.queryByRole("button", { name: "Record payment" }),
-        ).toBeNull();
-    });
-
-    it("shows a detail error and retries loading the selected reservation", async () => {
-        actionMocks.getReservationByIdAction
-            .mockResolvedValueOnce({
-                success: false,
-                code: "UNKNOWN",
-                error: "Unable to load the reservation. Please try again.",
-            })
-            .mockResolvedValueOnce({
-                success: true,
-                data: baseReservation,
-            });
-
+    it("shows the opened reservation's bill", async () => {
         render(<ReservationsView />);
 
         const openButtons = await screen.findAllByRole("button", {
@@ -305,16 +251,13 @@ describe("ReservationsView", () => {
         fireEvent.click(openButtons[0]);
 
         expect(
-            await screen.findByText("Unable to load reservation"),
+            screen.getByRole("heading", { name: "Juan dela Cruz" }),
         ).toBeTruthy();
-
-        fireEvent.click(
-            screen.getByRole("button", { name: "Try again" }),
-        );
-
-        expect(
-            await screen.findByRole("heading", { name: "Juan dela Cruz" }),
-        ).toBeTruthy();
-        expect(actionMocks.getReservationByIdAction).toHaveBeenCalledTimes(2);
+        expect(screen.getByText("Birthday")).toBeTruthy();
+        const bill = screen.getByRole("region", { name: "Bill" });
+        expect(bill.textContent).toContain("Extra print × 2₱80.00");
+        expect(bill.textContent).toContain("Total₱580.00");
+        expect(bill.textContent).toContain("−₱100.00");
+        expect(bill.textContent).toContain("Balance₱480.00");
     });
 });
