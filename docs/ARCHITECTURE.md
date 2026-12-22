@@ -211,6 +211,13 @@ link through `issueBookingLink` for the linked customer or the contact, and
 returns `bookingUrl` and `expiresAt`. The route verifies the secret in constant
 time, validates the payload with Zod, and rate-limits per IP and PSID.
 
+Issuing a link does not revoke the owner's earlier open links. Botcake fills its
+reply from a saved custom field, so a reply can carry the previous link, and a
+customer may open any of several "Book Now" replies. The first link used for a
+booking revokes the rest in the same transaction. In the Botcake flow, the reply
+must be sent only after the API response is saved to that field; otherwise a
+first-time contact gets a reply with no link.
+
 A contact link opens the portal with no customer yet. The confirm step collects
 name and email only (mobile is optional on `customers`); `createBooking`
 creates the customer and links the Messenger contact inside the same

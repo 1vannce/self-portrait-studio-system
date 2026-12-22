@@ -221,7 +221,7 @@ stateDiagram-v2
 ### Booking links and Messenger contacts
 
 - A booking link belongs to exactly one customer or one Messenger contact, enforced by a check constraint.
-- Only the SHA-256 hash of the token is stored. A link lasts 24 hours, is single-use (`used_at` is set in the booking transaction), and is revoked when a newer link is issued for the same owner.
+- Only the SHA-256 hash of the token is stored. A link lasts 24 hours, is single-use (`used_at` is set in the booking transaction), and is revoked when another link of the same owner is used. Issuing a newer link does not revoke earlier ones.
 - A Messenger contact's PSID is unique. When a first-time Messenger contact confirms a booking, the portal creates a customer (name and email required, mobile optional) and links the contact to that customer in the same transaction.
 
 ### Occasion and backdrop

@@ -1,11 +1,11 @@
 import "server-only";
 
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { ActionError } from "@/lib/actions";
 
-import { getDb } from "@/db";
+import { getDb, type DbTransaction } from "@/db";
 import { bookingLinks, customers, messengerContacts } from "@/db/schemas";
 import { timestampSchema, uuidSchema } from "@/schemas";
 
@@ -24,80 +24,56 @@ export type InsertBookingLinkRepoInput = {
     tokenHash: string;
     expiresAt: Date;
     createdByStaffId: string | null;
-    now: Date;
 } & (
     | { customerId: string; messengerContactId?: never }
     | { messengerContactId: string; customerId?: never }
 );
 
 /**
- * Stores a new link and revokes the owner's earlier open ones in the same
- * transaction, so a customer or Messenger contact has one live link at a time.
- * The owner row is locked first, so two links issued at once run one after the
- * other.
+ * Stores a new link. Earlier open links of the same owner keep working until
+ * they expire or one of them is used: a customer who sends "Book Now" twice
+ * may open either message, and Botcake can deliver the previous link.
+ * `markBookingLinkUsedRepo` closes the rest once one of them books.
  */
 export async function insertBookingLinkRepo(
     input: InsertBookingLinkRepoInput,
 ): Promise<void> {
-    const { now, tokenHash, expiresAt, createdByStaffId } = input;
+    const { tokenHash, expiresAt, createdByStaffId } = input;
     const db = getDb();
-    await db.transaction(async (tx) => {
-        if (input.customerId !== undefined) {
-            const customerId = input.customerId;
-            const [customer] = await tx
-                .select({ id: customers.id })
-                .from(customers)
-                .where(eq(customers.id, customerId))
-                .for("update");
-            if (!customer) {
-                throw new ActionError("NOT_FOUND", "Customer not found.");
-            }
 
-            await tx
-                .update(bookingLinks)
-                .set({ revokedAt: now })
-                .where(
-                    and(
-                        eq(bookingLinks.customerId, customerId),
-                        isNull(bookingLinks.usedAt),
-                        isNull(bookingLinks.revokedAt),
-                    ),
-                );
-            await tx.insert(bookingLinks).values({
-                customerId,
-                tokenHash,
-                expiresAt,
-                createdByStaffId,
-            });
-            return;
+    if (input.customerId !== undefined) {
+        const [customer] = await db
+            .select({ id: customers.id })
+            .from(customers)
+            .where(eq(customers.id, input.customerId))
+            .limit(1);
+        if (!customer) {
+            throw new ActionError("NOT_FOUND", "Customer not found.");
         }
 
-        const messengerContactId = input.messengerContactId;
-        const [contact] = await tx
-            .select({ id: messengerContacts.id })
-            .from(messengerContacts)
-            .where(eq(messengerContacts.id, messengerContactId))
-            .for("update");
-        if (!contact) {
-            throw new ActionError("NOT_FOUND", "Messenger contact not found.");
-        }
-
-        await tx
-            .update(bookingLinks)
-            .set({ revokedAt: now })
-            .where(
-                and(
-                    eq(bookingLinks.messengerContactId, messengerContactId),
-                    isNull(bookingLinks.usedAt),
-                    isNull(bookingLinks.revokedAt),
-                ),
-            );
-        await tx.insert(bookingLinks).values({
-            messengerContactId,
+        await db.insert(bookingLinks).values({
+            customerId: input.customerId,
             tokenHash,
             expiresAt,
             createdByStaffId,
         });
+        return;
+    }
+
+    const [contact] = await db
+        .select({ id: messengerContacts.id })
+        .from(messengerContacts)
+        .where(eq(messengerContacts.id, input.messengerContactId))
+        .limit(1);
+    if (!contact) {
+        throw new ActionError("NOT_FOUND", "Messenger contact not found.");
+    }
+
+    await db.insert(bookingLinks).values({
+        messengerContactId: input.messengerContactId,
+        tokenHash,
+        expiresAt,
+        createdByStaffId,
     });
 }
 
@@ -140,15 +116,55 @@ export async function getOpenBookingLinkRepo(
 }
 
 /**
- * Marks a link used. Returns false when it was already used, was revoked, or has expired,
- * so two requests racing on one link cannot both book. Call it inside the
- * transaction that creates the reservation.
+ * Marks a link used and revokes the owner's other open links, so one set of
+ * links makes one booking. Returns false when it was already used, was revoked,
+ * or has expired, so two requests racing on one link, or on two links of one
+ * owner, cannot both book. Call it inside the transaction that creates the
+ * reservation.
  */
 export async function markBookingLinkUsedRepo(
     linkId: string,
     now: Date,
-    db: Pick<ReturnType<typeof getDb>, "update"> = getDb(),
+    db: Pick<DbTransaction, "select" | "update">,
 ): Promise<boolean> {
+    const [link] = await db
+        .select({
+            customerId: bookingLinks.customerId,
+            messengerContactId: bookingLinks.messengerContactId,
+        })
+        .from(bookingLinks)
+        .where(eq(bookingLinks.id, linkId))
+        .limit(1);
+    if (!link) {
+        return false;
+    }
+
+    let ownedByLinkOwner;
+    if (link.customerId !== null) {
+        ownedByLinkOwner = eq(bookingLinks.customerId, link.customerId);
+    } else if (link.messengerContactId !== null) {
+        ownedByLinkOwner = eq(
+            bookingLinks.messengerContactId,
+            link.messengerContactId,
+        );
+    } else {
+        return false;
+    }
+    const openLinks = and(
+        ownedByLinkOwner,
+        isNull(bookingLinks.usedAt),
+        isNull(bookingLinks.revokedAt),
+    );
+
+    // Lock the owner's open links in a fixed order, so two bookings from two
+    // links of one owner run one after the other instead of deadlocking.
+    await db
+        .select({ id: bookingLinks.id })
+        .from(bookingLinks)
+        .where(openLinks)
+        .orderBy(asc(bookingLinks.id))
+        .for("update");
+
     const rows = await db
         .update(bookingLinks)
         .set({ usedAt: now })
@@ -161,6 +177,10 @@ export async function markBookingLinkUsedRepo(
             ),
         )
         .returning({ id: bookingLinks.id });
+    if (rows.length !== 1) {
+        return false;
+    }
 
-    return rows.length === 1;
+    await db.update(bookingLinks).set({ revokedAt: now }).where(openLinks);
+    return true;
 }

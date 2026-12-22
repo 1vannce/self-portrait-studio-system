@@ -229,7 +229,7 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 
 1. Botcake calls `POST /api/integrations/botcake/booking-link` with the `x-automation-secret` header and a payload containing the Messenger PSID and optional display name.
 2. The route checks the secret in constant time, rate-limits per IP and PSID, and validates the payload with `BotcakeBookingLinkRequestDTO`.
-3. `issueMessengerBookingLink` upserts a row in `messenger_contacts` and issues a fresh 24-hour personal link for the linked customer or the Messenger contact through `issueBookingLink`. Earlier open links for that owner are revoked in the same transaction.
+3. `issueMessengerBookingLink` upserts a row in `messenger_contacts` and issues a fresh 24-hour personal link for the linked customer or the Messenger contact through `issueBookingLink`. Earlier open links keep working; the first one used for a booking revokes the rest.
 4. Only the token hash is stored in `booking_links`. The raw token is returned once inside `bookingUrl` (`APP_URL/portal?token=...`) with `expiresAt`.
 
 ## Where to find things
