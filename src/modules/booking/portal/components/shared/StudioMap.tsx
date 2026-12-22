@@ -8,7 +8,6 @@ import "leaflet/dist/leaflet.css";
 type StudioMapProps = {
     position: [number, number];
     token: string;
-    onMarkerClick: () => void;
 };
 
 /**
@@ -22,11 +21,7 @@ const studioMarker = divIcon({
     iconAnchor: [21, 47],
 });
 
-export default function StudioMap({
-    position,
-    token,
-    onMarkerClick,
-}: StudioMapProps) {
+export default function StudioMap({ position, token }: StudioMapProps) {
     const tileUrl = `https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}@2x?access_token=${token}`;
 
     return (
@@ -44,11 +39,7 @@ export default function StudioMap({
                 zoomOffset={-1}
             />
             <ZoomControl position="topright" />
-            <Marker
-                position={position}
-                icon={studioMarker}
-                eventHandlers={{ click: onMarkerClick }}
-            />
+            <Marker position={position} icon={studioMarker} />
         </MapContainer>
     );
 }

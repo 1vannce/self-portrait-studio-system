@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ExternalLink, LoaderCircle } from "lucide-react";
+import { ExternalLink, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import ClientPortal from "@/components/ui/ClientPortal";
@@ -123,10 +123,5 @@ function renderButtonContent(loading: boolean, actionLabel: string): ReactNode {
         );
     }
 
-    return (
-        <>
-            {actionLabel}
-            <ArrowRight size={18} />
-        </>
-    );
+    return actionLabel;
 }

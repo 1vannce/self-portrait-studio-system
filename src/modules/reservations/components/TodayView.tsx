@@ -7,7 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import PageSkeleton from "@/components/ui/PageSkeleton";
 import PaymentBadge from "@/components/ui/PaymentBadge";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { formatTime, isDimmedStatus, statusLabel } from "@/lib/format";
+import { formatTime, groupText, isDimmedStatus, statusLabel } from "@/lib/format";
 import type { ReservationReadDTO } from "@/schemas";
 
 import { getTodayReservationsAction } from "../reservation.actions";
@@ -25,20 +25,6 @@ function mostUrgent(items: ReservationReadDTO[]): ReservationReadDTO | null {
         }
     }
     return items[0] ?? null;
-}
-
-function groupText(reservation: ReservationReadDTO): string {
-    let people = `${reservation.pax} people`;
-    if (reservation.pax === 1) {
-        people = "1 person";
-    }
-    if (reservation.pets === 0) {
-        return people;
-    }
-    if (reservation.pets === 1) {
-        return `${people} and 1 pet`;
-    }
-    return `${people} and ${reservation.pets} pets`;
 }
 
 export default function TodayView() {

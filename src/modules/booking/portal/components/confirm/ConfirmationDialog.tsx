@@ -1,12 +1,6 @@
 "use client";
 
-import {
-    CalendarDays,
-    LoaderCircle,
-    Mail,
-    Package,
-    PhilippinePeso,
-} from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
@@ -52,7 +46,7 @@ function getScheduleLabel(
     });
     const endTime = formatSlot(parseSlot(time) + sessionMinutes);
 
-    return `${dateLabel} · ${time} – ${endTime}`;
+    return `${dateLabel}, ${time} to ${endTime}`;
 }
 
 export default function ConfirmationDialog({
@@ -89,32 +83,23 @@ export default function ConfirmationDialog({
             dialogClassName={styles.confirmationModal}
             closingClassName={styles.closing}
         >
-            <div className={styles.modalCheck} aria-hidden="true">
-                <span className={styles.modalCheckRipple} />
-                <svg viewBox="0 0 48 48">
-                    <path d="m14.5 24.5 6.5 6.5 13-14" />
-                </svg>
-            </div>
-            <p className={styles.modalPill}>One last check</p>
             <h2 id="confirmation-title">Confirm your booking?</h2>
             <p id="confirmation-message">
-                Are you sure you want to confirm this booking?
+                Your link works once, so check the details first.
             </p>
 
             <div className={styles.modalDetails}>
                 <div className={styles.modalDetailRow}>
                     <span className={styles.modalDetailLabel}>
-                        <Package size={19} />
                         Package
                     </span>
                     <strong>{pack.name}</strong>
                 </div>
                 <div className={styles.modalDetailRow}>
                     <span className={styles.modalDetailLabel}>
-                        <Mail size={19} />
                         Email
                     </span>
-                    <strong className={styles.modalEmail}>
+                    <strong>
                         {email.trim()}
                     </strong>
                 </div>
@@ -123,7 +108,6 @@ export default function ConfirmationDialog({
                     className={`${styles.modalDetailRow} ${styles.modalTotalRow}`}
                 >
                     <span className={styles.modalDetailLabel}>
-                        <PhilippinePeso size={19} />
                         Total
                     </span>
                     <strong>{formatPeso(total)}</strong>
@@ -140,7 +124,7 @@ export default function ConfirmationDialog({
                     onClick={onClose}
                     autoFocus
                 >
-                    Cancel
+                    Go back
                 </button>
                 <button
                     type="button"
@@ -176,7 +160,6 @@ function renderScheduleRow(scheduleLabel: string | null) {
     return (
         <div className={styles.modalDetailRow}>
             <span className={styles.modalDetailLabel}>
-                <CalendarDays size={19} />
                 Schedule
             </span>
             <strong>{scheduleLabel}</strong>
@@ -194,5 +177,5 @@ function renderConfirmLabel(processing: boolean) {
         );
     }
 
-    return "Yes, confirm booking";
+    return "Confirm booking";
 }

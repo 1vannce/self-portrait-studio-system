@@ -5,9 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import Progress from "@/components/ui/Progress";
 
 import type { SessionPart } from "../../portal.types";
-import { cx } from "../../portal.utils";
 import styles from "../../portal.module.css";
-import PortalBrand from "../shared/PortalBrand";
 
 type SessionHeaderProps = {
     part: SessionPart;
@@ -26,17 +24,13 @@ export default function SessionHeader({ part, onBack }: SessionHeaderProps) {
     return (
         <div className={styles.sessionHeaderShell}>
             <div
-                className={cx(
-                    styles.sessionCompactHeader,
-                    part === "schedule" && styles.withBack,
-                )}
+                className={styles.sessionCompactHeader}
             >
                 {renderBackButton(part, onBack)}
-                <PortalBrand compact className={styles.sessionLogo} />
                 <div className={styles.sessionHeaderCopy}>
-                    <p>Step 2 of 4</p>
                     <h1>{getTitle(part)}</h1>
                 </div>
+                <span className={styles.stepCount}>Step 2 of 4</span>
             </div>
             <Progress
                 step={2}

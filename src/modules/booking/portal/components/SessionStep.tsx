@@ -49,11 +49,7 @@ export default function SessionStep({
     return (
         <>
             <main
-                className={cx(
-                    styles.screen,
-                    styles.bookingScreen,
-                    styles.sessionRedesign,
-                )}
+                className={cx(styles.screen, styles.sessionRedesign)}
             >
                 <SessionHeader
                     part={part}

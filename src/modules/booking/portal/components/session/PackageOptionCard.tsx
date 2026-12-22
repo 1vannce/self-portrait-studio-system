@@ -75,10 +75,8 @@ export default function PackageOptionCard({
                 <span className={styles.sessionOptionDescription}>
                     {option.optionDescription}
                 </span>
-                <span className={styles.sessionChips}>
-                    {option.chips.map((chip) => (
-                        <small key={chip}>{chip}</small>
-                    ))}
+                <span className={styles.sessionIncludes}>
+                    {option.chips.join(", ")}
                 </span>
             </span>
         </button>

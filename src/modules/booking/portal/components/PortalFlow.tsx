@@ -89,7 +89,7 @@ export default function PortalFlow({ initialData, token }: PortalFlowProps) {
 
     return (
         <div className={styles.shell}>
-            <div key={state.step} className={styles.screenTransition}>
+            <div key={state.step}>
                 {screen}
             </div>
         </div>

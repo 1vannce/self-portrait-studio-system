@@ -85,7 +85,6 @@ export type PortalStudio = {
     shortName: string;
     addressLines: string[];
     position: [number, number];
-    mapProvider: string;
     mapboxToken: string;
 };
 

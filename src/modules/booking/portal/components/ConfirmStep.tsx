@@ -27,7 +27,7 @@ import ContactFields from "./confirm/ContactFields";
 import GuestsSection from "./confirm/GuestsSection";
 import OccasionField from "./confirm/OccasionField";
 import PriceBreakdown from "./confirm/PriceBreakdown";
-import SummaryCard from "./confirm/SummaryCard";
+import SummaryCard, { findBackdrop } from "./confirm/SummaryCard";
 import PortalActionBar from "./shared/PortalActionBar";
 
 /**
@@ -150,7 +150,7 @@ export default function ConfirmStep({
         onUpdateDraft({ addonIds: [...draft.addonIds, addonId] });
     }
 
-    let hint = `Total · ${formatPeso(total)}`;
+    let hint = `Total ${formatPeso(total)}`;
     if (!emailValid) {
         hint = "Add your email to continue";
     } else if (draft.backdrops.length === 0) {
@@ -165,7 +165,7 @@ export default function ConfirmStep({
                         <ArrowLeft size={20} />
                     </button>
                     <h1>Confirm booking</h1>
-                    <span>3 of 4</span>
+                    <span>Step 3 of 4</span>
                 </div>
                 <Progress
                     step={3}
@@ -181,6 +181,7 @@ export default function ConfirmStep({
                     time={draft.time}
                     sessionMinutes={sessionMinutes}
                     sessionPrice={sessionPrice}
+                    backdrop={findBackdrop(data.backdrops, draft.backdrops)}
                     onEdit={onBack}
                 />
 

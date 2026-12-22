@@ -48,7 +48,6 @@ export default function GuestsSection({
         <section className={styles.formSection}>
             <div className={styles.titleRow}>
                 <div>
-                    <p className={styles.eyebrow}>Your group</p>
                     <h2>Who’s joining?</h2>
                 </div>
                 <span
@@ -60,21 +59,21 @@ export default function GuestsSection({
             <div className={styles.stepperList}>
                 <QuantityStepper
                     label="Adults"
-                    description={`Ages 13+ · ${pack.includedPax} included, then ${formatPeso(pack.extraAdultPrice)} each`}
+                    description={`Ages 13 and up. ${pack.includedPax} included, then ${formatPeso(pack.extraAdultPrice)} each`}
                     value={guests.adults}
                     onChange={(value) => setCount("adults", value)}
                     classNames={stepperClassNames}
                 />
                 <QuantityStepper
                     label="Children"
-                    description={`Ages 6–12 · ${formatPeso(pack.extraChildPrice)} each`}
+                    description={`Ages 6 to 12. ${formatPeso(pack.extraChildPrice)} each`}
                     value={guests.children}
                     onChange={(value) => setCount("children", value)}
                     classNames={stepperClassNames}
                 />
                 <QuantityStepper
                     label="Toddlers"
-                    description="Ages 0–5 · Free"
+                    description="Ages 0 to 5. Free"
                     value={guests.toddlers}
                     onChange={(value) => setCount("toddlers", value)}
                     classNames={stepperClassNames}

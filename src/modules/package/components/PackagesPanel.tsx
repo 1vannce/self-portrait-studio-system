@@ -310,15 +310,12 @@ export default function PackagesPanel({ notify }: PackagesPanelProps) {
                                     </div>
                                     <div className="timing-chips">
                                         <span>
-                                            <Icon name="clock" />
                                             {packageShootLabel(item)}
                                         </span>
                                         <span>
-                                            <Icon name="check" />
                                             {packageSelectionLabel(item)}
                                         </span>
                                         <span>
-                                            <Icon name="clock" />
                                             {packageOvertimeLabel(item)}
                                         </span>
                                     </div>

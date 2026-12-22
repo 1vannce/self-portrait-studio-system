@@ -1,16 +1,10 @@
 import Link from "next/link";
 
-import Icon from "@/components/ui/Icons";
-
 export default function WorkspaceAuthError() {
     return (
         <main className="workspace-auth-fallback">
             <div className="login-card">
                 <div className="login-heading">
-                    <span className="login-access-pill">
-                        <Icon name="lock" />
-                        Session unavailable
-                    </span>
                     <h2>We couldn&apos;t verify your session</h2>
                     <p>
                         Sign in again or reload the page. If the problem

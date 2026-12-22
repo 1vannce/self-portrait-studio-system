@@ -1,4 +1,4 @@
-import LoginScreen from "@/modules/staff/components/login-form-figma";
+import LoginScreen from "@/modules/staff/components/LoginScreen";
 
 export default function LoginPage() {
     return <LoginScreen />;

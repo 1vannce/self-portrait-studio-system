@@ -1,7 +1,5 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-
 import Progress from "@/components/ui/Progress";
 
 import {
@@ -17,8 +15,7 @@ import type {
     PortalPackage,
 } from "../portal.types";
 import styles from "../portal.module.css";
-import SummaryCard from "./confirm/SummaryCard";
-import PortalBrand from "./shared/PortalBrand";
+import SummaryCard, { findBackdrop } from "./confirm/SummaryCard";
 import SuccessCelebration from "./shared/SuccessCelebration";
 
 type DoneStepProps = {
@@ -59,13 +56,11 @@ export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
                 itemClassName={styles.progressItem}
                 activeClassName={styles.progressActive}
             />
-            <PortalBrand compact />
             <SuccessCelebration celebrate />
-            <p className={styles.eyebrow}>Booking confirmed</p>
-            <h1>You’re all booked!</h1>
+            <h1>You’re booked!</h1>
             <p className={styles.lead}>
-                Your booking has been successfully confirmed. Keep these
-                details handy for your visit.
+                Show your booking code when you arrive. You pay at the studio
+                after your session.
             </p>
             <SummaryCard
                 pack={pack}
@@ -74,6 +69,7 @@ export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
                 time={draft.time}
                 sessionMinutes={sessionMinutes}
                 sessionPrice={sessionPrice}
+                backdrop={findBackdrop(data.backdrops, draft.backdrops)}
             />
             {renderCodes(codes)}
             <div className={styles.doneTotal}>
@@ -94,11 +90,7 @@ export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
                 rel="noreferrer"
             >
                 Back to Messenger
-                <ArrowRight size={18} />
             </a>
-            <p className={styles.closingText}>
-                We can’t wait to see what you create.
-            </p>
         </main>
     );
 }
@@ -116,7 +108,7 @@ function renderCodes(codes: string[]) {
     return (
         <div className={styles.doneTotal}>
             <span>{label}</span>
-            <strong>{codes.join(" · ")}</strong>
+            <strong>{codes.join(", ")}</strong>
         </div>
     );
 }

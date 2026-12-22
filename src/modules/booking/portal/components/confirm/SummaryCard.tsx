@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 import { formatPeso } from "../../portal.pricing";
 import {
@@ -8,7 +8,12 @@ import {
     formatSlot,
     parseSlot,
 } from "../../portal.schedule";
-import type { PortalPackage, PortalSchedule } from "../../portal.types";
+import type {
+    PortalBackdrop,
+    PortalPackage,
+    PortalSchedule,
+} from "../../portal.types";
+import { cx } from "../../portal.utils";
 import styles from "../../portal.module.css";
 
 type SummaryCardProps = {
@@ -18,8 +23,20 @@ type SummaryCardProps = {
     time: string;
     sessionMinutes: number;
     sessionPrice: number;
+    /** The chosen backdrop. The card takes its colour, like the paper roll. */
+    backdrop?: PortalBackdrop;
     onEdit?: () => void;
 };
+
+const LIGHT_BACKDROPS = ["White", "Gray"];
+
+/** The first backdrop the customer chose, or undefined before they choose. */
+export function findBackdrop(
+    options: PortalBackdrop[],
+    chosen: string[],
+): PortalBackdrop | undefined {
+    return options.find((option) => option.name === chosen[0]);
+}
 
 function getDateHeading(
     schedule: PortalSchedule,
@@ -38,7 +55,7 @@ function getTimeRange(time: string, sessionMinutes: number): string {
     }
 
     const endTime = formatSlot(parseSlot(time) + sessionMinutes);
-    return `${time} – ${endTime}`;
+    return `${time} to ${endTime}`;
 }
 
 export default function SummaryCard({
@@ -48,13 +65,19 @@ export default function SummaryCard({
     time,
     sessionMinutes,
     sessionPrice,
+    backdrop,
     onEdit,
 }: SummaryCardProps) {
+    const isLight =
+        backdrop !== undefined && LIGHT_BACKDROPS.includes(backdrop.name);
+
     return (
-        <article className={styles.summaryCard}>
+        <article
+            className={cx(styles.summaryCard, isLight && styles.onLight)}
+            style={{ background: backdrop?.color }}
+        >
             <div className={styles.summaryMain}>
                 <div>
-                    <p className={styles.eyebrow}>Your session</p>
                     <h2>{getDateHeading(schedule, day)}</h2>
                     {renderTimeRange(getTimeRange(time, sessionMinutes))}
                 </div>
@@ -62,8 +85,7 @@ export default function SummaryCard({
             </div>
             <div className={styles.summaryFooter}>
                 <span>
-                    <strong>{pack.name}</strong> ·{" "}
-                    {formatPeso(sessionPrice)}
+                    <strong>{pack.name}</strong> {formatPeso(sessionPrice)}
                 </span>
                 {renderDuration(sessionMinutes)}
             </div>
@@ -97,9 +119,6 @@ function renderDuration(sessionMinutes: number) {
     }
 
     return (
-        <span>
-            <Clock size={16} />
-            {sessionMinutes} min
-        </span>
+        <span>{sessionMinutes} minutes</span>
     );
 }
