@@ -55,7 +55,6 @@ export async function issueBookingLink(
             tokenHash,
             expiresAt,
             createdByStaffId: staffId,
-            now,
         });
     } else {
         await insertBookingLinkRepo({
@@ -63,7 +62,6 @@ export async function issueBookingLink(
             tokenHash,
             expiresAt,
             createdByStaffId: staffId,
-            now,
         });
     }
 

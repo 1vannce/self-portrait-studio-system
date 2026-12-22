@@ -17,8 +17,8 @@ import { staff } from "./staff";
 // be used to open anyone's link. A link works until `expires_at` (24 hours
 // after it is issued). It stops working once `used_at` is set, which happens
 // in the same transaction that creates the reservation, or once `revoked_at`
-// is set because a newer link replaced it. `used_at` only ever means a
-// reservation was made.
+// is set because another link of the same owner made a booking. `used_at` only
+// ever means a reservation was made.
 //
 // A link belongs to either an existing customer or a Messenger contact that
 // has not booked yet. The check constraint keeps exactly one owner set.

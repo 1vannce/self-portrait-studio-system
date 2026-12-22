@@ -31,7 +31,7 @@ One customer's booking of a package at a scheduled time. It has a unique reserva
 _Avoid_: appointment
 
 **Booking link**:
-A personal, single-use link that opens the booking portal for one customer or one Messenger contact. It carries a random token whose hash is stored, lasts 24 hours, and is revoked when a newer link is issued. Only an unused, unrevoked, unexpired link can create a booking.
+A personal, single-use link that opens the booking portal for one customer or one Messenger contact. It carries a random token whose hash is stored, lasts 24 hours, and is revoked when another link of the same owner makes a booking. Only an unused, unrevoked, unexpired link can create a booking.
 _Avoid_: portal link (used alone), invite code
 
 **Messenger contact**:

@@ -1,18 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
-    update: vi.fn(),
-    transaction: vi.fn(),
+    select: vi.fn(),
+    insert: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({
-    getDb: () => ({
-        update: dbMocks.update,
-        transaction: dbMocks.transaction,
-    }),
+    getDb: () => ({ select: dbMocks.select, insert: dbMocks.insert }),
 }));
-
-import { messengerContacts } from "@/db/schemas";
 
 import {
     insertBookingLinkRepo,
@@ -20,12 +15,43 @@ import {
 } from "@/modules/booking-links/booking-links.repository";
 
 const now = new Date("2026-12-17T04:00:00.000Z");
+const ownerId = "11111111-1111-4111-8111-111111111111";
 
-function updateChain(returned: unknown[]) {
-    const returning = vi.fn().mockResolvedValue(returned);
-    const where = vi.fn(() => ({ returning }));
-    const set = vi.fn(() => ({ where }));
-    return { update: vi.fn(() => ({ set })), set, where };
+function selectReturning(rows: unknown[]) {
+    return () => ({
+        from: () => ({
+            where: () => ({ limit: () => Promise.resolve(rows) }),
+        }),
+    });
+}
+
+/** A transaction that records its writes and answers with the given rows. */
+function fakeTx(options: { link: unknown[]; marked: unknown[] }) {
+    const steps: string[] = [];
+    const tx = {
+        select: () => ({
+            from: () => ({
+                where: () => ({
+                    limit: () => Promise.resolve(options.link),
+                    orderBy: () => ({
+                        for: (mode: string) => {
+                            steps.push(`lock:${mode}`);
+                            return Promise.resolve([]);
+                        },
+                    }),
+                }),
+            }),
+        }),
+        update: () => ({
+            set: (values: object) => ({
+                where: () => {
+                    steps.push(Object.keys(values).join());
+                    return { returning: () => Promise.resolve(options.marked) };
+                },
+            }),
+        }),
+    };
+    return { tx: tx as never, steps };
 }
 
 describe("Booking link repository", () => {
@@ -33,149 +59,80 @@ describe("Booking link repository", () => {
         vi.clearAllMocks();
     });
 
-    it("marks an open link used and reports success", async () => {
-        const tx = updateChain([{ id: "link" }]);
+    it.each([
+        { customerId: ownerId, messengerContactId: null },
+        { customerId: null, messengerContactId: ownerId },
+    ])(
+        "locks the owner's open links, marks one used, then revokes the rest",
+        async (link) => {
+            const { tx, steps } = fakeTx({
+                link: [link],
+                marked: [{ id: "link" }],
+            });
 
-        await expect(
-            markBookingLinkUsedRepo("link", now, tx as never),
-        ).resolves.toBe(true);
-        expect(tx.set).toHaveBeenCalledWith({ usedAt: now });
-    });
+            await expect(markBookingLinkUsedRepo("link", now, tx)).resolves.toBe(
+                true,
+            );
+            expect(steps).toEqual(["lock:update", "usedAt", "revokedAt"]);
+        },
+    );
 
-    it("reports failure when the link was already used or expired", async () => {
-        const tx = updateChain([]);
-
-        await expect(
-            markBookingLinkUsedRepo("link", now, tx as never),
-        ).resolves.toBe(false);
-    });
-
-    it("locks the customer, then revokes earlier open links, then inserts", async () => {
-        const order: string[] = [];
-        const tx = {
-            select: vi.fn(() => ({
-                from: () => ({
-                    where: () => ({
-                        for: (mode: string) => {
-                            order.push(`lock:${mode}`);
-                            return Promise.resolve([{ id: "customer" }]);
-                        },
-                    }),
-                }),
-            })),
-            update: vi.fn(() => ({
-                set: (values: unknown) => ({
-                    where: () => {
-                        order.push(`revoke:${JSON.stringify(values)}`);
-                        return Promise.resolve();
-                    },
-                }),
-            })),
-            insert: vi.fn(() => ({
-                values: () => {
-                    order.push("insert");
-                    return Promise.resolve();
-                },
-            })),
-        };
-        dbMocks.transaction.mockImplementation(
-            (run: (tx: unknown) => unknown) => run(tx),
-        );
-
-        await insertBookingLinkRepo({
-            customerId: "11111111-1111-4111-8111-111111111111",
-            tokenHash: "hash",
-            expiresAt: now,
-            createdByStaffId: null,
-            now,
+    it("revokes nothing when the link was already used, revoked, or expired", async () => {
+        const { tx, steps } = fakeTx({
+            link: [{ customerId: ownerId, messengerContactId: null }],
+            marked: [],
         });
 
-        expect(order).toEqual([
-            "lock:update",
-            `revoke:${JSON.stringify({ revokedAt: now })}`,
-            "insert",
-        ]);
+        await expect(markBookingLinkUsedRepo("link", now, tx)).resolves.toBe(
+            false,
+        );
+        expect(steps).not.toContain("revokedAt");
     });
 
-    it("locks the Messenger contact, revokes its open links, then inserts a contact link", async () => {
-        const order: string[] = [];
-        let insertedValues: unknown;
-        const tx = {
-            select: vi.fn(() => ({
-                from: (table: unknown) => ({
-                    where: () => ({
-                        for: (mode: string) => {
-                            order.push(
-                                `${table === messengerContacts ? "contact" : "customer"}:${mode}`,
-                            );
-                            return Promise.resolve([{ id: "contact" }]);
-                        },
-                    }),
-                }),
-            })),
-            update: vi.fn(() => ({
-                set: (values: unknown) => ({
-                    where: () => {
-                        order.push(`revoke:${JSON.stringify(values)}`);
-                        return Promise.resolve();
-                    },
-                }),
-            })),
-            insert: vi.fn(() => ({
-                values: (values: unknown) => {
-                    insertedValues = values;
-                    order.push("insert");
-                    return Promise.resolve();
-                },
-            })),
-        };
-        dbMocks.transaction.mockImplementation(
-            (run: (tx: unknown) => unknown) => run(tx),
-        );
+    it("reports failure for a link that does not exist", async () => {
+        const { tx, steps } = fakeTx({ link: [], marked: [] });
 
-        await insertBookingLinkRepo({
-            messengerContactId: "11111111-1111-4111-8111-111111111111",
-            tokenHash: "hash",
-            expiresAt: now,
-            createdByStaffId: null,
-            now,
-        });
-
-        expect(order).toEqual([
-            "contact:update",
-            `revoke:${JSON.stringify({ revokedAt: now })}`,
-            "insert",
-        ]);
-        expect(insertedValues).toEqual(
-            expect.objectContaining({
-                messengerContactId: "11111111-1111-4111-8111-111111111111",
-            }),
+        await expect(markBookingLinkUsedRepo("link", now, tx)).resolves.toBe(
+            false,
         );
-        expect(insertedValues).not.toHaveProperty("customerId");
+        expect(steps).toEqual([]);
     });
 
-    it("refuses to issue a link for a customer that does not exist", async () => {
-        const tx = {
-            select: () => ({
-                from: () => ({
-                    where: () => ({ for: () => Promise.resolve([]) }),
-                }),
-            }),
-            insert: vi.fn(),
-        };
-        dbMocks.transaction.mockImplementation(
-            (run: (tx: unknown) => unknown) => run(tx),
-        );
+    // The mocked database has no update, so revoking here would throw.
+    it.each([{ customerId: ownerId }, { messengerContactId: ownerId }])(
+        "stores a new link and leaves earlier ones open",
+        async (owner) => {
+            const values = vi.fn().mockResolvedValue(undefined);
+            dbMocks.select.mockImplementation(selectReturning([{ id: ownerId }]));
+            dbMocks.insert.mockReturnValue({ values });
 
-        await expect(
-            insertBookingLinkRepo({
-                customerId: "11111111-1111-4111-8111-111111111111",
+            await insertBookingLinkRepo({
+                ...owner,
                 tokenHash: "hash",
                 expiresAt: now,
                 createdByStaffId: null,
-                now,
+            });
+
+            expect(values).toHaveBeenCalledWith({
+                ...owner,
+                tokenHash: "hash",
+                expiresAt: now,
+                createdByStaffId: null,
+            });
+        },
+    );
+
+    it("refuses to issue a link for a customer that does not exist", async () => {
+        dbMocks.select.mockImplementation(selectReturning([]));
+
+        await expect(
+            insertBookingLinkRepo({
+                customerId: ownerId,
+                tokenHash: "hash",
+                expiresAt: now,
+                createdByStaffId: null,
             }),
         ).rejects.toMatchObject({ code: "NOT_FOUND" });
-        expect(tx.insert).not.toHaveBeenCalled();
+        expect(dbMocks.insert).not.toHaveBeenCalled();
     });
 });
