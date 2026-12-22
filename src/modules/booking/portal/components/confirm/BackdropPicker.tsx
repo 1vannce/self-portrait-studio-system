@@ -60,7 +60,7 @@ function renderCheck(selected: boolean, name: string) {
     }
 
     let color = "white";
-    if (name === "White") {
+    if (name === "White" || name === "Gray") {
         color = "black";
     }
     return <Check size={28} color={color} aria-hidden="true" />;

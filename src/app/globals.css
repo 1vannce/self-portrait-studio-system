@@ -2238,7 +2238,7 @@ h2,
     font-size: 15px;
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 1200px) {
     .workspace-bar {
         flex-wrap: wrap;
         gap: 0 16px;
@@ -2262,6 +2262,13 @@ h2,
     }
 }
 @media (max-width: 760px) {
+    .workspace-account strong {
+        display: block;
+        max-width: 76px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
     .workspace-bar nav {
         flex-wrap: wrap;
         overflow: visible;
