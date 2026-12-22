@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 
+import type { SignedInStaff } from "@/components/types/front-desk.types";
+
 import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import TopHeader from "./TopHeader";
@@ -27,7 +29,6 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
                 activePage={state.page}
                 role={state.role}
                 signedIn={state.signedIn}
-                onRoleChange={state.switchRole}
                 onSignOut={state.signOut}
             />
             <main className="main-area">
@@ -44,9 +45,17 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
     );
 }
 
-export default function FrontDeskShell({ children }: { children: ReactNode }) {
+type FrontDeskShellProps = {
+    staff: SignedInStaff;
+    children: ReactNode;
+};
+
+export default function FrontDeskShell({
+    staff,
+    children,
+}: FrontDeskShellProps) {
     return (
-        <FrontDeskProvider>
+        <FrontDeskProvider staff={staff}>
             <WorkspaceFrame>{children}</WorkspaceFrame>
         </FrontDeskProvider>
     );

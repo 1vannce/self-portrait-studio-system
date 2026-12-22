@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const supabaseMocks = vi.hoisted(() => ({
     signInWithPassword: vi.fn(),
     signOut: vi.fn(),
+    getClaims: vi.fn(),
 }));
 
 const serviceMocks = vi.hoisted(() => ({
@@ -19,6 +20,7 @@ vi.mock("@/lib/server", () => ({
         auth: {
             signInWithPassword: supabaseMocks.signInWithPassword,
             signOut: supabaseMocks.signOut,
+            getClaims: supabaseMocks.getClaims,
         },
     })),
 }));
@@ -29,7 +31,10 @@ vi.mock("next/headers", () => ({
     headers: vi.fn(async () => new Headers({ "x-real-ip": "203.0.113.42" })),
 }));
 
-import { signInStaffAction } from "@/modules/staff/staff.auth.actions";
+import {
+    signInStaffAction,
+    signOutStaffAction,
+} from "@/modules/staff/staff.auth.actions";
 
 const staffId = "550e8400-e29b-41d4-a716-446655440000";
 const authUserId = "550e8400-e29b-41d4-a716-446655440002";
@@ -126,5 +131,48 @@ describe("Staff login action", () => {
                 staffId,
             }),
         );
+    });
+});
+
+describe("Staff sign-out action", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        supabaseMocks.getClaims.mockResolvedValue({
+            data: { claims: { sub: authUserId } },
+            error: null,
+        });
+        supabaseMocks.signOut.mockResolvedValue({ error: null });
+        serviceMocks.getStaffByAuthUserId.mockResolvedValue(staffMember);
+        auditMocks.insertAuditLogRepo.mockResolvedValue({});
+    });
+
+    it("records who signed out", async () => {
+        await expect(signOutStaffAction()).resolves.toEqual({
+            success: true,
+            data: null,
+        });
+        expect(auditMocks.insertAuditLogRepo).toHaveBeenCalledWith(
+            expect.objectContaining({ action: "logout", staffId }),
+        );
+    });
+
+    it("records nothing when signing out fails", async () => {
+        supabaseMocks.signOut.mockResolvedValue({
+            error: { message: "network" },
+        });
+
+        await expect(signOutStaffAction()).resolves.toMatchObject({
+            success: false,
+        });
+        expect(auditMocks.insertAuditLogRepo).not.toHaveBeenCalled();
+    });
+
+    it("still signs out when nobody is signed in", async () => {
+        supabaseMocks.getClaims.mockResolvedValue({ data: null, error: null });
+
+        await expect(signOutStaffAction()).resolves.toMatchObject({
+            success: true,
+        });
+        expect(auditMocks.insertAuditLogRepo).not.toHaveBeenCalled();
     });
 });

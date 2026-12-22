@@ -122,34 +122,64 @@ export async function updateStaff(
     const input = UpdateStaffDTO.parse(staffData);
 
     try {
-        const updated = await updateStaffRepo(staffId, input, context);
+        const restoreAuthEmail = await changeStaffAuthEmail(
+            staffId,
+            input.email,
+        );
+
+        let updated: StaffRecord | null;
+        try {
+            updated = await updateStaffRepo(staffId, input, context);
+        } catch (error) {
+            await restoreAuthEmail();
+            throw error;
+        }
         if (!updated) {
             return null;
         }
 
-        if (updated.authUserId) {
-            if (input.email !== undefined) {
-                const previous = await getStaffByIdRepo(staffId);
-                if (
-                    previous &&
-                    previous.email.toLowerCase() !==
-                        updated.email.toLowerCase()
-                ) {
-                    await updateStaffAuthEmail(
-                        updated.authUserId,
-                        updated.email,
-                    );
-                }
-            }
-            if (input.isActive !== undefined) {
-                await setStaffAuthAccess(updated.authUserId, updated.isActive);
-            }
+        if (updated.authUserId && input.isActive !== undefined) {
+            await setStaffAuthAccess(updated.authUserId, updated.isActive);
         }
 
         return toResponseStaff(updated);
     } catch (error) {
         toActionError(error);
     }
+}
+
+/**
+ * Moves the sign-in account to a new email before the staff record is saved,
+ * so an email that is already taken stops the update. Returns a function that
+ * puts the old email back when saving the staff record fails.
+ */
+async function changeStaffAuthEmail(
+    staffId: string,
+    email: string | undefined,
+): Promise<() => Promise<void>> {
+    const nothingToRestore = async () => {};
+    if (email === undefined) {
+        return nothingToRestore;
+    }
+
+    const previous = await getStaffByIdRepo(staffId);
+    if (!previous || !previous.authUserId) {
+        return nothingToRestore;
+    }
+    if (previous.email.toLowerCase() === email.toLowerCase()) {
+        return nothingToRestore;
+    }
+
+    const { authUserId, email: previousEmail } = previous;
+    await updateStaffAuthEmail(authUserId, email);
+
+    return async () => {
+        try {
+            await updateStaffAuthEmail(authUserId, previousEmail);
+        } catch {
+            // Preserve the original failure so the admin can retry safely.
+        }
+    };
 }
 
 export async function deactivateStaff(

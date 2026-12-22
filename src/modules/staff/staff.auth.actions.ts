@@ -49,8 +49,8 @@ async function findStaffByAuthUserId(
     }
 }
 
-async function recordLoginAudit(
-    action: "login" | "login_failed",
+async function recordSignInAudit(
+    action: "login" | "login_failed" | "logout",
     staffMember: ResponseStaffDTO | null,
 ): Promise<void> {
     try {
@@ -64,7 +64,7 @@ async function recordLoginAudit(
             ipAddress: await getRequestIpAddress(),
         });
     } catch {
-        console.error("Unable to write the staff login audit log.");
+        console.error("Unable to write the staff sign-in audit log.");
     }
 }
 
@@ -81,24 +81,31 @@ export async function signInStaffAction(
 
     if (error || !data.user) {
         const staffMember = await findStaffByEmail(parsed.data.email);
-        await recordLoginAudit("login_failed", staffMember);
+        await recordSignInAudit("login_failed", staffMember);
         return failure("UNAUTHORIZED", invalidCredentialsMessage);
     }
 
     const staffMember = await findStaffByAuthUserId(data.user.id);
     if (!staffMember || !staffMember.isActive) {
         await supabase.auth.signOut();
-        await recordLoginAudit("login_failed", staffMember);
+        await recordSignInAudit("login_failed", staffMember);
         return failure("UNAUTHORIZED", invalidCredentialsMessage);
     }
 
-    await recordLoginAudit("login", staffMember);
+    await recordSignInAudit("login", staffMember);
 
     return { success: true, data: staffMember };
 }
 
 export async function signOutStaffAction(): Promise<ActionResult<null>> {
     const supabase = await createClient();
+    // Read who is signed in first: the session is gone after signing out.
+    const { data } = await supabase.auth.getClaims();
+    let staffMember: ResponseStaffDTO | null = null;
+    if (typeof data?.claims?.sub === "string") {
+        staffMember = await findStaffByAuthUserId(data.claims.sub);
+    }
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -106,6 +113,10 @@ export async function signOutStaffAction(): Promise<ActionResult<null>> {
         if (localResult.error) {
             return failure("UNKNOWN", "Unable to sign out. Please try again.");
         }
+    }
+
+    if (staffMember) {
+        await recordSignInAudit("logout", staffMember);
     }
 
     return { success: true, data: null };

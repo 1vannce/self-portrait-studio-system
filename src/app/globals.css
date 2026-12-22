@@ -214,27 +214,6 @@
     color: #b7cdca;
     font-size: 11px;
 }
-.role-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 3px;
-    border: 1px solid #376766;
-    border-radius: 10px;
-    background: #082f2f;
-}
-.role-switch button {
-    min-height: 36px;
-    border: 0;
-    border-radius: 7px;
-    color: #acc4c1;
-    background: transparent;
-    font-size: 12px;
-    font-weight: 600;
-}
-.role-switch button.selected {
-    color: var(--deep-teal);
-    background: var(--cream);
-}
 .main-area {
     min-width: 0;
 }
@@ -870,6 +849,7 @@
     font-weight: 600;
 }
 .field input,
+.field select,
 .field textarea {
     width: 100%;
     min-height: 44px;
@@ -897,6 +877,7 @@
     background: #fffafa;
 }
 .field input:disabled,
+.field select:disabled,
 .field textarea:disabled {
     background: #f7f5f0;
     opacity: 0.75;
@@ -1719,6 +1700,10 @@ tfoot td:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.staff-actions {
+    display: flex;
+    gap: 8px;
 }
 .staff-skeleton {
     pointer-events: none;

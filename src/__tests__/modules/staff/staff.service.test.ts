@@ -265,4 +265,64 @@ describe("Staff service", () => {
             deactivateStaff(staffId, { actorId }),
         ).rejects.toBeInstanceOf(ActionError);
     });
+
+    describe("changing the email", () => {
+        const renamed = { ...staffRecord, email: "maria.new@example.com" };
+
+        it("moves the sign-in account before saving the staff record", async () => {
+            const order: string[] = [];
+            repoMocks.getStaffByIdRepo.mockResolvedValue(staffRecord);
+            authMocks.updateStaffAuthEmail.mockImplementation(async () => {
+                order.push("auth");
+            });
+            repoMocks.updateStaffRepo.mockImplementation(async () => {
+                order.push("record");
+                return renamed;
+            });
+
+            await updateStaff(staffId, { email: renamed.email }, { actorId });
+
+            expect(authMocks.updateStaffAuthEmail).toHaveBeenCalledWith(
+                authUserId,
+                renamed.email,
+            );
+            expect(order).toEqual(["auth", "record"]);
+        });
+
+        it("leaves the sign-in account alone when the email is unchanged", async () => {
+            repoMocks.getStaffByIdRepo.mockResolvedValue(staffRecord);
+            repoMocks.updateStaffRepo.mockResolvedValue(staffRecord);
+
+            await updateStaff(staffId, { email: staffRecord.email });
+
+            expect(authMocks.updateStaffAuthEmail).not.toHaveBeenCalled();
+        });
+
+        it("does not save the staff record when the email is taken", async () => {
+            repoMocks.getStaffByIdRepo.mockResolvedValue(staffRecord);
+            authMocks.updateStaffAuthEmail.mockRejectedValue(
+                new authMocks.StaffAuthConflictError(),
+            );
+
+            await expect(
+                updateStaff(staffId, { email: renamed.email }),
+            ).rejects.toMatchObject({ code: "CONFLICT" });
+            expect(repoMocks.updateStaffRepo).not.toHaveBeenCalled();
+        });
+
+        it("puts the old sign-in email back when saving fails", async () => {
+            repoMocks.getStaffByIdRepo.mockResolvedValue(staffRecord);
+            repoMocks.updateStaffRepo.mockRejectedValue(
+                new Error("database down"),
+            );
+
+            await expect(
+                updateStaff(staffId, { email: renamed.email }),
+            ).rejects.toThrow("database down");
+            expect(authMocks.updateStaffAuthEmail).toHaveBeenLastCalledWith(
+                authUserId,
+                staffRecord.email,
+            );
+        });
+    });
 });

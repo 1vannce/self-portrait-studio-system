@@ -14,6 +14,7 @@ import {
     getAllStaffAction,
     updateStaffAction,
 } from "../staff.actions";
+import StaffEditorDialog from "./StaffEditorDialog";
 
 const skeletonRowKeys = Array.from(
     { length: 5 },
@@ -51,6 +52,9 @@ function toggleLabel(isActive: boolean): string {
 
     return "Reactivate";
 }
+
+/** `member` is null while creating a new account. */
+type EditorState = { member: StaffRecord | null };
 
 function StaffTableSkeleton() {
     return (
@@ -121,6 +125,7 @@ export default function StaffAccountsView() {
     const role = state.role;
     const shellLoading = state.isLoading;
     const signedIn = state.signedIn;
+    const signedInId = state.staffId;
     const notify = state.notify;
 
     const [staff, setStaff] = useState<StaffRecord[]>([]);
@@ -128,6 +133,7 @@ export default function StaffAccountsView() {
     const [loadError, setLoadError] = useState<string | null>(null);
     const [pendingStaffId, setPendingStaffId] = useState<string | null>(null);
     const [reloadToken, setReloadToken] = useState(0);
+    const [editor, setEditor] = useState<EditorState | null>(null);
 
     useEffect(() => {
         if (role !== "Admin" || shellLoading) {
@@ -230,6 +236,23 @@ export default function StaffAccountsView() {
         notify(`${updated.fullName} reactivated`);
     }
 
+    function handleSaved(saved: StaffRecord) {
+        const isNew = !staff.some((item) => item.id === saved.id);
+        const others = staff.filter((item) => item.id !== saved.id);
+        setStaff(
+            [...others, saved].sort((left, right) =>
+                left.fullName.localeCompare(right.fullName),
+            ),
+        );
+        setEditor(null);
+
+        if (isNew) {
+            notify(`${saved.fullName} added`);
+            return;
+        }
+        notify(`${saved.fullName} updated`);
+    }
+
     const isBusy = shellLoading || loading;
     const showSkeleton = isBusy && staff.length === 0 && !loadError;
 
@@ -279,7 +302,7 @@ export default function StaffAccountsView() {
                     </thead>
                     <tbody>
                         {staff.map((member) => {
-                            const isSelf = member.fullName === signedIn;
+                            const isSelf = member.id === signedInId;
                             let selfTag = null;
                             if (isSelf) {
                                 selfTag = <small className="you">You</small>;
@@ -303,6 +326,17 @@ export default function StaffAccountsView() {
                                         </span>
                                     </td>
                                     <td>
+                                        <div className="staff-actions">
+                                        <button
+                                            type="button"
+                                            className="table-button"
+                                            disabled={pendingStaffId !== null}
+                                            onClick={() =>
+                                                setEditor({ member })
+                                            }
+                                        >
+                                            Edit
+                                        </button>
                                         <button
                                             type="button"
                                             className="table-button"
@@ -314,6 +348,7 @@ export default function StaffAccountsView() {
                                         >
                                             {toggleLabel(member.isActive)}
                                         </button>
+                                        </div>
                                     </td>
                                 </tr>
                             );
@@ -321,6 +356,18 @@ export default function StaffAccountsView() {
                     </tbody>
                 </table>
             </div>
+        );
+    }
+
+    let editorDialog = null;
+    if (editor) {
+        editorDialog = (
+            <StaffEditorDialog
+                member={editor.member}
+                isSelf={editor.member?.id === signedInId}
+                onClose={() => setEditor(null)}
+                onSaved={handleSaved}
+            />
         );
     }
 
@@ -343,12 +390,21 @@ export default function StaffAccountsView() {
                         <h2>Staff accounts</h2>
                         <p>Studio staff and administrator access.</p>
                     </div>
+                    <button
+                        type="button"
+                        className="button primary"
+                        onClick={() => setEditor({ member: null })}
+                    >
+                        <Icon name="plus" />
+                        Add staff account
+                    </button>
                 </header>
                 <div className="staff-table-body">{staffContent}</div>
                 <div className="panel-hint">
                     <Icon name="staff" /> Signed in as {signedIn}
                 </div>
             </section>
+            {editorDialog}
         </div>
     );
 }
