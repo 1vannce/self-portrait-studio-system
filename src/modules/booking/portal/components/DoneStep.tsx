@@ -1,5 +1,7 @@
 "use client";
 
+import { useLayoutEffect } from "react";
+
 import Progress from "@/components/ui/Progress";
 
 import {
@@ -45,9 +47,15 @@ export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
         codes = confirmation.codes;
     }
 
+    // The confirm form leaves the page scrolled down, which would open this
+    // screen with the celebration already out of view.
+    useLayoutEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
+
     return (
         <main
-            className={`${styles.screen} ${styles.doneScreen}`}
+            className={`${styles.screen} ${styles.doneScreen} ${styles.bookedScreen}`}
             aria-live="polite"
         >
             <Progress

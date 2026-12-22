@@ -761,6 +761,7 @@
 
 .confettiBurst {
     position: absolute;
+    z-index: 1;
     inset: 0;
     pointer-events: none;
 }
@@ -773,7 +774,7 @@
     height: 12px;
     border-radius: 2px;
     background: #f2b84b;
-    animation: confetti 0.8s ease-out both;
+    animation: confetti 1.1s ease-out 0.15s both;
 }
 
 .confettiBurst span:nth-child(2n) {
@@ -784,16 +785,16 @@
     background: #e77b64;
 }
 
-.confettiBurst span:nth-child(1) { --tx: -42px; --ty: -34px; --rot: -70deg; }
-.confettiBurst span:nth-child(2) { --tx: -18px; --ty: -48px; --rot: 40deg; }
-.confettiBurst span:nth-child(3) { --tx: 20px; --ty: -46px; --rot: 85deg; }
-.confettiBurst span:nth-child(4) { --tx: 44px; --ty: -28px; --rot: 120deg; }
-.confettiBurst span:nth-child(5) { --tx: 48px; --ty: 20px; --rot: 70deg; }
-.confettiBurst span:nth-child(6) { --tx: 26px; --ty: 44px; --rot: 30deg; }
-.confettiBurst span:nth-child(7) { --tx: -12px; --ty: 46px; --rot: -45deg; }
-.confettiBurst span:nth-child(8) { --tx: -44px; --ty: 28px; --rot: -100deg; }
-.confettiBurst span:nth-child(9) { --tx: -50px; --ty: 0; --rot: -30deg; }
-.confettiBurst span:nth-child(10) { --tx: 2px; --ty: -42px; --rot: 160deg; }
+.confettiBurst span:nth-child(1) { --tx: -52px; --ty: -58px; --rot: -140deg; }
+.confettiBurst span:nth-child(2) { --tx: -20px; --ty: -86px; --rot: 80deg; }
+.confettiBurst span:nth-child(3) { --tx: 34px; --ty: -80px; --rot: 170deg; }
+.confettiBurst span:nth-child(4) { --tx: 82px; --ty: -52px; --rot: 240deg; }
+.confettiBurst span:nth-child(5) { --tx: 106px; --ty: 2px; --rot: 140deg; }
+.confettiBurst span:nth-child(6) { --tx: 78px; --ty: 54px; --rot: 60deg; }
+.confettiBurst span:nth-child(7) { --tx: 26px; --ty: 78px; --rot: -90deg; }
+.confettiBurst span:nth-child(8) { --tx: -30px; --ty: 64px; --rot: -200deg; }
+.confettiBurst span:nth-child(9) { --tx: -56px; --ty: 4px; --rot: -60deg; }
+.confettiBurst span:nth-child(10) { --tx: 8px; --ty: -66px; --rot: 320deg; }
 
 .messengerButton {
     width: 100%;
@@ -850,6 +851,17 @@
     }
 }
 
+@keyframes riseIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 @keyframes pop {
     0% {
         opacity: 0;
@@ -866,8 +878,12 @@
 
 @keyframes confetti {
     0% {
-        opacity: 1;
+        opacity: 0;
         transform: translate(0, 0) rotate(0deg);
+    }
+    10%,
+    65% {
+        opacity: 1;
     }
     100% {
         opacity: 0;
@@ -1373,6 +1389,11 @@
 
 .doneScreen {
     padding-bottom: 48px;
+}
+
+/* Only the booked screen: the link notices share .doneScreen. */
+.bookedScreen {
+    animation: riseIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .doneScreen .summaryCard {
