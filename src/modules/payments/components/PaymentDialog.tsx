@@ -42,6 +42,7 @@ export default function PaymentDialog({
             reservationId: reservation.id,
             method,
             amount: amount.trim(),
+            expectedBalance: (balance / 100).toFixed(2),
         };
         if (method === "qrph" && referenceNo.trim()) {
             payment.referenceNo = referenceNo.trim();

@@ -39,6 +39,8 @@ export const RecordPaymentDTO = z
                 error: "Enter an amount greater than zero.",
             }),
             referenceNo: referenceNoSchema,
+            /** The balance staff saw. A different one means another payment got in. */
+            expectedBalance: decimalMoneySchema,
         },
         { error: "Provide payment details using only the supported fields." },
     )

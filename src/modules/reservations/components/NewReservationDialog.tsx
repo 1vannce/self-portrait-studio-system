@@ -93,6 +93,7 @@ export default function NewReservationDialog({
     const [packageId, setPackageId] = useState("");
     const [date, setDate] = useState(today);
     const [startTime, setStartTime] = useState<string | null>(null);
+    const [reloads, setReloads] = useState(0);
     const [guests, setGuests] = useState<Guests>({
         adults: 1,
         children: 0,
@@ -103,7 +104,11 @@ export default function NewReservationDialog({
     const [occasion, setOccasion] = useState("");
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const { busy, error, fieldErrors, run, setError } =
-        useAction<ReservationReadDTO>(onCreated);
+        useAction<ReservationReadDTO>(onCreated, () => {
+            // The slot may have just been taken, so show the open hours again.
+            setStartTime(null);
+            setReloads((count) => count + 1);
+        });
 
     useEffect(() => {
         let active = true;
@@ -376,6 +381,7 @@ export default function NewReservationDialog({
                             date={date}
                             value={startTime}
                             disabled={busy}
+                            reloads={reloads}
                             onChange={setStartTime}
                         />
                     </fieldset>

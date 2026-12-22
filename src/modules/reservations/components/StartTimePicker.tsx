@@ -12,6 +12,8 @@ type StartTimePickerProps = {
     date: string;
     value: string | null;
     disabled: boolean;
+    /** Change this to load the open hours again. */
+    reloads: number;
     onChange: (startTime: string) => void;
 };
 
@@ -39,6 +41,7 @@ export default function StartTimePicker({
     date,
     value,
     disabled,
+    reloads,
     onChange,
 }: StartTimePickerProps) {
     const [state, setState] = useState<LoadState | null>(null);
@@ -73,7 +76,7 @@ export default function StartTimePicker({
         return () => {
             active = false;
         };
-    }, [date, kind]);
+    }, [date, kind, reloads]);
 
     if (!date) {
         return <p className="field-hint">Pick a date first.</p>;

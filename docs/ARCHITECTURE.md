@@ -242,7 +242,8 @@ audit logs in the same transaction, and sign-in records login and failed-login
 events. Staff can create reservations,
 check in, start and complete sessions, reschedule, cancel, mark no-shows, change
 add-ons, and record payments. A payment needs a completed session, cannot exceed
-the balance, and is checked while the reservation row is locked. Payment
+the balance, must match the balance staff saw (so a retry cannot save it twice),
+and is checked while the reservation row is locked. Payment
 reversals are not implemented: `payments` has no reversal column, and recorded
 payments are never edited or deleted.
 

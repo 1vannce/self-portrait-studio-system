@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { useFrontDesk } from "@/components/shell/useFrontDesk";
 import EmptyState from "@/components/ui/EmptyState";
 import PageSkeleton from "@/components/ui/PageSkeleton";
@@ -46,13 +48,21 @@ export default function TodayView() {
         { version, refreshMs: REFRESH_MS },
     );
 
+    // The reservation on screen stays until staff pick another one, even when
+    // its status changes or a refresh makes a different one more urgent.
+    const [shownId, setShownId] = useState<string | null>(null);
+
     if (loading) {
         return <PageSkeleton page="Today" />;
     }
 
     const selected =
         reservations.find((item) => item.id === selectedId) ??
+        reservations.find((item) => item.id === shownId) ??
         mostUrgent(reservations);
+    if (selected && selected.id !== shownId) {
+        setShownId(selected.id);
+    }
 
     let schedule = (
         <EmptyState

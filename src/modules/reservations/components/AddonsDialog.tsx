@@ -19,6 +19,8 @@ type AddonsDialogProps = {
     onChanged: (reservation: ReservationReadDTO) => void;
 };
 
+type Change = { addonId: string; name: string; quantity: number; price: string };
+
 const stepperClasses = { row: "stepper", control: "stepper-control" };
 
 /** Adds or takes off add-ons. Each change is saved as it is made. */
@@ -29,7 +31,27 @@ export default function AddonsDialog({
 }: AddonsDialogProps) {
     const [addons, setAddons] = useState<ResponseAddonDTO[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
-    const { busy, error, run } = useAction<ReservationReadDTO>(onChanged);
+    const [toConfirm, setToConfirm] = useState<Change | null>(null);
+    const { busy, error, run } = useAction<ReservationReadDTO>((updated) => {
+        setToConfirm(null);
+        onChanged(updated);
+    });
+    const isCompleted = reservation.status === "completed";
+
+    function save({ addonId, quantity }: Change) {
+        void run(() =>
+            setReservationAddonAction(reservation.id, { addonId, quantity }),
+        );
+    }
+
+    function change(next: Change) {
+        // Nothing can be taken off a completed session, so ask first.
+        if (isCompleted) {
+            setToConfirm(next);
+            return;
+        }
+        save(next);
+    }
 
     useEffect(() => {
         let active = true;
@@ -61,45 +83,77 @@ export default function AddonsDialog({
     let content = <p className="field-hint">Loading add-ons…</p>;
     if (loadError) {
         content = <p className="field-error">{loadError}</p>;
+    } else if (toConfirm) {
+        content = (
+            <p>
+                Add {toConfirm.name} for {toConfirm.price}? The session is
+                completed, so it cannot be taken off the bill afterwards.
+            </p>
+        );
     } else if (addons) {
         content = (
             <div className="stepper-grid" aria-busy={busy}>
-                {addons.map((addon) => {
-                    const line = reservation.addOns.find(
-                        (item) => item.addonId === addon.id,
-                    );
-                    const quantity = line?.quantity ?? 0;
+                {addonRows(addons, reservation).map((row) => {
                     let min = 0;
-                    if (reservation.status === "completed") {
-                        min = quantity;
+                    if (isCompleted) {
+                        min = row.quantity;
                     }
-                    let max = 1;
-                    if (addon.allowsQuantity) {
-                        max = 20;
-                    }
+                    const price = peso(toCentavos(row.unitPrice));
                     return (
                         <QuantityStepper
-                            key={addon.id}
-                            label={addon.name}
-                            description={peso(
-                                toCentavos(line?.unitPrice ?? addon.price),
-                            )}
-                            value={quantity}
+                            key={row.addonId}
+                            label={row.name}
+                            description={price}
+                            value={row.quantity}
                             min={min}
-                            max={max}
+                            max={row.max}
                             classNames={stepperClasses}
-                            onChange={(next) =>
-                                void run(() =>
-                                    setReservationAddonAction(reservation.id, {
-                                        addonId: addon.id,
-                                        quantity: next,
-                                    }),
-                                )
+                            onChange={(quantity) =>
+                                change({
+                                    addonId: row.addonId,
+                                    name: row.name,
+                                    quantity,
+                                    price,
+                                })
                             }
                         />
                     );
                 })}
             </div>
+        );
+    }
+
+    let footer = (
+        <button
+            type="button"
+            className="button primary"
+            disabled={busy}
+            onClick={onClose}
+        >
+            Done
+        </button>
+    );
+    if (toConfirm) {
+        footer = (
+            <>
+                <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={() => setToConfirm(null)}
+                >
+                    Go back
+                </button>
+                <button
+                    type="button"
+                    className="button primary"
+                    disabled={busy}
+                    aria-busy={busy}
+                    onClick={() => save(toConfirm)}
+                >
+                    Add to bill
+                </button>
+            </>
         );
     }
 
@@ -115,15 +169,54 @@ export default function AddonsDialog({
                 {content}
             </div>
             <div className="modal-footer">
-                <button
-                    type="button"
-                    className="button primary"
-                    disabled={busy}
-                    onClick={onClose}
-                >
-                    Done
-                </button>
+                {footer}
             </div>
         </Modal>
     );
+}
+
+type AddonRow = {
+    addonId: string;
+    name: string;
+    unitPrice: string;
+    quantity: number;
+    max: number;
+};
+
+/**
+ * Every add-on staff can change: the ones offered now, plus any on this
+ * reservation that are no longer offered, which can only be taken off.
+ */
+function addonRows(
+    offered: ResponseAddonDTO[],
+    reservation: ReservationReadDTO,
+): AddonRow[] {
+    const rows = offered.map((addon) => {
+        const line = reservation.addOns.find(
+            (item) => item.addonId === addon.id,
+        );
+        let max = 1;
+        if (addon.allowsQuantity) {
+            max = 20;
+        }
+        return {
+            addonId: addon.id,
+            name: addon.name,
+            unitPrice: line?.unitPrice ?? addon.price,
+            quantity: line?.quantity ?? 0,
+            max,
+        };
+    });
+    for (const line of reservation.addOns) {
+        if (!offered.some((addon) => addon.id === line.addonId)) {
+            rows.push({
+                addonId: line.addonId,
+                name: line.name,
+                unitPrice: line.unitPrice,
+                quantity: line.quantity,
+                max: line.quantity,
+            });
+        }
+    }
+    return rows;
 }

@@ -25,8 +25,13 @@ export default function RescheduleDialog({
     const today = toStudioDate(new Date());
     const [date, setDate] = useState(today);
     const [startTime, setStartTime] = useState<string | null>(null);
+    const [reloads, setReloads] = useState(0);
     const { busy, error, run, setError } =
-        useAction<ReservationReadDTO>(onSaved);
+        useAction<ReservationReadDTO>(onSaved, () => {
+            // The slot may have just been taken, so show the open hours again.
+            setStartTime(null);
+            setReloads((count) => count + 1);
+        });
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -78,6 +83,7 @@ export default function RescheduleDialog({
                             date={date}
                             value={startTime}
                             disabled={busy}
+                            reloads={reloads}
                             onChange={setStartTime}
                         />
                     </fieldset>

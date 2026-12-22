@@ -63,6 +63,13 @@ export async function recordPayment(
                     "This reservation is already paid in full.",
                 );
             }
+            // Stops a retry after a lost connection from saving a second payment.
+            if (toCents(data.expectedBalance) !== balance) {
+                throw new ActionError(
+                    "CONFLICT",
+                    `The balance is now ₱${formatCents(balance)}. Your payment may already be saved, so reload the page and check before trying again.`,
+                );
+            }
             if (toCents(data.amount) > balance) {
                 throw new ActionError(
                     "CONFLICT",

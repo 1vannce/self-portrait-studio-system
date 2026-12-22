@@ -167,6 +167,7 @@ describe("ReservationPanel", () => {
             expect(recordPaymentAction).toHaveBeenCalledWith({
                 reservationId: id,
                 method: "qrph",
+                expectedBalance: "500.00",
                 amount: "500.00",
                 referenceNo: "123456",
             }),
@@ -178,5 +179,55 @@ describe("ReservationPanel", () => {
         for (const name of ["Check in", "Add-ons", "Cancel", "Reschedule"]) {
             expect(button(name)).toBeNull();
         }
+    });
+
+    it("asks before adding to a completed session, and lists add-ons no longer offered", async () => {
+        const addonId = "550e8400-e29b-41d4-a716-446655440009";
+        actionMocks.getBookingOptionsAction.mockResolvedValue({
+            success: true,
+            data: {
+                packages: [],
+                addons: [
+                    {
+                        id: addonId,
+                        name: "Extra Print",
+                        price: "40.00",
+                        allowsQuantity: true,
+                    },
+                ],
+            },
+        });
+        actionMocks.setReservationAddonAction.mockResolvedValue({
+            success: true,
+            data: reservation,
+        });
+        show({
+            status: "completed",
+            addOns: [
+                {
+                    id,
+                    reservationId: id,
+                    addonId: id,
+                    name: "Old Frame",
+                    quantity: 1,
+                    unitPrice: "90.00",
+                },
+            ] as ReservationReadDTO["addOns"],
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Add-ons" }));
+
+        expect(await screen.findByText("Old Frame")).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole("button", { name: /(add|increase).*extra print/i }),
+        );
+        expect(actionMocks.setReservationAddonAction).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Add to bill" }));
+        await waitFor(() =>
+            expect(actionMocks.setReservationAddonAction).toHaveBeenCalledWith(
+                id,
+                { addonId, quantity: 1 },
+            ),
+        );
     });
 });

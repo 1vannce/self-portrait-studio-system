@@ -216,7 +216,7 @@ src/
 4. On later requests, `src/proxy.ts` refreshes the session, and the workspace layout in `src/app/(workspace)/layout.tsx` calls `resolveWorkspaceAuth()`. That uses `requireActiveStaff()` in `src/lib/auth.ts` to resolve the Auth claim to an active `staff` row through `staff.auth_user_id`.
 5. Workspace server actions call `requireActiveStaff()` or `requireAdmin()` before reading or mutating data through Drizzle. The role in `useFrontDesk` comes from the session but only hides or shows navigation; it is not authorization.
 
-Staff sign-in accounts are created and updated through the server-only Admin API helper in `src/lib/supabase-admin.ts`, which requires `SUPABASE_SECRET_KEY`. The password is passed to Supabase Auth and is never stored in a database table. Sign-out currently clears the session without writing a logout audit entry.
+Staff sign-in accounts are created and updated through the server-only Admin API helper in `src/lib/supabase-admin.ts`, which requires `SUPABASE_SECRET_KEY`. The password is passed to Supabase Auth and is never stored in a database table. Signing out writes a `logout` audit entry before the session is cleared.
 
 ## Follow one action: opening the booking portal
 
