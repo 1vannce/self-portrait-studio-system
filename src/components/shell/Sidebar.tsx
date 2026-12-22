@@ -9,7 +9,6 @@ type SidebarProps = {
     activePage: Page;
     role: Role;
     signedIn: string;
-    onRoleChange: (role: Role) => void;
     onSignOut: () => void;
 };
 
@@ -17,7 +16,6 @@ export default function Sidebar({
     activePage,
     role,
     signedIn,
-    onRoleChange,
     onSignOut,
 }: SidebarProps) {
     return (
@@ -27,7 +25,6 @@ export default function Sidebar({
             <AccountCard
                 signedIn={signedIn}
                 role={role}
-                onRoleChange={onRoleChange}
                 onSignOut={onSignOut}
             />
         </aside>

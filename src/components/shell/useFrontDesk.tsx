@@ -21,6 +21,7 @@ import type {
     PaymentInput,
     ReservationFilter,
     Role,
+    SignedInStaff,
     StaffRecord,
     ToastState,
 } from "@/components/types/front-desk.types";
@@ -81,13 +82,19 @@ function currentTimestamp(): Date {
     return new Date();
 }
 
-function useFrontDeskState() {
+const roleNames: Record<SignedInStaff["role"], Role> = {
+    staff: "Staff",
+    admin: "Admin",
+};
+
+function useFrontDeskState(member: SignedInStaff) {
     const router = useRouter();
     const pathname = usePathname();
     const page = getPageFromPathname(pathname);
     const [isLoading, setIsLoading] = useState(true);
     const [now] = useState(() => new Date());
-    const [role, setRoleState] = useState<Role>("Admin");
+    const role = roleNames[member.role];
+    const signedIn = member.fullName;
     const [reservations, setReservations] = useState<FrontDeskReservation[]>([]);
     const [packages] = useState<PackageRecord[]>([]);
     const [staff, setStaff] = useState<StaffRecord[]>([]);
@@ -100,7 +107,6 @@ function useFrontDeskState() {
     const [draft, setDraft] = useState<FrontDeskReservation | null>(null);
     const [toast, setToast] = useState<ToastState | null>(null);
 
-    const signedIn = "Studio Staff";
     const today = reservations.filter((reservation) =>
         isSameStudioDay(reservation.scheduledAt, now),
     );
@@ -182,18 +188,6 @@ function useFrontDeskState() {
             },
             ...items,
         ]);
-    }
-
-    function switchRole(nextRole: Role) {
-        setRoleState(nextRole);
-
-        if (!canViewPage(page, nextRole)) {
-            router.replace(TODAY_PATH);
-            setDraft(null);
-            setPanel("details");
-        }
-
-        notify(`Preview role switched to ${nextRole}`);
     }
 
     async function signOut() {
@@ -345,18 +339,11 @@ function useFrontDeskState() {
             return;
         }
 
-        const matchingStaff = staff.find((item) => item.fullName === signedIn);
-        let staffId = "00000000-0000-4000-8000-000000000000";
-
-        if (matchingStaff) {
-            staffId = matchingStaff.id;
-        }
-
         const now = currentTimestamp();
         const paymentRecord = {
             id: createId("payment"),
             reservationId: before.id,
-            staffId,
+            staffId: member.id,
             method: payment.method,
             amount: payment.amount,
             referenceNo: payment.referenceNo,
@@ -462,6 +449,7 @@ function useFrontDeskState() {
         page,
         role,
         signedIn,
+        staffId: member.id,
         reservations,
         today,
         packages,
@@ -474,7 +462,6 @@ function useFrontDeskState() {
         bookingMode,
         reservationFilter,
         toast,
-        switchRole,
         signOut,
         openReservation,
         openBooking,
@@ -497,8 +484,13 @@ export type FrontDeskState = ReturnType<typeof useFrontDeskState>;
 
 const FrontDeskContext = createContext<FrontDeskState | null>(null);
 
-export function FrontDeskProvider({ children }: { children: ReactNode }) {
-    const state = useFrontDeskState();
+type FrontDeskProviderProps = {
+    staff: SignedInStaff;
+    children: ReactNode;
+};
+
+export function FrontDeskProvider({ staff, children }: FrontDeskProviderProps) {
+    const state = useFrontDeskState(staff);
 
     return (
         <FrontDeskContext.Provider value={state}>

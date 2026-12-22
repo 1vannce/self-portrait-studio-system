@@ -7,6 +7,7 @@ const actionMocks = vi.hoisted(() => ({
     getAllStaffAction: vi.fn(),
     deactivateStaffAction: vi.fn(),
     updateStaffAction: vi.fn(),
+    createStaffAction: vi.fn(),
 }));
 
 const frontDeskState = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const frontDeskState = vi.hoisted(() => ({
         role: "Admin",
         isLoading: false,
         signedIn: "Studio Staff",
+        staffId: "550e8400-e29b-41d4-a716-446655440000",
         notify: vi.fn(),
     },
 }));
@@ -64,6 +66,7 @@ describe("StaffAccountsView", () => {
             role: "Admin",
             isLoading: false,
             signedIn: "Studio Staff",
+        staffId: "550e8400-e29b-41d4-a716-446655440000",
             notify: vi.fn(),
         };
         actionMocks.getAllStaffAction.mockResolvedValue({
@@ -255,5 +258,87 @@ describe("StaffAccountsView", () => {
 
         expect(container.innerHTML).toBe("");
         expect(actionMocks.getAllStaffAction).not.toHaveBeenCalled();
+    });
+
+    it("creates a staff account and adds it to the table", async () => {
+        const created = {
+            ...activeStaffRecord,
+            id: "550e8400-e29b-41d4-a716-446655440009",
+            fullName: "New Hire",
+            email: "new.hire@example.com",
+        };
+        actionMocks.createStaffAction.mockResolvedValue({
+            success: true,
+            data: created,
+        });
+        render(<StaffAccountsView />);
+        await screen.findByText("Front Desk Staff");
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Add staff account" }),
+        );
+        fireEvent.change(screen.getByLabelText("Full name"), {
+            target: { value: created.fullName },
+        });
+        fireEvent.change(screen.getByLabelText("Email"), {
+            target: { value: created.email },
+        });
+        fireEvent.change(screen.getByLabelText("Password"), {
+            target: { value: "short" },
+        });
+        const dialog = screen.getByRole("dialog");
+        const form = dialog.querySelector("form");
+        if (!form) {
+            throw new Error("The staff editor has no form.");
+        }
+
+        fireEvent.submit(form);
+        expect(
+            await screen.findByText("Password must be at least 12 characters."),
+        ).toBeTruthy();
+        expect(actionMocks.createStaffAction).not.toHaveBeenCalled();
+
+        fireEvent.change(screen.getByLabelText("Password"), {
+            target: { value: "long-enough-password" },
+        });
+        fireEvent.submit(form);
+
+        expect(await screen.findByText("New Hire")).toBeTruthy();
+        expect(actionMocks.createStaffAction).toHaveBeenCalledWith({
+            fullName: created.fullName,
+            email: created.email,
+            role: "staff",
+            password: "long-enough-password",
+        });
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("edits a staff account and keeps the dialog open on a conflict", async () => {
+        actionMocks.updateStaffAction.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "A staff account with this email already exists.",
+        });
+        render(<StaffAccountsView />);
+        await screen.findByText("Front Desk Staff");
+
+        // Rows: the admin (you), Front Desk Staff, Former Staff.
+        fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+        expect(screen.queryByLabelText("Password")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        expect(
+            await screen.findByText(
+                "A staff account with this email already exists.",
+            ),
+        ).toBeTruthy();
+        expect(actionMocks.updateStaffAction).toHaveBeenCalledWith(
+            activeStaffRecord.id,
+            {
+                fullName: activeStaffRecord.fullName,
+                email: activeStaffRecord.email,
+                role: "staff",
+            },
+        );
     });
 });

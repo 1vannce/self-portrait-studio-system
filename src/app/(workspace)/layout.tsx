@@ -22,5 +22,5 @@ export default async function WorkspaceLayout({
         return <WorkspaceAuthError />;
     }
 
-    return <FrontDeskShell>{children}</FrontDeskShell>;
+    return <FrontDeskShell staff={auth.staff}>{children}</FrontDeskShell>;
 }

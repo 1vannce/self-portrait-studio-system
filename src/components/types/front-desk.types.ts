@@ -6,6 +6,8 @@ import type { ResponsePackageDTO } from "@/schemas/packages";
 import type { ResponseStaffDTO } from "@/schemas/staff";
 
 export type Role = "Staff" | "Admin";
+/** The staff member using the workspace, read from their session on the server. */
+export type SignedInStaff = Pick<ResponseStaffDTO, "id" | "fullName" | "role">;
 export type BookingMode = "walkin" | "reservation";
 
 export type NavItem = {
