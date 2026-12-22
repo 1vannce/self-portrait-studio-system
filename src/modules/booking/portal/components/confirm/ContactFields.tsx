@@ -89,5 +89,5 @@ function getEmailHelp(email: string, showEmailError: boolean): string {
         return "Email address is required.";
     }
 
-    return "We'll email your booking details and any edited photos here.";
+    return "The studio uses this to reach you and send your edited photos.";
 }

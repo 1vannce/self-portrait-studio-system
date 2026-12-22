@@ -21,18 +21,6 @@ export function isAdminPage(page: Page): boolean {
     return adminNavItems.some((item) => item.page === page);
 }
 
-export function getPageOverline(page: Page, role: Role): string {
-    if (page === "Today") {
-        return "FRONT DESK";
-    }
-
-    if (role === "Admin" && isAdminPage(page)) {
-        return "ADMIN";
-    }
-
-    return "WORKSPACE";
-}
-
 export function canViewPage(page: Page, role: Role): boolean {
     if (isAdminPage(page) && role !== "Admin") {
         return false;

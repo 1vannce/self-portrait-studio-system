@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import type { SignedInStaff } from "@/components/types/front-desk.types";
 import NewReservationDialog from "@/modules/reservations/components/NewReservationDialog";
 
-import Sidebar from "./Sidebar";
 import Toast from "./Toast";
 import TopHeader from "./TopHeader";
 import { FrontDeskProvider, useFrontDesk } from "./useFrontDesk";
+import WorkspaceBar from "./WorkspaceBar";
 
 function WorkspaceFrame({ children }: { children: ReactNode }) {
     const state = useFrontDesk();
@@ -36,7 +36,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
 
     return (
         <div className="app-shell">
-            <Sidebar
+            <WorkspaceBar
                 activePage={state.page}
                 role={state.role}
                 signedIn={state.signedIn}
@@ -45,7 +45,6 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
             <main className="main-area">
                 <TopHeader
                     page={state.page}
-                    role={state.role}
                     onOpenBooking={state.openBooking}
                 />
                 <div className="page-content">{children}</div>

@@ -13,12 +13,6 @@ function ScheduleSkeleton() {
     return (
         <div className="today-grid">
             <section className="card">
-                <div className="skeleton-schedule-header">
-                    <Skeleton style={{ width: "38%", height: 24 }} />
-                    <div className="skeleton-filter-row skeleton-filter-row-plain">
-                        <Skeleton className="skeleton-pill" />
-                    </div>
-                </div>
                 <div>
                     {tableRowKeys.map((key) => (
                         <div key={key} className="skeleton-schedule-row">
@@ -42,7 +36,6 @@ function ScheduleSkeleton() {
                                 <Skeleton className="skeleton-pill" />
                                 <Skeleton className="skeleton-pill" />
                             </div>
-                            <Skeleton style={{ width: 16, height: 16 }} />
                         </div>
                     ))}
                 </div>

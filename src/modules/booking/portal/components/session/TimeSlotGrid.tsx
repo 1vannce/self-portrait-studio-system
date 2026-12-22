@@ -22,9 +22,16 @@ type TimeSlotGridProps = {
     onTimeChange: (time: string) => void;
 };
 
-function getSlotStatus(selected: boolean, open: boolean): string {
+function getSlotStatus(
+    day: number | null,
+    selected: boolean,
+    open: boolean,
+): string {
+    if (day === null) {
+        return "Pick a day";
+    }
     if (!open) {
-        return "Booked";
+        return "Not open";
     }
     if (selected) {
         return "Selected";
@@ -80,7 +87,7 @@ export default function TimeSlotGrid({
                     const open =
                         day !== null && isBlockOpen(schedule, pack, day, start);
                     const selected = time === label;
-                    const status = getSlotStatus(selected, open);
+                    const status = getSlotStatus(day, selected, open);
 
                     return (
                         <button

@@ -66,7 +66,7 @@ export function formatDateTime(value: Date): string {
 export function formatHeaderDate(value: Date): string {
     const datePart = dateFormatter.format(value);
     const timePart = timeFormatter.format(value);
-    return `${datePart} · Now ${timePart}`;
+    return `${datePart}, ${timePart}`;
 }
 
 export function initialsOf(fullName: string): string {
@@ -82,4 +82,19 @@ export function isDimmedStatus(status: Reservation["status"]): boolean {
     }
 
     return false;
+}
+
+/** Who is coming, such as "2 people and 1 pet". */
+export function groupText(reservation: Pick<Reservation, "pax" | "pets">): string {
+    let people = `${reservation.pax} people`;
+    if (reservation.pax === 1) {
+        people = "1 person";
+    }
+    if (reservation.pets === 0) {
+        return people;
+    }
+    if (reservation.pets === 1) {
+        return `${people} and 1 pet`;
+    }
+    return `${people} and ${reservation.pets} pets`;
 }

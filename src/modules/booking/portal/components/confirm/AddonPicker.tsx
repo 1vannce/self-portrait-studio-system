@@ -19,7 +19,6 @@ export default function AddonPicker({
 }: AddonPickerProps) {
     return (
         <section className={styles.formSection}>
-            <p className={styles.eyebrow}>Make it yours</p>
             <h2>Add-ons</h2>
             <div className={styles.addonGrid}>
                 {addons.map((addon) => {

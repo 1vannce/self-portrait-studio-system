@@ -37,8 +37,8 @@ export default function ExtensionOption({
                 <strong>Extend with the next slot</strong>
                 <small>
                     Book {formatSlot(extensionStart)} too for a{" "}
-                    {pack.minutes * 2}-minute session, +{" "}
-                    {formatPeso(pack.price)}
+                    {pack.minutes * 2}-minute session. Adds{" "}
+                    {formatPeso(pack.price)}.
                 </small>
             </span>
         </label>

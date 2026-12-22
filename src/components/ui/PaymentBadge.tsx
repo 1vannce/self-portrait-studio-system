@@ -14,7 +14,7 @@ export default function PaymentBadge({
     const balance = totalCentavosOf(reservation) - paid;
 
     let label: string;
-    let kind: "paid" | "partial" | "unpaid";
+    let kind: "paid" | "partial" | "unpaid" | "later";
 
     if (balance <= 0) {
         label = "Paid";
@@ -24,7 +24,11 @@ export default function PaymentBadge({
         kind = "partial";
     } else {
         label = `Unpaid ${peso(balance)}`;
-        kind = "unpaid";
+        // Customers pay after the session, so nothing is overdue before then.
+        kind = "later";
+        if (reservation.status === "completed") {
+            kind = "unpaid";
+        }
     }
 
     return <span className={`badge pay-${kind}`}>{label}</span>;

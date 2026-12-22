@@ -8,7 +8,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import PaymentBadge from "@/components/ui/PaymentBadge";
 import Skeleton from "@/components/ui/Skeleton";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { formatDateTime, statusLabel } from "@/lib/format";
+import { formatDateTime, groupText, statusLabel } from "@/lib/format";
 import { getReservationsAction } from "@/modules/reservations/reservation.actions";
 import type { ReservationReadDTO } from "@/schemas";
 
@@ -52,7 +52,7 @@ function ReservationsTableSkeleton() {
                         <th>Code</th>
                         <th>Customer</th>
                         <th>Schedule</th>
-                        <th>Pax</th>
+                        <th>People</th>
                         <th>Status</th>
                         <th>Payment</th>
                         <th>Action</th>
@@ -202,7 +202,7 @@ export default function ReservationsView() {
                             <th>Code</th>
                             <th>Customer</th>
                             <th>Schedule</th>
-                            <th>Pax</th>
+                            <th>People</th>
                             <th>Status</th>
                             <th>Payment</th>
                             <th>Action</th>
@@ -224,8 +224,7 @@ export default function ReservationsView() {
                                     {formatDateTime(reservation.scheduledAt)}
                                 </td>
                                 <td>
-                                    {reservation.pax} pax · {reservation.pets}{" "}
-                                    pet
+                                    {groupText(reservation)}
                                 </td>
                                 <td>
                                     <StatusBadge
@@ -280,15 +279,6 @@ export default function ReservationsView() {
     return (
         <div className="reservations-grid">
             <section className="page-card card" aria-busy={isBusy}>
-                <header className="page-card-head">
-                    <div>
-                        <h2>Reservations</h2>
-                        <p>
-                            Review booking status, schedule, and remaining
-                            balance.
-                        </p>
-                    </div>
-                </header>
                 <div className="filter-row" aria-label="Filter reservations">
                     {filterOptions.map((option) => {
                         let buttonClass = "";

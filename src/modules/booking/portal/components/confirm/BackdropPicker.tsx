@@ -29,7 +29,6 @@ export default function BackdropPicker({
 }: BackdropPickerProps) {
     return (
         <section className={styles.formSection}>
-            <p className={styles.eyebrow}>Set the scene</p>
             <h2>Backdrop</h2>
             <p className={styles.sectionHelp}>{getHelp(allowsMultiple)}</p>
             <div className={styles.swatches}>
@@ -40,10 +39,11 @@ export default function BackdropPicker({
                             key={option.name}
                             type="button"
                             className={cx(isSelected && styles.selected)}
+                            aria-pressed={isSelected}
                             onClick={() => onToggle(option.name)}
                         >
                             <span style={{ background: option.color }}>
-                                {renderCheck(isSelected)}
+                                {renderCheck(isSelected, option.name)}
                             </span>
                             <small>{option.name}</small>
                         </button>
@@ -54,10 +54,14 @@ export default function BackdropPicker({
     );
 }
 
-function renderCheck(selected: boolean) {
+function renderCheck(selected: boolean, name: string) {
     if (!selected) {
         return null;
     }
 
-    return <Check size={16} />;
+    let color = "white";
+    if (name === "White" || name === "Gray") {
+        color = "black";
+    }
+    return <Check size={28} color={color} aria-hidden="true" />;
 }

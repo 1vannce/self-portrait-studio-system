@@ -148,7 +148,7 @@ describe("ReservationsView", () => {
         expect(await screen.findByText("Juan dela Cruz")).toBeTruthy();
         expect(screen.getByText("Maria Santos")).toBeTruthy();
         expect(screen.getByText("Solo/Duo")).toBeTruthy();
-        expect(screen.getByText("2 pax · 1 pet")).toBeTruthy();
+        expect(screen.getByText("2 people and 1 pet")).toBeTruthy();
         expect(screen.getByText("₱480.00 Balance")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: /^Completed/ }));

@@ -18,10 +18,9 @@ export default function PackageStep({
     return (
         <>
             <section className={styles.sessionIntro}>
-                <h2>Timeless memories begin here.</h2>
                 <p>
-                    Pick a session. You control the camera with a private
-                    remote, and photos are portrait orientation.
+                    You take the photos yourself with a remote, in a private
+                    room. Photos are in portrait orientation.
                 </p>
             </section>
             <div

@@ -45,7 +45,6 @@ const STUDIO: Omit<PortalStudio, "mapboxToken"> = {
         "Cebu City, 6000 Cebu",
     ],
     position: [10.3157, 123.8957],
-    mapProvider: "Mapbox",
 };
 
 const BACKDROP_SWATCHES: Record<(typeof BACKDROP_COLORS)[number], string> = {
