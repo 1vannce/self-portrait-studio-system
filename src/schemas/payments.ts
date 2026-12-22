@@ -29,6 +29,24 @@ export const CreatePaymentDTO = z.strictObject(
     { error: "Provide payment details using only the supported fields." },
 );
 
+// What staff enter. Who recorded it and when come from the server.
+export const RecordPaymentDTO = z
+    .strictObject(
+        {
+            reservationId: uuidSchema,
+            method: paymentMethodSchema,
+            amount: decimalMoneySchema.refine((amount) => Number(amount) > 0, {
+                error: "Enter an amount greater than zero.",
+            }),
+            referenceNo: referenceNoSchema,
+        },
+        { error: "Provide payment details using only the supported fields." },
+    )
+    .refine((payment) => payment.method !== "qrph" || payment.referenceNo, {
+        error: "Enter the QRPh reference number.",
+        path: ["referenceNo"],
+    });
+
 // UPDATE DTO
 export const UpdatePaymentDTO = z
     .strictObject(
@@ -59,5 +77,6 @@ export const ResponsePaymentDTO = z.object(
 );
 
 export type CreatePaymentDTO = z.infer<typeof CreatePaymentDTO>;
+export type RecordPaymentDTO = z.infer<typeof RecordPaymentDTO>;
 export type UpdatePaymentDTO = z.infer<typeof UpdatePaymentDTO>;
 export type ResponsePaymentDTO = z.infer<typeof ResponsePaymentDTO>;

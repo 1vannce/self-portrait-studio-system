@@ -1,0 +1,84 @@
+import "server-only";
+
+import { ActionError } from "@/lib/actions";
+import { RecordPaymentDTO, type ReservationReadDTO } from "@/schemas";
+
+import { formatCents, toCents } from "../booking/booking.rules";
+import { getReservationById } from "../reservations/reservation.service";
+import { insertPaymentRepo, type ReservationBill } from "./payment.repository";
+
+/** Total minus payments, in whole centavos. Never stored, always worked out. */
+export function balanceCentsOf(
+    bill: Omit<ReservationBill, "status" | "payments"> & {
+        payments: { amount: string }[];
+    },
+): number {
+    let balance = toCents(bill.packagePrice) + toCents(bill.overtimeCharge);
+    for (const addon of bill.addons) {
+        balance += toCents(addon.unitPrice) * addon.quantity;
+    }
+    for (const payment of bill.payments) {
+        balance -= toCents(payment.amount);
+    }
+    return balance;
+}
+
+/**
+ * Records a cash or QRPh payment on a completed reservation, up to its
+ * balance, and returns the updated reservation.
+ */
+export async function recordPayment(
+    input: RecordPaymentDTO,
+    actor: { actorId: string },
+    now: Date = new Date(),
+): Promise<ReservationReadDTO> {
+    const data = RecordPaymentDTO.parse(input);
+
+    const found = await insertPaymentRepo(
+        data,
+        (bill) => {
+            if (bill.status !== "completed") {
+                throw new ActionError(
+                    "CONFLICT",
+                    "Complete the session before recording a payment.",
+                );
+            }
+            // One transfer may cover both reservations of an extension, so a
+            // reference number is only refused twice on the same reservation.
+            const repeatsReference = bill.payments.some(
+                (payment) =>
+                    payment.referenceNo !== null &&
+                    payment.referenceNo === data.referenceNo,
+            );
+            if (repeatsReference) {
+                throw new ActionError(
+                    "CONFLICT",
+                    "This reservation already has a payment with that reference number.",
+                );
+            }
+            const balance = balanceCentsOf(bill);
+            if (balance <= 0) {
+                throw new ActionError(
+                    "CONFLICT",
+                    "This reservation is already paid in full.",
+                );
+            }
+            if (toCents(data.amount) > balance) {
+                throw new ActionError(
+                    "CONFLICT",
+                    `The balance is only ₱${formatCents(balance)}.`,
+                );
+            }
+        },
+        { actorId: actor.actorId, now },
+    );
+
+    let reservation: ReservationReadDTO | null = null;
+    if (found) {
+        reservation = await getReservationById(data.reservationId);
+    }
+    if (!reservation) {
+        throw new ActionError("NOT_FOUND", "Reservation not found.");
+    }
+    return reservation;
+}
