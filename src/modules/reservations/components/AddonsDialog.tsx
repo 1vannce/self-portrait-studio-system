@@ -139,6 +139,7 @@ export default function AddonsDialog({
                 <button
                     type="button"
                     className="button secondary"
+                    autoFocus
                     disabled={busy}
                     onClick={() => setToConfirm(null)}
                 >

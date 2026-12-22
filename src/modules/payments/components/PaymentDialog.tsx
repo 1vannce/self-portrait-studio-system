@@ -30,6 +30,9 @@ export default function PaymentDialog({
     onPaid,
 }: PaymentDialogProps) {
     const balance = totalCentavosOf(reservation) - paidCentavosOf(reservation);
+    // Kept from when the dialog opened. The list refreshes behind it, and a retry
+    // sent with the refreshed balance would save the same payment twice.
+    const [expectedBalance] = useState((balance / 100).toFixed(2));
     const [method, setMethod] = useState<RecordPaymentDTO["method"]>("cash");
     const [amount, setAmount] = useState((balance / 100).toFixed(2));
     const [referenceNo, setReferenceNo] = useState("");
@@ -42,7 +45,7 @@ export default function PaymentDialog({
             reservationId: reservation.id,
             method,
             amount: amount.trim(),
-            expectedBalance: (balance / 100).toFixed(2),
+            expectedBalance,
         };
         if (method === "qrph" && referenceNo.trim()) {
             payment.referenceNo = referenceNo.trim();
