@@ -1389,6 +1389,10 @@
 
 .doneScreen {
     padding-bottom: 48px;
+}
+
+/* Only the booked screen: the link notices share .doneScreen. */
+.bookedScreen {
     animation: riseIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
