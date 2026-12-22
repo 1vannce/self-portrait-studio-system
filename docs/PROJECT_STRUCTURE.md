@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservation reads, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. The Staff accounts, Packages and add-ons, and Audit log screens read and write server data; the Reservations screen reads server data and shows a read-only detail panel. The Today and Payments workspace screens still use client-side demo state, and staff-side reservation workflows (check-in, session timer, overtime, rescheduling, payment recording) are not implemented yet.
+> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservations, payments, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. Every staff workspace screen reads and writes server data, including walk-ins, check-in, the session timer with overtime, rescheduling, and payments. Payment reversals and automatic no-shows at closing are not implemented yet.
 
 ## The big picture
 
@@ -15,7 +15,7 @@ The Self Portrait Studio System is a web app for **OH MEDIA Studio**, a self-por
 | Billing | Payments recorded against reservations | `payments` |
 | Oversight | Append-only history of data changes and logins | `audit_logs` |
 
-The POS orders/receipts and inventory/supply tables from the original subsystem plan are not part of the current schema yet. `payments` exists as a table, but the payment service module and payment recording UI are still to be built.
+The POS orders/receipts and inventory/supply tables from the original subsystem plan are not part of the current schema yet. Staff record payments through `src/modules/payments/`; reversals are still to be built.
 
 It is one **Next.js** app. Pages and server code live in the same project. Supabase provides the database, login, and file storage.
 
@@ -94,9 +94,9 @@ src/
 │   │   └── portal/page.tsx    # "/portal": public customer portal, a thin wrapper around PortalView
 │   ├── (workspace)/           # Staff workspace, protected by layout.tsx
 │   │   ├── layout.tsx         # Server auth check (active staff) and FrontDeskShell wrapper
-│   │   ├── today/page.tsx     # "/today": today's schedule (client demo state)
-│   │   ├── reservations/page.tsx # "/reservations": live reservation list with read-only detail panel
-│   │   ├── payments/page.tsx  # "/payments": payments overview (client demo state)
+│   │   ├── today/page.tsx     # "/today": today's schedule and what to do next
+│   │   ├── reservations/page.tsx # "/reservations": every reservation, with the same reservation panel as Today
+│   │   ├── payments/page.tsx  # "/payments": balances to collect and recorded payments
 │   │   ├── packages/page.tsx  # "/packages": admin packages and add-ons, wired to server actions
 │   │   ├── staff/page.tsx     # "/staff": admin staff accounts, wired to server actions
 │   │   └── audit-log/page.tsx # "/audit-log": admin audit log, wired to server action
@@ -125,6 +125,7 @@ src/
 │   ├── booking/               # BOOKING DOMAIN AND PUBLIC PORTAL ("/portal?token=...")
 │   │   ├── booking.service.ts # Server-only booking creation and pricing
 │   │   ├── booking.repository.ts # Transactional reservation/customer/link updates + audit logs
+│   │   ├── booking.terms.ts   # Package checks, pricing, and reservation codes shared by the portal and front desk
 │   │   ├── booking.rules.ts   # Shared guest, backdrop, and pricing helpers
 │   │   └── portal/            # PUBLIC BOOKING PORTAL
 │   │       ├── portal.types.ts    # Portal view models and draft types (money in centavos)
@@ -137,7 +138,8 @@ src/
 │   │       ├── portal.schedule.ts # Slot, date, availability, and extension helpers
 │   │       ├── portal.module.css  # Scoped portal styles
 │   │       └── components/        # PortalView, PortalFlow, step components, shared portal UI
-│   └── reservations/          # Reservation read repository/service/actions and workspace Today/Reservations/Payments UI (Reservations reads live data; Today/Payments use demo state)
+│   ├── payments/              # Payment recording (locked balance check) and the Payments screen
+│   └── reservations/          # Reservation reads, front desk changes, reservation.rules.ts, and the Today/Reservations screens
 │
 ├── db/                        # DATABASE
 │   ├── schemas/               # One Drizzle table file per table, plus shared enums
@@ -174,7 +176,7 @@ src/
 │
 ├── components/
 │   ├── media/                 # Logo, studio portraits, and other shared images
-│   ├── shell/                 # FrontDeskShell, sidebar/header, navigation, role checks, useFrontDesk demo state
+│   ├── shell/                 # FrontDeskShell, sidebar/header, navigation, signed-in staff, useFrontDesk shared state
 │   ├── types/                 # Workspace UI types (reservations, currency, status, panels)
 │   └── ui/                    # Reusable UI: Button, BrandLogo, Progress, QuantityStepper, ConfirmDialog, Skeleton, and others
 │
@@ -202,8 +204,8 @@ src/
 | `/packages` (Packages and add-ons) | Server actions to Drizzle | Admin-only packages and add-ons panels with create/edit modals, deactivate/reactivate controls, and studio-wide overtime rule editor |
 | `/staff` (Staff accounts) | Server actions to Drizzle | Admin-only list, deactivate/reactivate |
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
-| `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination plus a read-only detail panel; no staff mutation controls yet |
-| `/today`, `/payments` | `useFrontDesk` client demo state | Not connected to the database yet; mutations are local only |
+| `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination, plus the shared reservation panel for every change |
+| `/today`, `/payments` | `getTodayReservationsAction`, `getReservationsAction`, `recordPaymentAction` | Live data; every change is checked and audited on the server |
 | `/portal?token=...` | Server loader + booking action | Real booking-link validation, catalog, availability, and booking creation |
 
 ## Follow one action: signing in
@@ -212,7 +214,7 @@ src/
 2. The login form calls `signInStaffAction` in `src/modules/staff/staff.auth.actions.ts`, which sends the email and password to Supabase Auth using the server client in `src/lib/server.ts`.
 3. Supabase checks the password and sets a session cookie. The action verifies the linked active `staff` row and records the login or failed login in `audit_logs`.
 4. On later requests, `src/proxy.ts` refreshes the session, and the workspace layout in `src/app/(workspace)/layout.tsx` calls `resolveWorkspaceAuth()`. That uses `requireActiveStaff()` in `src/lib/auth.ts` to resolve the Auth claim to an active `staff` row through `staff.auth_user_id`.
-5. Workspace server actions call `requireActiveStaff()` or `requireAdmin()` before reading or mutating data through Drizzle. The client role preview in `useFrontDesk` only hides or shows navigation; it is not authorization.
+5. Workspace server actions call `requireActiveStaff()` or `requireAdmin()` before reading or mutating data through Drizzle. The role in `useFrontDesk` comes from the session but only hides or shows navigation; it is not authorization.
 
 Staff sign-in accounts are created and updated through the server-only Admin API helper in `src/lib/supabase-admin.ts`, which requires `SUPABASE_SECRET_KEY`. The password is passed to Supabase Auth and is never stored in a database table. Sign-out currently clears the session without writing a logout audit entry.
 
@@ -249,7 +251,7 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 | Personal booking links | `src/modules/booking-links/` |
 | Botcake booking-link integration | `src/app/api/integrations/botcake/booking-link/route.ts` and `src/modules/messenger/` |
 | Admin packages, add-ons, staff, and audit screens | `src/app/(workspace)/`, `src/modules/package/`, `src/modules/addon/`, `src/modules/staff/`, `src/modules/audit-log/` |
-| Reservation list and detail reads | `src/modules/reservations/`, `src/modules/reservations/components/` |
+| Reservations, sessions, and payments | `src/modules/reservations/`, `src/modules/payments/` |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts`, `src/lib/supabase-admin.ts` |
 | Outside service settings | `src/lib/integrations/contracts.ts` |
 | Tests | `src/__tests__/` |

@@ -12,9 +12,9 @@ checks for each entity before moving on.
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Complete              |
-| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (booking creation and reads complete) |
-| 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Partially implemented (created during booking) |
-| 7     | Payment             | `payments`            | Reservation, Staff        | Not started           |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (automatic no-shows pending) |
+| 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Complete |
+| 7     | Payment             | `payments`            | Reservation, Staff        | In progress (reversals pending) |
 | 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
 
 Phases 2, 3, and 4 are independent roots and may be developed in parallel.
@@ -134,27 +134,22 @@ Table: `reservations` · Module: `src/modules/reservations/`
 
 - [x] Repository reads for the reservation list and detail by ID/code
   (`src/modules/reservations/reservation.repository.ts`)
-- [ ] Repository writes for staff-side status updates and session times
-  (transactional booking creation exists in `src/modules/booking/booking.repository.ts`)
-- [x] Service validation and output parsing for reservation reads
-- [ ] Service validation for customer, package, schedule, pax, pets, backdrop,
-  occasion, and status transitions (booking creation validates these; status
-  transitions are still pending)
+- [x] Repository writes for front desk reservations, status steps, session times,
+  and rescheduling, each with a row lock and an audit entry
+- [x] Service validation for customer, package, schedule, pax, pets, backdrop,
+  occasion, and status transitions
 - [x] Generate unique reservation code
 - [x] Copy package price, session length, and overtime terms into the reservation
   as a price snapshot
 - [x] Enforce opening hours (8:00 AM-6:00 PM, Asia/Manila), extensions, and
   non-overlapping time-slot availability transactionally
-- [ ] Validate allowed status transitions: confirmed, checked_in, in_session,
-  completed, cancelled, no_show
-- [ ] Record session start/end times and derive overtime charge
-- [x] Reservations workspace table reads live data and shows a read-only detail panel
-- [x] Staff-authorized server actions for reservation list and detail reads
-- [ ] Staff-authorized server actions for reservation mutations and workflows
-- [ ] Add focused tests for overbooking prevention, transitions, and snapshots
-  (overbooking and snapshot tests exist; read tests exist; transition tests are pending)
-- [x] Wire mutations into audit logging (booking creation writes audit entries;
-  future staff-side mutations must do the same)
+- [x] Validate allowed status transitions in `reservation.rules.ts`
+- [x] Record session start/end times and derive overtime charge
+- [x] Today and Reservations read live data and share one reservation panel
+- [x] Staff-authorized server actions for reservation reads and changes
+- [x] Focused tests for overbooking prevention, transitions, and snapshots
+- [x] Wire mutations into audit logging
+- [ ] Mark remaining confirmed reservations as no-shows at closing
 
 Rules:
 
@@ -167,16 +162,13 @@ Rules:
 
 Table: `reservation_addons` · Module: `src/modules/reservation-addon/`
 
-- [ ] Repository CRUD scoped to a reservation (list by reservation, create,
-  update quantity, remove before finalization if policy allows; rows are only
-  inserted inside the booking transaction)
-- [ ] Service validation for reservation/addon ownership and quantity limits
+- [x] Add, change, or take off an add-on on a reservation (quantity 0 takes it off)
 - [x] Copy addon unit price into the reservation add-on record at creation
-- [ ] Reject quantity changes above 1 when the addon disallows quantity
-  (booking creation clamps disallowed quantities to 1; update paths are pending)
-- [ ] Server actions/route handlers with authenticated staff/admin access
-- [ ] Add focused tests (booking tests cover creation pricing/rules only)
-- [ ] Wire mutations into audit logging (reservation add-ons are not audited separately yet)
+- [x] Reject quantity above 1 when the addon disallows quantity
+- [x] Refuse taking add-ons off after the session is completed
+- [x] Staff-authorized server action
+- [x] Add focused tests
+- [x] Wire mutations into audit logging
 
 Rules:
 
@@ -187,20 +179,17 @@ Rules:
 
 ## Phase 7: Payment
 
-Table: `payments` · Module: `src/modules/payment/`
+Table: `payments` · Module: `src/modules/payments/`
 
-Not started. The `/payments` workspace screen currently reads client demo state
-from `useFrontDesk`; no payment repository, service, or server actions exist.
-
-- [ ] Repository CRUD with list by reservation, get by ID, create, and
-  correction/reversal support
-- [ ] Service validation for reservation, recording staff, method, amount,
-  reference number, and paid-at time
-- [ ] Calculate reservation total and balance from snapshots, add-ons, overtime,
-  and payments; never store payment status
-- [ ] Server actions/route handlers with authenticated staff/admin access
-- [ ] Add focused tests for amount validation, balances, and reversal rules
-- [ ] Wire mutations into audit logging
+- [x] Record a payment with the reservation row locked
+- [x] Validate method, amount, QRPh reference number, and reservation status; the
+  recording staff and paid-at time come from the server
+- [x] Calculate total and balance from snapshots, add-ons, overtime, and
+  payments; payment status is never stored
+- [x] Staff-authorized server action
+- [x] Add focused tests for amounts, balances, and references
+- [x] Wire mutations into audit logging
+- [ ] Reversal or correction records (needs a studio policy and a migration)
 
 Rules:
 
@@ -220,16 +209,13 @@ In progress. The append-only repository (`insertAuditLogRepo`,
 - [ ] Append-only repository and service for creating and querying audit logs
   (repository and admin read action exist; service layer pending)
 - [x] Validate actor, action, table name, record ID, old/new values, and IP address
-- [ ] Record login, logout, and failed-login events separately from data changes
-  (login and failed login are recorded; logout is not yet)
+- [x] Record login, logout, and failed-login events separately from data changes
 - [x] Save audit entries in the same transaction as each data change
   (implemented for current staff, customer, package, add-on, and booking
   mutations; global overtime rule updates write one audit entry per changed
   package)
-- [ ] Integrate audit writes into staff, customer, package, addon, reservation,
-  reservation-addon, and payment mutation paths (staff, customer, package,
-  addon, reservation creation, and booking-link paths are wired; remaining
-  reservation, reservation-addon, and payment mutations do not exist yet)
+- [x] Integrate audit writes into staff, customer, package, addon, reservation,
+  reservation-addon, and payment mutation paths
 - [x] Restrict audit-log reads to authorized admins
 - [ ] Add tests ensuring audit records cannot be updated or deleted
 - [ ] Review RLS and storage policies across all exposed public tables

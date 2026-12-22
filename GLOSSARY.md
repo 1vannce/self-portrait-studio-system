@@ -71,7 +71,7 @@ A longer session made by reserving two or more back-to-back time slots at bookin
 _Avoid_: overtime, add time
 
 **Overtime**:
-Time a session runs past its package length, billed per overtime interval at the overtime rate.
+Time a session runs past its package length, billed for each full overtime interval at the overtime rate.
 _Avoid_: extension, extra time
 
 **Price snapshot**:
@@ -105,7 +105,7 @@ A cancellation or reschedule told to the studio less than 3 working days before 
 _Avoid_: late cancellation
 
 **No-show**:
-A confirmed reservation whose customer never arrived. The system sets it at closing. It is a final status.
+A confirmed reservation whose customer never arrived. Staff set it once the grace period has passed. It is a final status.
 _Avoid_: cancelled (they are different statuses)
 
 ## Payments
