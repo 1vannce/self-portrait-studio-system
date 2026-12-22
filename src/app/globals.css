@@ -1240,7 +1240,7 @@ tfoot td:last-child {
 }
 .modal-content {
     overflow-y: auto;
-    padding: 4px 24px 20px;
+    padding: 20px 24px;
 }
 .modal-footer {
     min-height: 72px;
@@ -2262,6 +2262,10 @@ h2,
     }
 }
 @media (max-width: 760px) {
+    .workspace-bar nav {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
     .workspace-account small {
         display: none;
     }

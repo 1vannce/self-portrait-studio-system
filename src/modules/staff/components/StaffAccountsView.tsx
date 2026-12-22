@@ -123,7 +123,6 @@ function StaffTableSkeleton() {
 export default function StaffAccountsView() {
     const state = useFrontDesk();
     const role = state.role;
-    const signedIn = state.signedIn;
     const signedInId = state.staffId;
     const notify = state.notify;
 
@@ -372,22 +371,16 @@ export default function StaffAccountsView() {
 
     return (
         <div className="admin-stack">
-            <div className="admin-note">
-                <strong>Staff accounts</strong>
-                <p>
-                    Deactivating an account hides it from the front desk without
-                    deleting its audit history.
-                </p>
-            </div>
-
             <section
                 className="page-card card staff-card"
                 aria-busy={isBusy}
             >
                 <header className="page-card-head">
                     <div>
-                        <h2>Staff accounts</h2>
-                        <p>Studio staff and administrator access.</p>
+                        <p>
+                            A deactivated account cannot sign in. Its audit
+                            history stays.
+                        </p>
                     </div>
                     <button
                         type="button"
@@ -399,9 +392,6 @@ export default function StaffAccountsView() {
                     </button>
                 </header>
                 <div className="staff-table-body">{staffContent}</div>
-                <div className="panel-hint">
-                    <Icon name="staff" /> Signed in as {signedIn}
-                </div>
             </section>
             {editorDialog}
         </div>

@@ -176,7 +176,8 @@ src/
 │
 ├── components/
 │   ├── media/                 # Logo, studio portraits, and other shared images
-│   ├── shell/                 # FrontDeskShell, sidebar/header, navigation, signed-in staff, useFrontDesk shared state
+│   ├── shell/                 # FrontDeskShell, WorkspaceBar (teal top bar), page header, navigation, useFrontDesk shared state
+│   │                          # Look: Montserrat headings, Hanken Grotesk text, brand teal; backdrop colours mark reservations
 │   ├── types/                 # Workspace UI types (reservations, currency, status, panels)
 │   └── ui/                    # Reusable UI: Button, BrandLogo, Progress, QuantityStepper, ConfirmDialog, Skeleton, and others
 │
