@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import Progress from "@/components/ui/Progress";
 
 import {
@@ -44,6 +46,12 @@ export default function DoneStep({ data, draft, confirmation }: DoneStepProps) {
         total = confirmation.total;
         codes = confirmation.codes;
     }
+
+    // The confirm form leaves the page scrolled down, which would open this
+    // screen with the celebration already out of view.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
 
     return (
         <main
