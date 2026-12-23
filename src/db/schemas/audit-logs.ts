@@ -10,6 +10,8 @@ import {
 import { auditAction } from "./enums";
 import { staff } from "./staff";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const auditLogs = pgTable(
     "audit_logs",
     {
@@ -28,4 +30,4 @@ export const auditLogs = pgTable(
             .notNull(),
     },
     (table) => [index("audit_logs_staff_id_idx").on(table.staffId)],
-);
+).enableRLS();

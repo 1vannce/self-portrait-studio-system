@@ -7,6 +7,8 @@ import {
     uuid,
 } from "drizzle-orm/pg-core";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const addons = pgTable("addons", {
     id: uuid("id").defaultRandom().primaryKey(),
     name: text("name").notNull(),
@@ -21,4 +23,4 @@ export const addons = pgTable("addons", {
     updatedAt: timestamp("updated_at", { withTimezone: true })
         .defaultNow()
         .notNull(),
-});
+}).enableRLS();

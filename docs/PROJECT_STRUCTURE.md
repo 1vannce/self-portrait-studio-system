@@ -54,6 +54,7 @@ self-portrait-studio-system/
 │   ├── 0006_reservation_hold_overlap.sql # Exclusion constraint: no overlapping held slots
 │   ├── 0007_booking_links.sql # Hashed-token booking links with RLS enabled
 │   ├── 0008_hesitant_johnny_blaze.sql # Messenger contacts, nullable customer mobile, link ownership check
+│   ├── 0009_enable_rls_remaining_tables.sql # RLS on the eight tables that did not have it
 │   └── meta/                  # Drizzle's record of migration history. Do not edit by hand.
 ├── docs/
 │   ├── README.md              # Index of the documents in this folder
@@ -195,7 +196,7 @@ src/
 - **Tables and enums** live in `src/db/schemas/`, one file per table. Shared enums are in `enums.ts`, and `src/db/schemas/index.ts` re-exports everything. `src/db/schema.ts` remains as a compatibility barrel for older imports.
 - **Zod DTOs** live separately in `src/schemas/`, one file per entity or topic. They are not derived from the tables; they define the input and output rules for operations.
 - **Migrations** are generated into `drizzle/` with `npm run db:generate` and applied with `npm run db:migrate`. Hand-written SQL (the hold-overlap exclusion constraint and the seed backfill) lives in migrations `0005` and `0006`.
-- **RLS status:** `blocked_dates`, `booking_links`, and `messenger_contacts` have RLS enabled with no policies, so the Supabase Data API cannot read or modify them while the server uses Drizzle as the table owner. The other tables still need reviewed RLS policies before any client-side Supabase access is enabled.
+- **RLS status:** every table has RLS enabled with no policies, so the publishable key and signed-in users cannot read or modify any row through the Supabase Data API while the server uses Drizzle as the table owner. Reviewed RLS policies are still needed before any client-side Supabase access is enabled.
 - **`updated_at`** has an insert default only. No update trigger is applied yet, so application update paths must set it explicitly.
 
 ## Current screen wiring

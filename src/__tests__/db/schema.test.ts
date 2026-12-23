@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { getTableName } from "drizzle-orm";
-import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { getTableName, is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -24,6 +24,7 @@ import {
     staffRole,
 } from "@/db/schemas";
 import * as compatibilityBarrel from "@/db/schema";
+import * as schemas from "@/db/schemas";
 import { STUDIO_SCHEDULE_CONFIG } from "@/db/studio-schedule";
 
 function columnsOf(table: PgTable) {
@@ -463,6 +464,20 @@ describe("Foreign keys", () => {
         expect(foreignKeysOf(customers)).toEqual([]);
         expect(foreignKeysOf(packages)).toEqual([]);
         expect(foreignKeysOf(addons)).toEqual([]);
+    });
+});
+
+describe("Row Level Security", () => {
+    it("is on with no policies for every table", () => {
+        const tables = Object.values(schemas)
+            .filter((value) => is(value, PgTable))
+            .map((table) => getTableConfig(table));
+
+        expect(tables).toHaveLength(11);
+        for (const table of tables) {
+            expect(table.enableRLS, table.name).toBe(true);
+            expect(table.policies, table.name).toEqual([]);
+        }
     });
 });
 

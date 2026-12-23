@@ -219,7 +219,8 @@ In progress. The append-only repository (`insertAuditLogRepo`,
 - [x] Restrict audit-log reads to authorized admins
 - [ ] Add tests ensuring audit records cannot be updated or deleted
 - [ ] Review RLS and storage policies across all exposed public tables
-  (RLS is enabled only on `blocked_dates`, `booking_links`, and `messenger_contacts`)
+  (RLS is enabled on every table with no policies; storage policies are not
+  reviewed yet)
 
 Rules:
 

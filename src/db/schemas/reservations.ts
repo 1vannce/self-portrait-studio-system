@@ -12,6 +12,8 @@ import { customers } from "./customers";
 import { reservationStatus } from "./enums";
 import { packages } from "./packages";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const reservations = pgTable(
     "reservations",
     {
@@ -58,7 +60,7 @@ export const reservations = pgTable(
         index("reservations_package_id_idx").on(table.packageId),
         index("reservations_scheduled_at_idx").on(table.scheduledAt),
     ],
-);
+).enableRLS();
 
 /**
  * Statuses whose reservation no longer holds its time slot.

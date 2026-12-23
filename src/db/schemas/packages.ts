@@ -10,6 +10,8 @@ import {
     uuid,
 } from "drizzle-orm/pg-core";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const packages = pgTable(
     "packages",
     {
@@ -47,4 +49,4 @@ export const packages = pgTable(
             sql`${table.includedPax} >= 1 AND ${table.includedPax} <= ${table.maxPax}`,
         ),
     ],
-);
+).enableRLS();

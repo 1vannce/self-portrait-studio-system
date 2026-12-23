@@ -64,6 +64,13 @@
       "when": 1797608054971,
       "tag": "0008_hesitant_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798013429232,
+      "tag": "0009_enable_rls_remaining_tables",
+      "breakpoints": true
     }
   ]
 }
