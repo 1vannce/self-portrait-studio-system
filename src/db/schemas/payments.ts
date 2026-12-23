@@ -11,6 +11,8 @@ import { paymentMethod } from "./enums";
 import { reservations } from "./reservations";
 import { staff } from "./staff";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const payments = pgTable(
     "payments",
     {
@@ -36,4 +38,4 @@ export const payments = pgTable(
         index("payments_reservation_id_idx").on(table.reservationId),
         index("payments_staff_id_idx").on(table.staffId),
     ],
-);
+).enableRLS();

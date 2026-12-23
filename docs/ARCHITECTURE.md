@@ -236,7 +236,7 @@ workspace screen for issuing customer links is not built yet.
 ## Current implementation state
 
 The Drizzle schema in `src/db/schemas/` is implemented across migrations
-`0000`–`0008`. It includes `staff` (linked to Supabase Auth), `customers`,
+`0000`–`0009`. It includes `staff` (linked to Supabase Auth), `customers`,
 `packages`, `addons`, `reservations`, `reservation_addons`, `payments`,
 `audit_logs`, `blocked_dates`, `booking_links`, and `messenger_contacts`.
 Constraints enforce quote-only package terms, included pax bounds, a single
@@ -262,11 +262,14 @@ new Messenger bookings appear. `useFrontDesk` holds only what screens share: the
 signed-in staff member, the selected reservation, the booking dialog, and the
 notification.
 
-RLS is enabled with no policies on `blocked_dates`, `booking_links`, and
-`messenger_contacts`, keeping them off the Supabase Data API while server code
-uses Drizzle as the table owner. Reviewed RLS policies for the remaining tables,
-and Storage policies, are still required before any client-side Supabase data
-access is enabled.
+RLS is enabled with no policies on every table. The publishable key and signed-in
+users therefore cannot read or change any row through the Supabase Data API,
+while server code uses Drizzle as the table owner, which RLS does not restrict.
+`SUPABASE_SECRET_KEY` bypasses RLS, so it stays server-only. `DATABASE_URL` must
+connect as the role that owns the tables (the role that ran the migrations); any
+other role without `BYPASSRLS` sees no rows. Reviewed RLS and Storage policies
+are still required before any client-side Supabase data access is enabled. A new
+table must call `.enableRLS()`; a schema test checks this.
 
 `updated_at` currently has a default for inserts only. No update trigger is
 applied; application update paths must set it explicitly.
@@ -290,10 +293,10 @@ Workspace pages resolve the active staff account on the server through
 account management, package/add-on management, and audit-log reads. Client-side
 role checks only control navigation and are never authorization.
 
-Most tables still need reviewed Row Level Security policies before any
-client-side Supabase data access is enabled. Policies must reflect the actual
-business role and ownership/tenant model. A policy for an update must include
-both `USING` and `WITH CHECK` predicates. Treat Storage object paths and
+No table has a Row Level Security policy yet, so client-side Supabase data
+access is closed. Add reviewed policies before opening it. Policies must reflect
+the actual business role and ownership/tenant model. A policy for an update must
+include both `USING` and `WITH CHECK` predicates. Treat Storage object paths and
 operational documents as user data and apply equivalent access controls to
 Storage policies.
 

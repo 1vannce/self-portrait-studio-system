@@ -11,6 +11,8 @@ import {
 import { addons } from "./addons";
 import { reservations } from "./reservations";
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const reservationAddons = pgTable(
     "reservation_addons",
     {
@@ -38,4 +40,4 @@ export const reservationAddons = pgTable(
         index("reservation_addons_reservation_id_idx").on(table.reservationId),
         index("reservation_addons_addon_id_idx").on(table.addonId),
     ],
-);
+).enableRLS();

@@ -8,6 +8,8 @@ const authUsers = auth.table("users", {
     id: uuid("id").primaryKey(),
 });
 
+// RLS is on with no policies, so the Supabase Data API cannot read or change
+// this table. The server reaches it through Drizzle as the table owner.
 export const staff = pgTable("staff", {
     id: uuid("id").defaultRandom().primaryKey(),
     authUserId: uuid("auth_user_id")
@@ -23,4 +25,4 @@ export const staff = pgTable("staff", {
     updatedAt: timestamp("updated_at", { withTimezone: true })
         .defaultNow()
         .notNull(),
-});
+}).enableRLS();

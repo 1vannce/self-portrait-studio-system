@@ -305,6 +305,7 @@ whether it is connected. A failed ping never stops the server.
    authorization model before editing the schema.
 2. Update the table file in `src/db/schemas/` and the matching Zod schema in
    `src/schemas/`, and update the ERD document if a rule or field changes.
+   A new table must call `.enableRLS()`.
 3. Generate a migration with `npm run db:generate`.
 4. Review the generated SQL carefully, including destructive operations,
    defaults, indexes, foreign keys, and RLS implications.
@@ -371,7 +372,7 @@ src/
 └── __tests__/                # Vitest tests
 
 docs/                         # ERD, architecture, progress checklist, agent guidance, and templates
-drizzle/                      # SQL migrations 0000-0008 and Drizzle metadata
+drizzle/                      # SQL migrations 0000-0009 and Drizzle metadata
 prompt/                       # Reusable prompts for AI-assisted development work
 drizzle.config.ts             # Drizzle Kit configuration
 components.json               # shadcn/ui configuration and Supabase registry
