@@ -5,6 +5,7 @@ import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
 import { getActiveAddons } from "../../addon/addon.service";
 import { getAvailabilityForRange } from "../../availability/availability.service";
 import { resolveBookingLink } from "../../booking-links/booking-links.service";
+import { hasUnfilledPlaceholder } from "../../messenger/messenger.rules";
 import { getActivePackages } from "../../package/package.service";
 import { getScheduleWindow, toPortalInitialData } from "./portal.data";
 import type { PortalInitialData } from "./portal.types";
@@ -58,8 +59,16 @@ export async function loadPortal(
         return { status: "unavailable" };
     }
 
+    // A contact saved before placeholders were filtered may still hold one, so
+    // ask for a name instead. A linked customer keeps the name on file, because
+    // booking ignores the name typed on a customer link.
+    let customerName = link.customerName;
+    if (link.customerId === null && hasUnfilledPlaceholder(customerName)) {
+        customerName = "";
+    }
+
     const data = toPortalInitialData({
-        customerName: link.customerName,
+        customerName,
         isMessengerContact: link.customerId === null,
         linkExpiresAt: link.expiresAt,
         now,

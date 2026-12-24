@@ -93,6 +93,40 @@ describe("loadPortal", () => {
         }
     });
 
+    it("asks for a name when a contact was saved with an unfilled placeholder", async () => {
+        mocks.resolveBookingLink.mockResolvedValue({
+            linkId: "00000010-0000-4000-8000-000000000001",
+            customerId: null,
+            messengerContactId: "00000010-0000-4000-8000-000000000002",
+            customerName: "{{user_full_name}}",
+            expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+        });
+
+        const result = await loadPortal(token, NOW);
+
+        expect(result.status).toBe("ready");
+        if (result.status === "ready") {
+            expect(result.data.customer.fullName).toBe("");
+        }
+    });
+
+    it("keeps the name on file for a linked customer", async () => {
+        mocks.resolveBookingLink.mockResolvedValue({
+            linkId: "00000010-0000-4000-8000-000000000001",
+            customerId: seed.customers[0].id,
+            messengerContactId: null,
+            customerName: "{{user_full_name}}",
+            expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+        });
+
+        const result = await loadPortal(token, NOW);
+
+        expect(result.status).toBe("ready");
+        if (result.status === "ready") {
+            expect(result.data.customer.fullName).toBe("{{user_full_name}}");
+        }
+    });
+
     it("treats a missing or repeated token as invalid without a lookup", async () => {
         expect(await loadPortal(undefined, NOW)).toEqual({ status: "invalid" });
         expect(await loadPortal([token, token], NOW)).toEqual({

@@ -5,6 +5,7 @@ import { BotcakeBookingLinkRequestDTO } from "@/schemas";
 
 import { issueBookingLink } from "../booking-links/booking-links.service";
 import { upsertMessengerContactRepo } from "./messenger.repository";
+import { hasUnfilledPlaceholder } from "./messenger.rules";
 
 export type MessengerBookingLink = {
     bookingUrl: string;
@@ -24,7 +25,7 @@ export async function issueMessengerBookingLink(
     const parsed = BotcakeBookingLinkRequestDTO.parse(input);
 
     let displayName: string | null = null;
-    if (parsed.displayName) {
+    if (parsed.displayName && !hasUnfilledPlaceholder(parsed.displayName)) {
         displayName = parsed.displayName;
     }
 
