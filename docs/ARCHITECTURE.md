@@ -213,7 +213,10 @@ contact. `POST /api/integrations/botcake/booking-link` is called by Botcake's
 `x-automation-secret` header. It upserts a row in `messenger_contacts`, issues a
 link through `issueBookingLink` for the linked customer or the contact, and
 returns `bookingUrl` and `expiresAt`. The route verifies the secret in constant
-time, validates the payload with Zod, and rate-limits per IP and PSID.
+time, validates the payload with Zod, and rate-limits per IP and PSID. A display
+name that still holds an unfilled Botcake code, such as `{{user_full_name}}`,
+counts as no name: a name already saved is kept, and a contact with none is
+asked for one at the confirm step.
 
 Issuing a link does not revoke the owner's earlier open links. Botcake fills its
 reply from a saved custom field, so a reply can carry the previous link, and a

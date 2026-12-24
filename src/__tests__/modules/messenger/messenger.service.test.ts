@@ -79,6 +79,30 @@ describe("Messenger booking link service", () => {
         );
     });
 
+    it.each(["{{user_full_name}}", " {{ user_full_name }} ", "Ana {{last_name}}"])(
+        "treats the unfilled name %j as no name and still issues a link",
+        async (displayName) => {
+            mocks.upsertMessengerContactRepo.mockResolvedValue({
+                id: contactId,
+                psid: "12345",
+                displayName: null,
+                customerId: null,
+            });
+
+            const result = await issueMessengerBookingLink(
+                { psid: "12345", displayName },
+                now,
+            );
+
+            expect(mocks.upsertMessengerContactRepo).toHaveBeenCalledWith({
+                psid: "12345",
+                displayName: null,
+                now,
+            });
+            expect(result.bookingUrl).toContain("/portal?token=");
+        },
+    );
+
     it("rejects a malformed payload before touching the database", async () => {
         await expect(
             issueMessengerBookingLink({ psid: "" }, now),
