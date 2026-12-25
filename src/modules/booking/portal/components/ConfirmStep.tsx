@@ -71,8 +71,13 @@ export default function ConfirmStep({
     const sessionPrice = getSessionPrice(pack, draft.extended);
     const sessionMinutes = getSessionMinutes(pack, draft.extended);
     const total = getBookingTotal(pack, draft, data.addons);
+    // A time someone else took is cleared while this step stays open.
+    const hasSchedule = draft.day !== null && draft.time !== "";
     const submitDisabled =
-        !draft.name.trim() || !emailValid || draft.backdrops.length === 0;
+        !hasSchedule ||
+        !draft.name.trim() ||
+        !emailValid ||
+        draft.backdrops.length === 0;
 
     useEffect(() => {
         return () => {
@@ -151,7 +156,9 @@ export default function ConfirmStep({
     }
 
     let hint = `Total ${formatPeso(total)}`;
-    if (!emailValid) {
+    if (!hasSchedule) {
+        hint = "Go back and pick a time to continue";
+    } else if (!emailValid) {
         hint = "Add your email to continue";
     } else if (draft.backdrops.length === 0) {
         hint = "Choose a backdrop to continue";

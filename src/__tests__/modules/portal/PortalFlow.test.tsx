@@ -299,6 +299,36 @@ describe("submitting", () => {
         expect(button("Continue").disabled).toBe(true);
     });
 
+    it("keeps the booking closed after a taken time is cleared", async () => {
+        submit.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "That time was just taken.",
+        });
+        renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        confirmBooking();
+
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toBe("That time was just taken.");
+        click("Go back");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        expect(button("Confirm booking").disabled).toBe(true);
+        expect(
+            screen.getByText("Go back and pick a time to continue"),
+        ).toBeTruthy();
+
+        // The missing time comes before the other hints.
+        type(/Email address/, "");
+        expect(
+            screen.getByText("Go back and pick a time to continue"),
+        ).toBeTruthy();
+        expect(screen.queryByText("Add your email to continue")).toBeNull();
+    });
+
     it("stays on the page with the draft kept after another error", async () => {
         submit.mockResolvedValue({
             success: false,
