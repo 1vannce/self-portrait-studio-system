@@ -216,7 +216,9 @@ returns `bookingUrl` and `expiresAt`. The route verifies the secret in constant
 time, validates the payload with Zod, and rate-limits per IP and PSID. A display
 name that still holds an unfilled Botcake code, such as `{{user_full_name}}`,
 counts as no name: a name already saved is kept, and a contact with none is
-asked for one at the confirm step.
+asked for one at the confirm step. A PSID that still holds a code, such as
+`{{psid}}`, is refused with a 400 and no link, because everyone sent that way
+would share one contact.
 
 Issuing a link does not revoke the owner's earlier open links. Botcake fills its
 reply from a saved custom field, so a reply can carry the previous link, and a

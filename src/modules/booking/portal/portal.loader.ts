@@ -1,11 +1,11 @@
 import "server-only";
 
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
+import { hasUnfilledPlaceholder } from "@/schemas";
 
 import { getActiveAddons } from "../../addon/addon.service";
 import { getAvailabilityForRange } from "../../availability/availability.service";
 import { resolveBookingLink } from "../../booking-links/booking-links.service";
-import { hasUnfilledPlaceholder } from "../../messenger/messenger.rules";
 import { getActivePackages } from "../../package/package.service";
 import { getScheduleWindow, toPortalInitialData } from "./portal.data";
 import type { PortalInitialData } from "./portal.types";
