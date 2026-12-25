@@ -19,8 +19,9 @@ packages and add-ons, and every data change is written to an audit log.
 > workspace shell are in place. The public customer booking portal is complete:
 > it validates personal booking links, loads real packages, add-ons, and
 > availability, and submits bookings with server-side pricing. The Botcake
-> booking-link endpoint issues portal links for Messenger contacts. Every
-> staff workspace screen reads and writes server data: reservations and walk-ins,
+> booking-link endpoint issues portal links for Messenger contacts, and staff
+> create links for existing customers. Every staff workspace screen reads and
+> writes server data: reservations and walk-ins,
 > check-in, the session timer with overtime, rescheduling, payments, packages,
 > add-ons, staff accounts, and the audit log. Payment reversals and automatic
 > no-shows at closing are not implemented yet.
@@ -203,7 +204,7 @@ set of variable names without secrets.
 | `DATABASE_URL`                         | Server and Drizzle Kit | For database commands/queries | PostgreSQL connection string; never expose to the browser                 |
 | `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`      | Browser                | Optional                      | Public Mapbox token for the portal map; without it the address fallback is shown |
 | `NEXT_PUBLIC_MESSENGER_URL`            | Browser                | Optional                      | Messenger handoff link for the Custom Package and success screen; defaults to `https://m.me/` |
-| `APP_URL`                              | Server                 | For Messenger booking links   | Public HTTPS origin used to build `/portal?token=...` links               |
+| `APP_URL`                              | Server                 | For booking links             | Public HTTPS origin used to build `/portal?token=...` links               |
 | `BOTCAKE_AUTOMATION_SECRET`            | Server                 | For Messenger booking links   | Shared secret Botcake sends in `x-automation-secret`; never expose to the browser |
 | `BOTCAKE_BASE_URL`                     | Server                 | When Botcake outbound API is used | Provider endpoint                                                      |
 | `BOTCAKE_API_KEY`                      | Server                 | When Botcake outbound API is used | Provider secret                                                        |
@@ -267,8 +268,9 @@ Messenger contact, issues a fresh 24-hour personal portal link, and returns
 contact books by entering a name and email in the portal; no mobile number is
 required.
 
-Booking links are currently issued by that Botcake endpoint; a staff workspace
-screen for issuing links to existing customers is not built yet.
+Staff can also create a link for an existing customer on the **Booking links**
+screen (`/booking-links`). The app shows the link once, and staff copy it and
+send it themselves.
 
 ### Supabase client usage
 
@@ -325,7 +327,7 @@ hand. Do not apply unreviewed or destructive changes to shared databases.
 src/
 ├── app/                      # App Router pages, layouts, and route handlers
 │   ├── (public)/portal/      # "/portal": thin wrapper for the public booking portal
-│   ├── (workspace)/          # Staff workspace: today, reservations, payments, packages, blocked-dates, staff, audit-log
+│   ├── (workspace)/          # Staff workspace: today, reservations, payments, booking-links, packages, blocked-dates, staff, audit-log
 │   ├── api/health/           # Liveness endpoint
 │   ├── api/integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 │   └── auth/                 # Login page and auth callback
@@ -341,7 +343,7 @@ src/
 │   ├── blocked-dates/        # Admin screen and actions to block and unblock dates
 │   ├── booking/              # Booking service, repository, rules, and public portal
 │   │   └── portal/           # Public portal flow, loader, actions, helpers, and components
-│   ├── booking-links/        # Hashed-token personal booking links
+│   ├── booking-links/        # Hashed-token personal booking links and the staff screen
 │   ├── customers/            # Customer CRUD, validation, and actions
 │   ├── messenger/            # Messenger contacts and Botcake booking-link handling
 │   ├── package/              # Package CRUD, rules, actions, and admin panel

@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dbMocks = vi.hoisted(() => ({
     select: vi.fn(),
     insert: vi.fn(),
+    transaction: vi.fn(),
 }));
+const insertAuditLogRepo = vi.hoisted(() => vi.fn());
 
-vi.mock("@/db", () => ({
-    getDb: () => ({ select: dbMocks.select, insert: dbMocks.insert }),
+vi.mock("@/db", () => ({ getDb: () => dbMocks }));
+vi.mock("@/modules/audit-log/audit-log.repository", () => ({
+    insertAuditLogRepo,
 }));
 
 import {
@@ -16,6 +19,8 @@ import {
 
 const now = new Date("2026-12-17T04:00:00.000Z");
 const ownerId = "11111111-1111-4111-8111-111111111111";
+const staffId = "22222222-2222-4222-8222-222222222222";
+const linkId = "33333333-3333-4333-8333-333333333333";
 
 function selectReturning(rows: unknown[]) {
     return () => ({
@@ -119,8 +124,46 @@ describe("Booking link repository", () => {
                 expiresAt: now,
                 createdByStaffId: null,
             });
+            expect(insertAuditLogRepo).not.toHaveBeenCalled();
         },
     );
+
+    it("audits a link staff create, in the same transaction and without the hash", async () => {
+        const tx = {
+            insert: () => ({
+                values: () => ({
+                    returning: () => Promise.resolve([{ id: linkId }]),
+                }),
+            }),
+        };
+        dbMocks.select.mockImplementation(selectReturning([{ id: ownerId }]));
+        dbMocks.transaction.mockImplementation(
+            (run: (executor: typeof tx) => Promise<void>) => run(tx),
+        );
+
+        await insertBookingLinkRepo({
+            customerId: ownerId,
+            tokenHash: "hash",
+            expiresAt: now,
+            createdByStaffId: staffId,
+        });
+
+        expect(dbMocks.insert).not.toHaveBeenCalled();
+        expect(insertAuditLogRepo).toHaveBeenCalledWith(
+            {
+                staffId,
+                action: "create",
+                tableName: "booking_links",
+                recordId: linkId,
+                oldValues: null,
+                newValues: {
+                    customerId: ownerId,
+                    expiresAt: now.toISOString(),
+                },
+            },
+            tx,
+        );
+    });
 
     it("refuses to issue a link for a customer that does not exist", async () => {
         dbMocks.select.mockImplementation(selectReturning([]));
