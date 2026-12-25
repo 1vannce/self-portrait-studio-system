@@ -17,6 +17,8 @@ type ConfirmationDialogProps = {
     open: boolean;
     closing: boolean;
     processing: boolean;
+    /** False once the chosen time is cleared, so it can't be sent again. */
+    hasSchedule: boolean;
     pack: PortalPackage;
     schedule: PortalSchedule;
     email: string;
@@ -53,6 +55,7 @@ export default function ConfirmationDialog({
     open,
     closing,
     processing,
+    hasSchedule,
     pack,
     schedule,
     email,
@@ -129,7 +132,7 @@ export default function ConfirmationDialog({
                 <button
                     type="button"
                     className={styles.primaryButton}
-                    disabled={processing}
+                    disabled={processing || !hasSchedule}
                     onClick={onConfirm}
                     aria-busy={processing}
                 >

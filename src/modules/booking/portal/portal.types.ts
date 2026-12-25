@@ -46,6 +46,8 @@ export type PortalAddon = {
     name: string;
     price: number;
     sub: string;
+    /** What the price is charged per, such as "session" or "photo". */
+    unit: string;
 };
 
 export type PortalBackdrop = {

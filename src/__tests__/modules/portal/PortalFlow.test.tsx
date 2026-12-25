@@ -190,6 +190,21 @@ describe("guests and add-ons", () => {
         click(/All Session Raw Soft Copies/);
         expect(screen.getByText("Total ₱500")).toBeTruthy();
     });
+
+    it("notes when an advance edit will arrive, only while it is picked", () => {
+        const note = "Advance edits are emailed within 3 working days.";
+        renderFlow();
+        goToConfirm();
+
+        click(/All Session Raw Soft Copies/);
+        expect(screen.queryByText(note)).toBeNull();
+
+        click(/Advance Photo Edit/);
+        expect(screen.getByText(note)).toBeTruthy();
+
+        click(/Advance Photo Edit/);
+        expect(screen.queryByText(note)).toBeNull();
+    });
 });
 
 describe("required contact fields", () => {
@@ -297,6 +312,64 @@ describe("submitting", () => {
             "false",
         );
         expect(button("Continue").disabled).toBe(true);
+    });
+
+    it("keeps the booking closed after a taken time is cleared", async () => {
+        submit.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "That time was just taken.",
+        });
+        renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        confirmBooking();
+
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toBe("That time was just taken.");
+        click("Go back");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+        expect(button("Confirm booking").disabled).toBe(true);
+        expect(
+            screen.getByText("Go back and pick a time to continue"),
+        ).toBeTruthy();
+
+        // The missing time comes before the other hints.
+        type(/Email address/, "");
+        expect(
+            screen.getByText("Go back and pick a time to continue"),
+        ).toBeTruthy();
+        expect(screen.queryByText("Add your email to continue")).toBeNull();
+    });
+
+    it("closes the dialog's confirm button after a taken time", async () => {
+        submit.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "That time was just taken.",
+        });
+        renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        confirmBooking();
+
+        const alert = await screen.findByRole("alert");
+        const dialog = within(screen.getByRole("dialog"));
+        const confirm = dialog.getByRole<HTMLButtonElement>("button", {
+            name: "Confirm booking",
+        });
+        expect(confirm.disabled).toBe(true);
+        fireEvent.click(confirm);
+
+        expect(alert.textContent).toBe("That time was just taken.");
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(
+            dialog.getByRole<HTMLButtonElement>("button", { name: "Go back" })
+                .disabled,
+        ).toBe(false);
     });
 
     it("stays on the page with the draft kept after another error", async () => {
