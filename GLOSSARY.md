@@ -51,7 +51,7 @@ The number of people a package price covers, such as 2 for Solo/Duo and 4 for Sq
 _Avoid_: free pax, base pax
 
 **Blocked date**:
-A date the studio is closed, such as a holiday or a team event an admin blocks. No reservation can start on it.
+A date the studio is closed, such as a holiday or a team event an admin blocks. No new reservation can start on it; reservations made before it was blocked stay until staff reschedule or cancel them.
 _Avoid_: closed day, holiday (used alone)
 
 **Occasion**:
@@ -129,7 +129,7 @@ _Avoid_: billing status
 ## Records
 
 **Deactivate**:
-Hide a package, add-on, or staff account by setting it inactive. Records are never hard deleted.
+Hide a package, add-on, or staff account by setting it inactive. Records are never hard deleted, except that unblocking a blocked date removes its row and keeps it in the audit log.
 _Avoid_: delete, archive
 
 **Audit log**:

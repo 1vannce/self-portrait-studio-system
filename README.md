@@ -325,7 +325,7 @@ hand. Do not apply unreviewed or destructive changes to shared databases.
 src/
 ├── app/                      # App Router pages, layouts, and route handlers
 │   ├── (public)/portal/      # "/portal": thin wrapper for the public booking portal
-│   ├── (workspace)/          # Staff workspace: today, reservations, payments, packages, staff, audit-log
+│   ├── (workspace)/          # Staff workspace: today, reservations, payments, packages, blocked-dates, staff, audit-log
 │   ├── api/health/           # Liveness endpoint
 │   ├── api/integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 │   └── auth/                 # Login page and auth callback
@@ -338,6 +338,7 @@ src/
 │   ├── addon/                # Add-on CRUD, rules, actions, and admin panel
 │   ├── audit-log/            # Append-only audit repository, admin read action, and view
 │   ├── availability/         # Blocked dates and held-slot availability
+│   ├── blocked-dates/        # Admin screen and actions to block and unblock dates
 │   ├── booking/              # Booking service, repository, rules, and public portal
 │   │   └── portal/           # Public portal flow, loader, actions, helpers, and components
 │   ├── booking-links/        # Hashed-token personal booking links

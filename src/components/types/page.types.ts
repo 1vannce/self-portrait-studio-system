@@ -3,5 +3,6 @@ export type Page =
     | "Reservations"
     | "Payments"
     | "Packages"
+    | "Blocked dates"
     | "Staff accounts"
     | "Audit log";
