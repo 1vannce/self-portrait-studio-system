@@ -94,7 +94,9 @@ export default function StartTimePicker({
     if (!state.day) {
         return (
             <div>
-                <p className="field-error">{state.error}</p>
+                <p className="field-error" role="alert">
+                    {state.error}
+                </p>
                 <button
                     type="button"
                     className="button secondary"
