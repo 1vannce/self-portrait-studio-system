@@ -2246,7 +2246,7 @@ h2,
     font-size: 15px;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1440px) {
     .workspace-bar {
         flex-wrap: wrap;
         gap: 0 16px;

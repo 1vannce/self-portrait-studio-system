@@ -100,6 +100,7 @@ src/
 │   │   ├── payments/page.tsx  # "/payments": balances to collect and recorded payments
 │   │   ├── booking-links/page.tsx # "/booking-links": create a booking link for an existing customer
 │   │   ├── packages/page.tsx  # "/packages": admin packages and add-ons, wired to server actions
+│   │   ├── blocked-dates/page.tsx # "/blocked-dates": admin dates the studio is closed
 │   │   ├── staff/page.tsx     # "/staff": admin staff accounts, wired to server actions
 │   │   └── audit-log/page.tsx # "/audit-log": admin audit log, wired to server action
 │   ├── auth/
@@ -122,6 +123,7 @@ src/
 │   ├── addon/                 # Add-on repository/service/rules/actions and admin panel
 │   ├── audit-log/             # Append-only repository, admin-only read action, AuditLogView
 │   ├── availability/          # Availability service/repository using blocked dates and held slots
+│   ├── blocked-dates/         # Blocked dates repository, service, admin-only actions, and BlockedDatesView
 │   ├── booking-links/         # Hashed 24-hour personal booking links, and the staff Booking links screen
 │   ├── messenger/             # Messenger contacts and Botcake booking-link service
 │   ├── booking/               # BOOKING DOMAIN AND PUBLIC PORTAL ("/portal?token=...")
@@ -251,10 +253,10 @@ Staff sign-in accounts are created and updated through the server-only Admin API
 | The login flow and workspace auth | `src/app/auth/`, `src/proxy.ts`, `src/lib/auth.ts`, `src/lib/workspace-auth.ts` |
 | The public booking portal | `src/app/(public)/portal/page.tsx` and `src/modules/booking/portal/` |
 | Booking creation and pricing | `src/modules/booking/` |
-| Availability and blocked dates | `src/modules/availability/` and `src/db/studio-schedule.ts` |
+| Availability and blocked dates | `src/modules/availability/`, `src/modules/blocked-dates/`, and `src/db/studio-schedule.ts` |
 | Personal booking links | `src/modules/booking-links/` |
 | Botcake booking-link integration | `src/app/api/integrations/botcake/booking-link/route.ts` and `src/modules/messenger/` |
-| Admin packages, add-ons, staff, and audit screens | `src/app/(workspace)/`, `src/modules/package/`, `src/modules/addon/`, `src/modules/staff/`, `src/modules/audit-log/` |
+| Admin packages, add-ons, blocked dates, staff, and audit screens | `src/app/(workspace)/`, `src/modules/package/`, `src/modules/addon/`, `src/modules/blocked-dates/`, `src/modules/staff/`, `src/modules/audit-log/` |
 | Reservations, sessions, and payments | `src/modules/reservations/`, `src/modules/payments/` |
 | Supabase connection code | `src/lib/client.ts`, `src/lib/server.ts`, `src/lib/supabase-admin.ts` |
 | Outside service settings | `src/lib/integrations/contracts.ts` |
