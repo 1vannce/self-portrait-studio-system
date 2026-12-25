@@ -256,6 +256,7 @@ export default function ConfirmStep({
                 open={showConfirmation}
                 closing={closingConfirmation}
                 processing={processing}
+                hasSchedule={hasSchedule}
                 pack={pack}
                 schedule={data.schedule}
                 email={draft.email}

@@ -344,6 +344,34 @@ describe("submitting", () => {
         expect(screen.queryByText("Add your email to continue")).toBeNull();
     });
 
+    it("closes the dialog's confirm button after a taken time", async () => {
+        submit.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "That time was just taken.",
+        });
+        renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        confirmBooking();
+
+        const alert = await screen.findByRole("alert");
+        const dialog = within(screen.getByRole("dialog"));
+        const confirm = dialog.getByRole<HTMLButtonElement>("button", {
+            name: "Confirm booking",
+        });
+        expect(confirm.disabled).toBe(true);
+        fireEvent.click(confirm);
+
+        expect(alert.textContent).toBe("That time was just taken.");
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(
+            dialog.getByRole<HTMLButtonElement>("button", { name: "Go back" })
+                .disabled,
+        ).toBe(false);
+    });
+
     it("stays on the page with the draft kept after another error", async () => {
         submit.mockResolvedValue({
             success: false,
