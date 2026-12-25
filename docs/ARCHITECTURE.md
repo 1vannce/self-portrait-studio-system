@@ -316,16 +316,19 @@ Storage policies.
 `POST /api/cron/no-shows` every day around 9:00 PM Asia/Manila. That is 3 hours
 after closing, so staff can first check in bookings they forgot, because a
 no-show cannot be undone or paid. The route checks
-`Authorization: Bearer <CRON_SECRET>` in constant time. Without `CRON_SECRET` it
-answers 503 and changes nothing, so the job stays off until the secret is set
-and the app is redeployed.
+`Authorization: Bearer <CRON_SECRET>` in constant time. Without a
+`CRON_SECRET` of 16 or more characters it answers 503 and changes nothing, so
+the job stays off until the secret is set and the app is redeployed. Vercel
+Schedules is in beta, so check its docs if the job stops running.
 
 `markClosingNoShows()` finds reservations still `confirmed` that started before
 the last closing time that has passed. It covers the last 7 days, because Vercel
 does not retry a failed run and can miss one; older bookings are left alone. It
 skips dates in `blocked_dates`. It also skips a booking whose customer was
 checked in for another booking that day, such as the first half of an extension;
-staff settle that one by hand.
+staff settle that one by hand. Staff must check in the original
+booking: one held under a separate customer record does not protect it, even with
+the same name.
 
 Each reservation goes through the same locked `mark_no_show` step staff use, in
 its own transaction with its audit entry, whose `staff_id` is null and shows as

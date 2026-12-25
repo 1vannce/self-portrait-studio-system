@@ -14,15 +14,17 @@ function jsonResponse(
 
 /**
  * Marks missed bookings as no-shows. The `closing-no-shows` schedule in
- * vercel.json calls it each day after closing. Without CRON_SECRET it changes
- * nothing, so the job stays off until the secret is set.
+ * vercel.json calls it each day after closing. Without a CRON_SECRET of
+ * 16 or more characters it changes nothing, so the job stays off until then.
  */
 export async function POST(request: Request): Promise<Response> {
     let expectedSecret: string;
     try {
         expectedSecret = getCronSecret();
     } catch {
-        console.error("Closing no-shows are off: CRON_SECRET is not set");
+        console.error(
+            "Closing no-shows are off: CRON_SECRET is missing or too short",
+        );
         return jsonResponse({ error: "The schedule is not configured." }, 503);
     }
 

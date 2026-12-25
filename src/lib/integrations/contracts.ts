@@ -54,12 +54,13 @@ export function getBotcakeAutomationSecret(): string {
 
 /**
  * Shared secret Vercel sends as a bearer token when it runs a schedule. A
- * route that a schedule calls must check it, because the route is public.
+ * route that a schedule calls must check it, because the route is public. A
+ * short value is refused, since anyone could guess it.
  */
 export function getCronSecret(): string {
   const value = process.env.CRON_SECRET?.trim();
-  if (!value) {
-    throw new Error("CRON_SECRET is required.");
+  if (!value || value.length < 16) {
+    throw new Error("CRON_SECRET must be at least 16 characters.");
   }
   return value;
 }

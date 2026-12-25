@@ -43,12 +43,15 @@ describe("POST /api/cron/no-shows", () => {
         vi.restoreAllMocks();
     });
 
-    it("changes nothing while CRON_SECRET is not set", async () => {
-        vi.stubEnv("CRON_SECRET", "");
-        const response = await run("Bearer ");
-        expect(response.status).toBe(503);
-        expect(mocks.markClosingNoShows).not.toHaveBeenCalled();
-    });
+    it.each(["", "short-secret"])(
+        "changes nothing while CRON_SECRET is %j",
+        async (value) => {
+            vi.stubEnv("CRON_SECRET", value);
+            const response = await run(`Bearer ${value}`);
+            expect(response.status).toBe(503);
+            expect(mocks.markClosingNoShows).not.toHaveBeenCalled();
+        },
+    );
 
     it.each([undefined, "Bearer wrong", secret])(
         "refuses the authorization header %j",

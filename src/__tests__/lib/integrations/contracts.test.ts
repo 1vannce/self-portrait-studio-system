@@ -64,11 +64,15 @@ describe("Integration config resolvers", () => {
     );
   });
 
-  it("getCronSecret trims the value and throws when it is blank", async () => {
+  it("getCronSecret trims the value and throws when it is under 16 characters", async () => {
     const { getCronSecret } = await import("@/lib/integrations/contracts");
-    process.env.CRON_SECRET = " cron-secret ";
-    expect(getCronSecret()).toBe("cron-secret");
-    process.env.CRON_SECRET = " ";
-    expect(() => getCronSecret()).toThrow("CRON_SECRET is required.");
+    process.env.CRON_SECRET = " cron-secret-1234 ";
+    expect(getCronSecret()).toBe("cron-secret-1234");
+    for (const value of [" ", " cron-secret-123 "]) {
+      process.env.CRON_SECRET = value;
+      expect(() => getCronSecret()).toThrow(
+        "CRON_SECRET must be at least 16 characters.",
+      );
+    }
   });
 });
