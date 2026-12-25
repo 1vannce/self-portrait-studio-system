@@ -7,6 +7,7 @@ export const workspaceNavItems: NavItem[] = [
     { page: "Today", href: TODAY_PATH, icon: "today" },
     { page: "Reservations", href: "/reservations", icon: "reservations" },
     { page: "Payments", href: "/payments", icon: "payments" },
+    { page: "Booking links", href: "/booking-links", icon: "mail" },
 ];
 
 export const adminNavItems: NavItem[] = [

@@ -74,7 +74,7 @@ export default function ContactFields({
 
 function nameHelp(namePrefilled: boolean): string {
     if (namePrefilled) {
-        return "Prefilled from your Messenger profile.";
+        return "Prefilled with the name we have for you.";
     }
 
     return "Use the name we should put on your booking.";

@@ -98,6 +98,7 @@ src/
 │   │   ├── today/page.tsx     # "/today": today's schedule and what to do next
 │   │   ├── reservations/page.tsx # "/reservations": every reservation, with the same reservation panel as Today
 │   │   ├── payments/page.tsx  # "/payments": balances to collect and recorded payments
+│   │   ├── booking-links/page.tsx # "/booking-links": create a booking link for an existing customer
 │   │   ├── packages/page.tsx  # "/packages": admin packages and add-ons, wired to server actions
 │   │   ├── staff/page.tsx     # "/staff": admin staff accounts, wired to server actions
 │   │   └── audit-log/page.tsx # "/audit-log": admin audit log, wired to server action
@@ -121,7 +122,7 @@ src/
 │   ├── addon/                 # Add-on repository/service/rules/actions and admin panel
 │   ├── audit-log/             # Append-only repository, admin-only read action, AuditLogView
 │   ├── availability/          # Availability service/repository using blocked dates and held slots
-│   ├── booking-links/         # Hashed 24-hour personal booking links
+│   ├── booking-links/         # Hashed 24-hour personal booking links, and the staff Booking links screen
 │   ├── messenger/             # Messenger contacts and Botcake booking-link service
 │   ├── booking/               # BOOKING DOMAIN AND PUBLIC PORTAL ("/portal?token=...")
 │   │   ├── booking.service.ts # Server-only booking creation and pricing
@@ -208,6 +209,7 @@ src/
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
 | `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination, plus the shared reservation panel for every change |
 | `/today`, `/payments` | `getTodayReservationsAction`, `getReservationsAction`, `recordPaymentAction` | Live data; every change is checked and audited on the server |
+| `/booking-links` | `getAllCustomersAction`, `createCustomerBookingLinkAction` | Active-staff customer search; creates a link that staff copy and send themselves |
 | `/portal?token=...` | Server loader + booking action | Real booking-link validation, catalog, availability, and booking creation |
 
 ## Follow one action: signing in

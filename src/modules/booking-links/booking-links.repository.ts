@@ -8,6 +8,7 @@ import { ActionError } from "@/lib/actions";
 import { getDb, type DbTransaction } from "@/db";
 import { bookingLinks, customers, messengerContacts } from "@/db/schemas";
 import { timestampSchema, uuidSchema } from "@/schemas";
+import { insertAuditLogRepo } from "../audit-log/audit-log.repository";
 
 const linkRowSchema = z.object({
     linkId: uuidSchema,
@@ -34,6 +35,9 @@ export type InsertBookingLinkRepoInput = {
  * they expire or one of them is used: a customer who sends "Book Now" twice
  * may open either message, and Botcake can deliver the previous link.
  * `markBookingLinkUsedRepo` closes the rest once one of them books.
+ *
+ * A customer link that staff create also writes an audit entry in the same
+ * transaction. The entry never holds the token or its hash.
  */
 export async function insertBookingLinkRepo(
     input: InsertBookingLinkRepoInput,
@@ -51,11 +55,36 @@ export async function insertBookingLinkRepo(
             throw new ActionError("NOT_FOUND", "Customer not found.");
         }
 
-        await db.insert(bookingLinks).values({
+        const values = {
             customerId: input.customerId,
             tokenHash,
             expiresAt,
             createdByStaffId,
+        };
+        if (createdByStaffId === null) {
+            await db.insert(bookingLinks).values(values);
+            return;
+        }
+
+        await db.transaction(async (tx) => {
+            const [link] = await tx
+                .insert(bookingLinks)
+                .values(values)
+                .returning({ id: bookingLinks.id });
+            await insertAuditLogRepo(
+                {
+                    staffId: createdByStaffId,
+                    action: "create",
+                    tableName: "booking_links",
+                    recordId: link.id,
+                    oldValues: null,
+                    newValues: {
+                        customerId: values.customerId,
+                        expiresAt: expiresAt.toISOString(),
+                    },
+                },
+                tx,
+            );
         });
         return;
     }
