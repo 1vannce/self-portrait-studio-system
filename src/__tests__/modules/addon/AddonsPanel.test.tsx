@@ -123,7 +123,9 @@ describe("AddonsPanel", () => {
             );
         });
         expect(actionMocks.updateAddonAction).not.toHaveBeenCalled();
-        expect(screen.getAllByText("Reactivate")).toHaveLength(2);
+        await waitFor(() => {
+            expect(screen.getAllByText("Reactivate")).toHaveLength(2);
+        });
         expect(notify).toHaveBeenCalledWith("Extra print deactivated");
     });
 
@@ -145,7 +147,9 @@ describe("AddonsPanel", () => {
             );
         });
         expect(actionMocks.deactivateAddonAction).not.toHaveBeenCalled();
-        expect(screen.getAllByText("Deactivate")).toHaveLength(2);
+        await waitFor(() => {
+            expect(screen.getAllByText("Deactivate")).toHaveLength(2);
+        });
         expect(notify).toHaveBeenCalledWith("USB copy reactivated");
     });
 

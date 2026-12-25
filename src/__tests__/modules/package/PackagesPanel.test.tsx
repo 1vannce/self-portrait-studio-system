@@ -167,7 +167,9 @@ describe("PackagesPanel", () => {
             );
         });
         expect(actionMocks.updatePackageAction).not.toHaveBeenCalled();
-        expect(screen.getAllByText("Reactivate")).toHaveLength(2);
+        await waitFor(() => {
+            expect(screen.getAllByText("Reactivate")).toHaveLength(2);
+        });
         expect(notify).toHaveBeenCalledWith("Solo/Duo deactivated");
     });
 
@@ -189,7 +191,9 @@ describe("PackagesPanel", () => {
             );
         });
         expect(actionMocks.deactivatePackageAction).not.toHaveBeenCalled();
-        expect(screen.getAllByText("Deactivate")).toHaveLength(2);
+        await waitFor(() => {
+            expect(screen.getAllByText("Deactivate")).toHaveLength(2);
+        });
         expect(notify).toHaveBeenCalledWith("Squad reactivated");
     });
 
@@ -495,8 +499,10 @@ describe("PackagesPanel", () => {
                 },
             );
         });
-        expect(await screen.findByText("Custom Package")).toBeTruthy();
-        expect(notify).toHaveBeenCalledWith("Custom Package updated");
+        await waitFor(() => {
+            expect(notify).toHaveBeenCalledWith("Custom Package updated");
+        });
+        expect(screen.getByText("Custom Package")).toBeTruthy();
     });
 
     it("shows validation errors and cross-field pax errors without calling create", async () => {

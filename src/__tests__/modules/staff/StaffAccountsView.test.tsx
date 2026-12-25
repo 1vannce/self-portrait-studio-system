@@ -148,10 +148,12 @@ describe("StaffAccountsView", () => {
             );
         });
         expect(actionMocks.updateStaffAction).not.toHaveBeenCalled();
+        await waitFor(() => {
+            expect(
+                screen.getAllByRole("button", { name: "Reactivate" }),
+            ).toHaveLength(2);
+        });
         expect(notify).toHaveBeenCalledWith("Front Desk Staff deactivated");
-        expect(
-            screen.getAllByRole("button", { name: "Reactivate" }),
-        ).toHaveLength(2);
     });
 
     it("reactivates an inactive staff member through the update action", async () => {
@@ -174,7 +176,9 @@ describe("StaffAccountsView", () => {
             );
         });
         expect(actionMocks.deactivateStaffAction).not.toHaveBeenCalled();
-        expect(notify).toHaveBeenCalledWith("Former Staff reactivated");
+        await waitFor(() => {
+            expect(notify).toHaveBeenCalledWith("Former Staff reactivated");
+        });
     });
 
     it("shows an error with retry and reloads on retry", async () => {
