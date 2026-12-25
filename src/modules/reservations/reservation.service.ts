@@ -39,6 +39,8 @@ import {
 } from "./reservation.rules";
 
 type StaffActor = { actorId: string };
+/** The app itself, such as the closing job. The audit log shows it as System. */
+type SystemActor = { actorId: null };
 
 const slotTakenMessage = "That time is no longer open. Pick another time.";
 const notFoundMessage = "Reservation not found.";
@@ -197,13 +199,13 @@ export async function createStaffReservation(
     }
 }
 
-/** Checks in, starts, completes, cancels, or marks a reservation as a no-show. */
-export async function takeReservationStep(
+/** Saves one status step with its audit entry, or throws and changes nothing. */
+export async function applyReservationStep(
     id: string,
     step: ReservationStep,
-    actor: StaffActor,
-    now: Date = new Date(),
-): Promise<ReservationRead> {
+    actor: StaffActor | SystemActor,
+    now: Date,
+): Promise<void> {
     const reservationId = uuidSchema.parse(id);
     const found = await changeReservationRepo(
         reservationId,
@@ -237,6 +239,17 @@ export async function takeReservationStep(
     if (!found) {
         throw new ActionError("NOT_FOUND", notFoundMessage);
     }
+}
+
+/** Checks in, starts, completes, cancels, or marks a reservation as a no-show. */
+export async function takeReservationStep(
+    id: string,
+    step: ReservationStep,
+    actor: StaffActor,
+    now: Date = new Date(),
+): Promise<ReservationRead> {
+    const reservationId = uuidSchema.parse(id);
+    await applyReservationStep(reservationId, step, actor, now);
     return reloadReservation(reservationId);
 }
 

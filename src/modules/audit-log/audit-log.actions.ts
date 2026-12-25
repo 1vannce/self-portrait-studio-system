@@ -5,7 +5,7 @@ import { z } from "zod";
 import { handleActionError, validationFailure, type ActionResult } from "@/lib/actions";
 import { requireAdmin } from "@/lib/auth";
 import { ResponseAuditLogDTO } from "@/schemas";
-import { getAuditLogsRepo } from "./audit-log.repository";
+import { getAuditLogs } from "./audit-log.service";
 
 const paginationSchema = z.strictObject({
     limit: z.number().int().min(1).max(100).default(50),
@@ -25,7 +25,7 @@ export async function getAuditLogsAction(input: {
 
         return {
             success: true,
-            data: await getAuditLogsRepo(parsed.data.limit, parsed.data.offset),
+            data: await getAuditLogs(parsed.data.limit, parsed.data.offset),
         };
     } catch (error) {
         return handleActionError(error, {

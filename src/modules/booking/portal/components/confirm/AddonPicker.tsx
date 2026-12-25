@@ -6,6 +6,9 @@ import type { PortalAddon } from "../../portal.types";
 import { cx } from "../../portal.utils";
 import styles from "../../portal.module.css";
 
+/** The advance photo edit is the add-on charged per photo. */
+const ADVANCE_EDIT_UNIT = "photo";
+
 type AddonPickerProps = {
     addons: PortalAddon[];
     selectedIds: string[];
@@ -17,6 +20,11 @@ export default function AddonPicker({
     selectedIds,
     onToggle,
 }: AddonPickerProps) {
+    const hasAdvanceEdit = addons.some(
+        (addon) =>
+            addon.unit === ADVANCE_EDIT_UNIT && selectedIds.includes(addon.id),
+    );
+
     return (
         <section className={styles.formSection}>
             <h2>Add-ons</h2>
@@ -39,7 +47,7 @@ export default function AddonPicker({
                     );
                 })}
             </div>
-            {renderEditNote(selectedIds.includes("edit"))}
+            {renderEditNote(hasAdvanceEdit)}
         </section>
     );
 }

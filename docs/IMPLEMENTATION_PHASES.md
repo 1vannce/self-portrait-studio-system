@@ -12,7 +12,7 @@ checks for each entity before moving on.
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Complete              |
-| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (automatic no-shows pending) |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Complete              |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Complete |
 | 7     | Payment             | `payments`, `payment_reversals` | Reservation, Staff | Built (studio to confirm the reversal rules) |
 | 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
@@ -149,7 +149,8 @@ Table: `reservations` · Module: `src/modules/reservations/`
 - [x] Staff-authorized server actions for reservation reads and changes
 - [x] Focused tests for overbooking prevention, transitions, and snapshots
 - [x] Wire mutations into audit logging
-- [ ] Mark remaining confirmed reservations as no-shows at closing
+- [x] Mark remaining confirmed reservations as no-shows at closing
+  (`src/modules/reservations/no-show.service.ts`; off until `CRON_SECRET` is set)
 
 Rules:
 
@@ -203,25 +204,29 @@ Rules:
 
 Table: `audit_logs` · Module: `src/modules/audit-log/`
 
-In progress. The append-only repository (`insertAuditLogRepo`,
-`getAuditLogsRepo`) and admin read action exist; there is no separate
-`src/modules/audit-log/audit-log.service.ts` yet.
+In progress. The admin read action goes through `audit-log.service.ts`. Data
+changes still write their entry inside the module's transaction with
+`insertAuditLogRepo`; sign-in events are written on a best-effort basis. The
+RLS review is open.
 
-- [ ] Append-only repository and service for creating and querying audit logs
-  (repository and admin read action exist; service layer pending)
+- [x] Append-only repository and service for creating and querying audit logs
+  (data-change writes use the repository inside each transaction, sign-in
+  events are written on a best-effort basis, and reads use the service)
 - [x] Validate actor, action, table name, record ID, old/new values, and IP address
 - [x] Record login, logout, and failed-login events separately from data changes
-- [x] Save audit entries in the same transaction as each data change
+- [ ] Save audit entries in the same transaction as each data change
   (implemented for current staff, customer, package, add-on, and booking
   mutations; global overtime rule updates write one audit entry per changed
-  package)
+  package; booking links issued without a staff member, booking link use and
+  revocation, and Messenger contact updates write no entry)
 - [x] Integrate audit writes into staff, customer, package, addon, reservation,
   reservation-addon, and payment mutation paths
 - [x] Restrict audit-log reads to authorized admins
-- [ ] Add tests ensuring audit records cannot be updated or deleted
+- [x] Add tests ensuring audit records cannot be updated or deleted
+  (they check the source code; the database itself does not block it)
 - [ ] Review RLS and storage policies across all exposed public tables
-  (RLS is enabled on every table with no policies; storage policies are not
-  reviewed yet)
+  (RLS is enabled on every table with no policies; the app uses no Supabase
+  Storage, so there are no storage policies to review)
 
 Rules:
 
@@ -271,7 +276,11 @@ for existing customers on the Booking links screen.
 - [ ] Every public table exposed through Supabase has reviewed RLS policies with
   both `USING` and `WITH CHECK` on updates
 - [ ] Storage assets are private and served through authorized signed URLs
+  (not applicable today: the app uses no Supabase Storage)
 - [ ] Audit logging is transactional across all mutation paths
+  (staff changes save their entry in the same transaction; booking links issued
+  without a staff member, booking link use and revocation, and Messenger
+  contact updates write no entry)
 - [ ] Financial, inventory, reservation, and audit invariants have tests
 - [ ] `npm run lint`, `npm run test:run`, and `npm run build` pass
 - [x] `docs/ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md`, and this checklist

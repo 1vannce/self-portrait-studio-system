@@ -9,6 +9,7 @@ import {
     gte,
     inArray,
     lt,
+    notInArray,
     sql,
 } from "drizzle-orm";
 
@@ -19,6 +20,7 @@ import {
     packages,
     paymentReversals,
     payments,
+    RELEASED_RESERVATION_STATUSES,
     reservationAddons,
     reservations,
 } from "@/db/schemas";
@@ -153,6 +155,39 @@ export async function listReservationsRepo(range?: {
         .orderBy(desc(reservations.scheduledAt), desc(reservations.id));
 
     return loadReservationReads(db, rows);
+}
+
+export type HeldReservation = Pick<
+    ReservationRow,
+    "id" | "customerId" | "scheduledAt" | "status"
+>;
+
+/**
+ * Reservations starting from `from` up to, not including, `to`, earliest
+ * first, without cancelled ones and no-shows.
+ */
+export async function listHeldReservationsRepo(
+    from: Date,
+    to: Date,
+): Promise<HeldReservation[]> {
+    return getDb()
+        .select({
+            id: reservations.id,
+            customerId: reservations.customerId,
+            scheduledAt: reservations.scheduledAt,
+            status: reservations.status,
+        })
+        .from(reservations)
+        .where(
+            and(
+                gte(reservations.scheduledAt, from),
+                lt(reservations.scheduledAt, to),
+                notInArray(reservations.status, [
+                    ...RELEASED_RESERVATION_STATUSES,
+                ]),
+            ),
+        )
+        .orderBy(asc(reservations.scheduledAt), asc(reservations.id));
 }
 
 export async function getReservationByIdRepo(
@@ -383,12 +418,13 @@ function toAuditValue(value: unknown): unknown {
 /**
  * Changes a reservation based on its current state. `decide` gets the locked
  * row and returns the new values, or throws to leave it unchanged. Returns
- * false when the reservation does not exist.
+ * false when the reservation does not exist. A null `actorId` records the
+ * system as the actor.
  */
 export async function changeReservationRepo(
     id: string,
     decide: (current: ReservationRow) => ReservationChanges,
-    context: StaffMutationContext,
+    context: { actorId: string | null; now: Date },
 ): Promise<boolean> {
     return getDb().transaction(async (tx) => {
         const current = await lockReservationRepo(tx, id);

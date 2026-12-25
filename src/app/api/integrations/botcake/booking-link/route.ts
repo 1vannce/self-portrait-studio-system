@@ -1,7 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-
 import { getBotcakeAutomationSecret } from "@/lib/integrations/contracts";
 import { createRateLimiter, getClientIp } from "@/lib/rate-limit";
+import { secretMatches } from "@/lib/secret-matches";
 import { BotcakeBookingLinkRequestDTO } from "@/schemas";
 
 import { issueMessengerBookingLink } from "@/modules/messenger/messenger.service";
@@ -27,17 +26,6 @@ function jsonResponse(
         status,
         headers: { "Cache-Control": "no-store" },
     });
-}
-
-function secretMatches(expected: string, provided: string | null): boolean {
-    if (!provided) {
-        return false;
-    }
-
-    // Hash both values so the comparison is fixed-length and timing-safe.
-    const expectedHash = createHash("sha256").update(expected).digest();
-    const providedHash = createHash("sha256").update(provided).digest();
-    return timingSafeEqual(expectedHash, providedHash);
 }
 
 export async function POST(request: Request): Promise<Response> {
