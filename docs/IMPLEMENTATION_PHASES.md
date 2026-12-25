@@ -208,13 +208,15 @@ changes still write their entry inside the module's transaction with
 RLS review is open.
 
 - [x] Append-only repository and service for creating and querying audit logs
-  (writes use the repository inside each transaction; reads use the service)
+  (data-change writes use the repository inside each transaction, sign-in
+  events are written on a best-effort basis, and reads use the service)
 - [x] Validate actor, action, table name, record ID, old/new values, and IP address
 - [x] Record login, logout, and failed-login events separately from data changes
-- [x] Save audit entries in the same transaction as each data change
+- [ ] Save audit entries in the same transaction as each data change
   (implemented for current staff, customer, package, add-on, and booking
   mutations; global overtime rule updates write one audit entry per changed
-  package)
+  package; booking links issued without a staff member, booking link use and
+  revocation, and Messenger contact updates write no entry)
 - [x] Integrate audit writes into staff, customer, package, addon, reservation,
   reservation-addon, and payment mutation paths
 - [x] Restrict audit-log reads to authorized admins
