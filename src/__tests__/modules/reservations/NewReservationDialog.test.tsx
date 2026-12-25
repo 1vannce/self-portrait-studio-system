@@ -16,6 +16,8 @@ const soloId = "550e8400-e29b-41d4-a716-446655440001";
 const squadId = "550e8400-e29b-41d4-a716-446655440002";
 const personId = "550e8400-e29b-41d4-a716-446655440003";
 const usbId = "550e8400-e29b-41d4-a716-446655440004";
+const kidId = "550e8400-e29b-41d4-a716-446655440005";
+const petId = "550e8400-e29b-41d4-a716-446655440006";
 
 const options = {
     packages: [
@@ -42,6 +44,20 @@ const options = {
             name: "Extra Person",
             price: "150.00",
             unit: "person",
+            allowsQuantity: true,
+        },
+        {
+            id: kidId,
+            name: "Extra Kid",
+            price: "80.00",
+            unit: "kid",
+            allowsQuantity: true,
+        },
+        {
+            id: petId,
+            name: "Extra Pet",
+            price: "60.00",
+            unit: "pet",
             allowsQuantity: true,
         },
         {
@@ -176,6 +192,20 @@ describe("NewReservationDialog", () => {
                 addons: [],
             }),
         );
+    });
+
+    it("prices extra kids and pets into the total", async () => {
+        await show();
+        click("Remove Adults");
+        click("Add Kids");
+        click("Add Kids");
+        click("Add Kids");
+        click("Add Pets");
+        click("Add Pets");
+        click("Add Pets");
+
+        // 500 for the package, one extra kid, and one pet past the free two.
+        expect(total()).toContain("₱640.00");
     });
 
     it("does not save without a start time", async () => {

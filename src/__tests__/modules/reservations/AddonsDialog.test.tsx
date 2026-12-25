@@ -162,6 +162,24 @@ describe("AddonsDialog", () => {
         expect(actionMocks.setReservationAddonAction).not.toHaveBeenCalled();
     });
 
+    it("bills an add-on on a completed session once it is confirmed", async () => {
+        show({
+            status: "completed",
+            addOns: [line(printId, "Extra Print", 1, "40.00")],
+        });
+        await loaded();
+        fireEvent.click(button("Add Extra Print"));
+        fireEvent.click(button("Add to bill"));
+
+        await waitFor(() =>
+            expect(onChanged).toHaveBeenCalledWith(reservation),
+        );
+        expect(actionMocks.setReservationAddonAction).toHaveBeenCalledWith(id, {
+            addonId: printId,
+            quantity: 2,
+        });
+    });
+
     it("shows why a change was refused and stays open", async () => {
         actionMocks.setReservationAddonAction.mockResolvedValue({
             success: false,
