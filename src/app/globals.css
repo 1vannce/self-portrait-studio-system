@@ -972,6 +972,14 @@ tfoot td:last-child {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.booking-links-card {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+.booking-links-search {
+    width: min(100%, 320px);
+}
 .staff-actions {
     display: flex;
     gap: 8px;
@@ -2240,7 +2248,7 @@ h2,
     font-size: 15px;
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1440px) {
     .workspace-bar {
         flex-wrap: wrap;
         gap: 0 16px;
@@ -2274,6 +2282,9 @@ h2,
     .workspace-bar nav {
         flex-wrap: wrap;
         overflow: visible;
+    }
+    .workspace-bar ul {
+        flex-wrap: wrap;
     }
     .workspace-account small {
         display: none;

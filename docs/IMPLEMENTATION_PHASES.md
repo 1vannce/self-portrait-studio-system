@@ -238,8 +238,8 @@ Route: `/portal` · Module: `src/modules/booking/portal/`
 Phase 1 (public UI) and Phase 2 (real data and booking submission) are
 complete, and the Botcake booking-link endpoint issues links for Messenger
 contacts. The `booking_links` and `messenger_contacts` migrations must be
-applied to each database before customers can use the portal. A staff workspace
-screen for issuing booking links to existing customers is not built yet.
+applied to each database before customers can use the portal. Staff create links
+for existing customers on the Booking links screen.
 
 - [x] Thin public wrapper at `src/app/(public)/portal/page.tsx`
 - [x] Add `/portal` to the proxy allowlist while keeping workspace routes protected
@@ -261,6 +261,7 @@ screen for issuing booking links to existing customers is not built yet.
 - [x] Add rate limiting, token-safe logging, conflict handling, and real
   confirmation details
 - [x] Add production metadata/header safeguards and portal action tests
+- [x] Add the staff Booking links screen for existing customers
 
 ## Final release gate
 

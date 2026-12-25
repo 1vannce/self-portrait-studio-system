@@ -92,7 +92,7 @@ client to overwrite stock counts without recording the reason and actor.
 src/
 ├── app/                    # App Router pages, layouts, and route handlers
 │   ├── (public)/portal/    # "/portal": thin public booking portal route wrapper
-│   ├── (workspace)/        # Staff workspace routes: today, reservations, payments, packages, blocked-dates, staff, audit-log
+│   ├── (workspace)/        # Staff workspace routes: today, reservations, payments, booking-links, packages, blocked-dates, staff, audit-log
 │   ├── auth/               # Login page and auth callback
 │   └── api/
 │       ├── health/         # Liveness endpoint
@@ -110,7 +110,7 @@ src/
 │   ├── audit-log/          # Append-only repository, admin read action, and view
 │   ├── availability/       # Blocked-date and held-slot availability
 │   ├── blocked-dates/      # Admin screen and actions to block and unblock dates
-│   ├── booking-links/      # Hashed 24-hour personal booking links
+│   ├── booking-links/      # Hashed 24-hour personal booking links, and the staff Booking links screen
 │   ├── messenger/          # Messenger contacts and Botcake booking-link handling
 │   ├── booking/            # Booking service, repository, rules, and the public portal
 │   │   └── portal/         # Customer portal flow, loader, actions, pure helpers, and scoped styles
@@ -241,11 +241,18 @@ name and email only (mobile is optional on `customers`); `createBooking`
 creates the customer and links the Messenger contact inside the same
 transaction that marks the link used and creates the reservations.
 
+Staff create links for existing customers on the **Booking links** screen
+(`/booking-links`). `createCustomerBookingLinkAction` requires an active staff
+session, issues the link through `issueBookingLink` with that staff member as
+its creator, and returns the URL once for staff to copy and send. It needs
+`APP_URL`, like the Botcake endpoint. The link and its audit entry are written
+in one transaction, and the entry holds the customer ID and expiry, never the
+token or its hash.
+
 **Known limits.** The add-on picker books one unit of each add-on. For a
 customer-based link, the booking still uses the customer's name on file; the
 submitted name is used only when creating a customer for a Messenger contact.
-Booking links are currently issued only through the Botcake endpoint; a staff
-workspace screen for issuing customer links is not built yet.
+The app does not send staff-created links; staff copy and send them themselves.
 
 ## Current implementation state
 
