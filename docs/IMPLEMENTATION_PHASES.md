@@ -202,9 +202,10 @@ Rules:
 
 Table: `audit_logs` · Module: `src/modules/audit-log/`
 
-In progress. The admin read action goes through `audit-log.service.ts`. Each
-module still writes its audit entry inside its own transaction with
-`insertAuditLogRepo`. The RLS review is open.
+In progress. The admin read action goes through `audit-log.service.ts`. Data
+changes still write their entry inside the module's transaction with
+`insertAuditLogRepo`; sign-in events are written on a best-effort basis. The
+RLS review is open.
 
 - [x] Append-only repository and service for creating and querying audit logs
   (writes use the repository inside each transaction; reads use the service)
@@ -274,7 +275,8 @@ for existing customers on the Booking links screen.
   (not applicable today: the app uses no Supabase Storage)
 - [ ] Audit logging is transactional across all mutation paths
   (staff changes save their entry in the same transaction; booking links issued
-  without a staff member and Messenger contact updates write no entry)
+  without a staff member, booking link use and revocation, and Messenger
+  contact updates write no entry)
 - [ ] Financial, inventory, reservation, and audit invariants have tests
 - [ ] `npm run lint`, `npm run test:run`, and `npm run build` pass
 - [x] `docs/ARCHITECTURE.md`, `docs/PROJECT_STRUCTURE.md`, and this checklist
