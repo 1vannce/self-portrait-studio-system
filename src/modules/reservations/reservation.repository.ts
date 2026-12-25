@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
 
 import { getDb, type DatabaseExecutor, type DbTransaction } from "@/db";
 import {
@@ -8,6 +8,7 @@ import {
     customers,
     packages,
     payments,
+    RELEASED_RESERVATION_STATUSES,
     reservationAddons,
     reservations,
 } from "@/db/schemas";
@@ -133,19 +134,34 @@ export async function listReservationsRepo(range?: {
     return loadReservationReads(db, rows);
 }
 
-/** Confirmed reservations starting from `from` up to, not including, `to`, earliest first. */
-export async function listConfirmedStartsRepo(
+export type HeldReservation = Pick<
+    ReservationRow,
+    "id" | "customerId" | "scheduledAt" | "status"
+>;
+
+/**
+ * Reservations starting from `from` up to, not including, `to`, earliest
+ * first, without cancelled ones and no-shows.
+ */
+export async function listHeldReservationsRepo(
     from: Date,
     to: Date,
-): Promise<{ id: string; scheduledAt: Date }[]> {
+): Promise<HeldReservation[]> {
     return getDb()
-        .select({ id: reservations.id, scheduledAt: reservations.scheduledAt })
+        .select({
+            id: reservations.id,
+            customerId: reservations.customerId,
+            scheduledAt: reservations.scheduledAt,
+            status: reservations.status,
+        })
         .from(reservations)
         .where(
             and(
-                eq(reservations.status, "confirmed"),
                 gte(reservations.scheduledAt, from),
                 lt(reservations.scheduledAt, to),
+                notInArray(reservations.status, [
+                    ...RELEASED_RESERVATION_STATUSES,
+                ]),
             ),
         )
         .orderBy(asc(reservations.scheduledAt), asc(reservations.id));

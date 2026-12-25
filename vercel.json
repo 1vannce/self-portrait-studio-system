@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
     "closing-no-shows": {
-      "schedule": "5 18 * * *",
+      "schedule": "0 21 * * *",
       "timezone": "Asia/Manila",
       "path": "/api/cron/no-shows",
       "requestMethod": "POST"

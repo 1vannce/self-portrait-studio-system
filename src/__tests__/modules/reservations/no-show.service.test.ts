@@ -1,17 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-    listConfirmedStartsRepo: vi.fn(),
+    listHeldReservationsRepo: vi.fn(),
     changeReservationRepo: vi.fn(),
-    getReservationByIdRepo: vi.fn(),
     getBlockedDates: vi.fn(),
 }));
 
 vi.mock("@/modules/reservations/reservation.repository", () => ({
     MobileBelongsToAnotherError: class extends Error {},
-    listConfirmedStartsRepo: mocks.listConfirmedStartsRepo,
+    listHeldReservationsRepo: mocks.listHeldReservationsRepo,
     changeReservationRepo: mocks.changeReservationRepo,
-    getReservationByIdRepo: mocks.getReservationByIdRepo,
+    getReservationByIdRepo: vi.fn(),
     getReservationByCodeRepo: vi.fn(),
     insertStaffReservationRepo: vi.fn(),
     listReservationsRepo: vi.fn(),
@@ -29,18 +28,28 @@ vi.mock("@/modules/addon/addon.service", () => ({ getAddonById: vi.fn() }));
 
 import { markClosingNoShows } from "@/modules/reservations/no-show.service";
 
-type Row = { id: string; status: string; scheduledAt: Date };
+type Row = {
+    id: string;
+    customerId: string;
+    status: string;
+    scheduledAt: Date;
+};
 
 const uuid = (n: number) =>
     `550e8400-e29b-41d4-a716-44665544000${n}`;
 const at = (time: string) => new Date(`2026-12-22T${time}:00+08:00`);
-const afterClosing = at("18:05");
+const afterClosing = at("21:00");
 
 /** A small stand-in for the table, so a second run sees what the first saved. */
 let table: Row[] = [];
 
 function book(row: Partial<Row> & { id: string }): Row {
-    const saved = { status: "confirmed", scheduledAt: at("10:00"), ...row };
+    const saved = {
+        customerId: `customer of ${row.id}`,
+        status: "confirmed",
+        scheduledAt: at("10:00"),
+        ...row,
+    };
     table.push(saved);
     return saved;
 }
@@ -50,16 +59,16 @@ describe("markClosingNoShows", () => {
         vi.clearAllMocks();
         table = [];
         mocks.getBlockedDates.mockResolvedValue([]);
-        mocks.listConfirmedStartsRepo.mockImplementation(
+        mocks.listHeldReservationsRepo.mockImplementation(
             async (from: Date, to: Date) =>
                 table
                     .filter(
                         (row) =>
-                            row.status === "confirmed" &&
+                            !["cancelled", "no_show"].includes(row.status) &&
                             row.scheduledAt >= from &&
                             row.scheduledAt < to,
                     )
-                    .map(({ id, scheduledAt }) => ({ id, scheduledAt })),
+                    .map((row) => ({ ...row })),
         );
         mocks.changeReservationRepo.mockImplementation(async (id, decide) => {
             const row = table.find((item) => item.id === id);
@@ -68,32 +77,6 @@ describe("markClosingNoShows", () => {
             }
             Object.assign(row, decide({ ...row }));
             return true;
-        });
-        mocks.getReservationByIdRepo.mockImplementation(async (id) => {
-            const row = table.find((item) => item.id === id);
-            return {
-                ...row,
-                code: "RES-ABC234",
-                customerId: uuid(9),
-                customerName: "Ana Reyes",
-                packageId: uuid(9),
-                packageName: "Solo/Duo",
-                pax: 2,
-                pets: 0,
-                occasion: null,
-                backdrop: "brown",
-                packagePrice: "500.00",
-                sessionMin: 15,
-                overtimeIntervalMin: 15,
-                overtimeRate: "150.00",
-                startedAt: null,
-                endedAt: null,
-                overtimeCharge: "0.00",
-                createdAt: at("08:00"),
-                updatedAt: at("08:00"),
-                addOns: [],
-                payments: [],
-            };
         });
     });
 
@@ -125,7 +108,7 @@ describe("markClosingNoShows", () => {
     it("changes nothing on a second run", async () => {
         book({ id: uuid(1) });
         await markClosingNoShows(afterClosing);
-        expect(await markClosingNoShows(at("18:06"))).toEqual({
+        expect(await markClosingNoShows(at("21:01"))).toEqual({
             marked: 0,
             skipped: 0,
             failed: 0,
@@ -153,12 +136,35 @@ describe("markClosingNoShows", () => {
         );
     });
 
+    it("leaves the second half of an extension to staff when the customer came", async () => {
+        const customerId = uuid(8);
+        book({ id: uuid(1), customerId, status: "completed" });
+        const extension = book({
+            id: uuid(2),
+            customerId,
+            scheduledAt: at("11:00"),
+        });
+        const missedBefore = book({
+            id: uuid(3),
+            customerId,
+            scheduledAt: new Date("2026-12-21T11:00:00+08:00"),
+        });
+
+        expect(await markClosingNoShows(afterClosing)).toEqual({
+            marked: 1,
+            skipped: 1,
+            failed: 0,
+        });
+        expect(extension.status).toBe("confirmed");
+        expect(missedBefore.status).toBe("no_show");
+    });
+
     it("skips a booking staff checked in or moved after it was listed", async () => {
         const arrived = book({ id: uuid(1) });
         const moved = book({ id: uuid(2) });
-        mocks.listConfirmedStartsRepo.mockResolvedValue([
-            { id: arrived.id, scheduledAt: arrived.scheduledAt },
-            { id: moved.id, scheduledAt: moved.scheduledAt },
+        mocks.listHeldReservationsRepo.mockResolvedValue([
+            { ...arrived },
+            { ...moved },
         ]);
         arrived.status = "checked_in";
         moved.scheduledAt = new Date("2026-12-23T10:00:00+08:00");

@@ -207,7 +207,7 @@ set of variable names without secrets.
 | `NEXT_PUBLIC_MESSENGER_URL`            | Browser                | Optional                      | Messenger handoff link for the Custom Package and success screen; defaults to `https://m.me/` |
 | `APP_URL`                              | Server                 | For Messenger booking links   | Public HTTPS origin used to build `/portal?token=...` links               |
 | `BOTCAKE_AUTOMATION_SECRET`            | Server                 | For Messenger booking links   | Shared secret Botcake sends in `x-automation-secret`; never expose to the browser |
-| `CRON_SECRET`                          | Server                 | For automatic no-shows        | Random secret (16+ characters) Vercel sends when it runs a schedule; without it the no-show job stays off |
+| `CRON_SECRET`                          | Server                 | For automatic no-shows        | Random secret (16+ characters) Vercel sends when it runs a schedule; without it the no-show job stays off. The first run also covers the past 7 days, so check those bookings first |
 | `BOTCAKE_BASE_URL`                     | Server                 | When Botcake outbound API is used | Provider endpoint                                                      |
 | `BOTCAKE_API_KEY`                      | Server                 | When Botcake outbound API is used | Provider secret                                                        |
 | `PAYMENT_SERVICE_BASE_URL`             | Server                 | When payments are enabled     | Payment provider endpoint                                                 |
@@ -369,6 +369,7 @@ src/
 │   ├── workspace-auth.ts     # Workspace layout/root page auth resolution
 │   ├── supabase-admin.ts     # Server-only staff Auth admin helper
 │   ├── rate-limit.ts         # In-memory rate limiter for public endpoints
+│   ├── secret-matches.ts     # Constant-time check of a shared secret
 │   ├── public-paths.ts       # Allowlist for unauthenticated routes such as /portal
 │   └── integrations/         # Server-only provider configuration contracts
 ├── instrumentation.ts        # Runs the database ping at server startup

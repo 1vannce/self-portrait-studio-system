@@ -172,6 +172,7 @@ src/
 │   ├── format.ts              # Shared date, time, money, and status label formatting
 │   ├── public-paths.ts        # Allowlist for public routes such as /portal and /api/health
 │   ├── rate-limit.ts          # In-memory keyed rate limiter for public endpoints
+│   ├── secret-matches.ts      # Constant-time check of a shared secret
 │   ├── supabase-admin.ts      # Server-only Supabase Auth admin calls for staff accounts
 │   ├── utils.ts               # cn() helper for combining CSS class names
 │   └── integrations/

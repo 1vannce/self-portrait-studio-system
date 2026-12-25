@@ -89,7 +89,7 @@ describe("POST /api/cron/no-shows", () => {
     it("is scheduled after closing, on a path the login redirect lets through", () => {
         const schedule = vercelConfig.schedules["closing-no-shows"];
         expect(schedule).toEqual({
-            schedule: "5 18 * * *",
+            schedule: "0 21 * * *",
             timezone: "Asia/Manila",
             path: "/api/cron/no-shows",
             requestMethod: "POST",

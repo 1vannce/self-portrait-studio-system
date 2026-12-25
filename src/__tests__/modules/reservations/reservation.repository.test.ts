@@ -4,16 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
     select: vi.fn(),
+    transaction: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({
-    getDb: () => ({ select: dbMocks.select }),
+    getDb: () => ({
+        select: dbMocks.select,
+        transaction: dbMocks.transaction,
+    }),
 }));
 
 import {
+    changeReservationRepo,
     getReservationByCodeRepo,
     getReservationByIdRepo,
-    listConfirmedStartsRepo,
+    listHeldReservationsRepo,
     listReservationsRepo,
 } from "@/modules/reservations/reservation.repository";
 
@@ -218,25 +223,78 @@ describe("Reservation repository", () => {
         expect(dbMocks.select).toHaveBeenCalledTimes(1);
     });
 
-    it("lists only confirmed starts, with the end of the range left out", async () => {
-        const builder = selectBuilder([{ id: reservationId, scheduledAt }]);
+    it("lists held reservations, with the end of the range left out", async () => {
+        const row = {
+            id: reservationId,
+            customerId,
+            scheduledAt,
+            status: "confirmed",
+        };
+        const builder = selectBuilder([row]);
         dbMocks.select.mockReturnValueOnce(builder);
         const from = new Date("2026-12-15T10:00:00.000Z");
         const to = new Date("2026-12-22T10:00:00.000Z");
 
-        await expect(listConfirmedStartsRepo(from, to)).resolves.toEqual([
-            { id: reservationId, scheduledAt },
+        await expect(listHeldReservationsRepo(from, to)).resolves.toEqual([
+            row,
         ]);
 
         const where = vi.mocked(builder.where as (filter: SQL) => unknown);
         const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
-        expect(query.sql).toBe(
-            '("reservations"."status" = $1 and "reservations"."scheduled_at" >= $2 and "reservations"."scheduled_at" < $3)',
-        );
+        expect(query.sql).toContain('"scheduled_at" >= $1');
+        expect(query.sql).toContain('"scheduled_at" < $2');
+        expect(query.sql).toContain('"status" not in ($3, $4)');
         expect(query.params).toEqual([
-            "confirmed",
             from.toISOString(),
             to.toISOString(),
+            "cancelled",
+            "no_show",
         ]);
+    });
+
+    it("saves a system change and its audit entry in one transaction", async () => {
+        const now = new Date("2026-12-22T13:00:00.000Z");
+        const current = reservationBase(reservationId, "RES-ABC234");
+        const set = vi.fn(() => ({ where: async () => undefined }));
+        const values = vi.fn((input: Record<string, unknown>) => ({
+            returning: async () => [
+                {
+                    ...input,
+                    id: otherReservationId,
+                    ipAddress: null,
+                    createdAt: now,
+                },
+            ],
+        }));
+        const tx = {
+            select: () => ({
+                from: () => ({
+                    where: () => ({ for: async () => [current] }),
+                }),
+            }),
+            update: () => ({ set }),
+            insert: () => ({ values }),
+        };
+        dbMocks.transaction.mockImplementation(
+            async (work: (executor: typeof tx) => unknown) => work(tx),
+        );
+
+        await expect(
+            changeReservationRepo(
+                reservationId,
+                () => ({ status: "no_show" }),
+                { actorId: null, now },
+            ),
+        ).resolves.toBe(true);
+
+        expect(set).toHaveBeenCalledWith({ status: "no_show", updatedAt: now });
+        expect(values).toHaveBeenCalledWith({
+            staffId: null,
+            action: "update",
+            tableName: "reservations",
+            recordId: reservationId,
+            oldValues: { code: "RES-ABC234", status: "confirmed" },
+            newValues: { code: "RES-ABC234", status: "no_show" },
+        });
     });
 });

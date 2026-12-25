@@ -126,6 +126,7 @@ src/
     ├── actions.ts          # ActionResult shapes and shared action error handling
     ├── public-paths.ts     # Public route allowlist used by the proxy
     ├── rate-limit.ts       # In-memory keyed rate limiter
+    ├── secret-matches.ts   # Constant-time check of a shared secret
     ├── supabase-admin.ts   # Server-only Supabase Auth admin helper
     ├── format.ts, utils.ts # Formatting and class-name helpers
     └── integrations/       # Server-only external-provider configuration
@@ -312,19 +313,25 @@ Storage policies.
 ## Automatic no-shows
 
 `vercel.json` holds one Vercel Schedule, `closing-no-shows`, which sends
-`POST /api/cron/no-shows` every day at 6:05 PM Asia/Manila. The route checks
+`POST /api/cron/no-shows` every day around 9:00 PM Asia/Manila. That is 3 hours
+after closing, so staff can first check in bookings they forgot, because a
+no-show cannot be undone or paid. The route checks
 `Authorization: Bearer <CRON_SECRET>` in constant time. Without `CRON_SECRET` it
 answers 503 and changes nothing, so the job stays off until the secret is set
 and the app is redeployed.
 
 `markClosingNoShows()` finds reservations still `confirmed` that started before
 the last closing time that has passed. It covers the last 7 days, because Vercel
-does not retry a failed run and can miss one; older bookings are left alone.
-Dates in `blocked_dates` are skipped. Each reservation goes through the same
-locked `mark_no_show` step staff use, in its own transaction with its audit
-entry, whose `staff_id` is null and shows as System. Vercel can also run a
-schedule twice. A second run finds nothing left to change, and a reservation
-that staff checked in or moved in the meantime is skipped.
+does not retry a failed run and can miss one; older bookings are left alone. It
+skips dates in `blocked_dates`. It also skips a booking whose customer was
+checked in for another booking that day, such as the first half of an extension;
+staff settle that one by hand.
+
+Each reservation goes through the same locked `mark_no_show` step staff use, in
+its own transaction with its audit entry, whose `staff_id` is null and shows as
+System. Vercel can also run a schedule twice. A second run finds nothing left to
+change, and a reservation that staff checked in or moved in the meantime is
+skipped.
 
 A no-show is final, so staff take a new reservation for a customer who comes
 back later.
