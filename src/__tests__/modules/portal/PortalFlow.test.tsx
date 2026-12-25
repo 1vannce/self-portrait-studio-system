@@ -190,6 +190,21 @@ describe("guests and add-ons", () => {
         click(/All Session Raw Soft Copies/);
         expect(screen.getByText("Total ₱500")).toBeTruthy();
     });
+
+    it("notes when an advance edit will arrive, only while it is picked", () => {
+        const note = "Advance edits are emailed within 3 working days.";
+        renderFlow();
+        goToConfirm();
+
+        click(/All Session Raw Soft Copies/);
+        expect(screen.queryByText(note)).toBeNull();
+
+        click(/Advance Photo Edit/);
+        expect(screen.getByText(note)).toBeTruthy();
+
+        click(/Advance Photo Edit/);
+        expect(screen.queryByText(note)).toBeNull();
+    });
 });
 
 describe("required contact fields", () => {

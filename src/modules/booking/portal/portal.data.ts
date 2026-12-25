@@ -199,6 +199,7 @@ export function toPortalAddons(addons: ResponseAddonDTO[]): PortalAddon[] {
                 name: addon.name,
                 price,
                 sub: formatPeso(price),
+                unit: addon.unit,
             };
         });
 }
