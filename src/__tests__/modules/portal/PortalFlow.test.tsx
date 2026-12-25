@@ -168,6 +168,7 @@ describe("longer session", () => {
         click(SATURDAY);
         click("11:00 AM, open");
 
+        expect(button("11:00 AM, selected")).toBeTruthy();
         expect(screen.queryByRole("checkbox", { name: /Extend/ })).toBeNull();
     });
 });
@@ -219,17 +220,29 @@ describe("submitting", () => {
             data: { codes: ["RES-ABC234", "RES-DEF567"], total: "1190.00" },
         });
         const data = renderFlow();
-        goToSchedule();
+        passLinkCheck();
+        fireEvent.click(screen.getByRole("radio", { name: /Squad/ }));
+        click("Continue");
         click(SATURDAY);
         click("9:00 AM, open");
         fireEvent.click(screen.getByRole("checkbox", { name: /Extend/ }));
         click("Continue");
         type(/Email address/, " ana@example.com ");
+        click("White");
         click("Add Pets");
         click(/All Session Raw Soft Copies/);
         type(/occasion/, "Birthday");
 
-        confirmBooking();
+        click("Confirm booking");
+        const dialog = within(screen.getByRole("dialog"));
+        expect(dialog.getByText("Squad")).toBeTruthy();
+        expect(dialog.getByText("ana@example.com")).toBeTruthy();
+        expect(dialog.getByText("Dec 19, 9:00 AM to 10:00 AM")).toBeTruthy();
+        // Two Squad hours (2,000) and the raw copies (250); one pet is free.
+        expect(dialog.getByText("₱2,250")).toBeTruthy();
+        fireEvent.click(
+            dialog.getByRole("button", { name: "Confirm booking" }),
+        );
 
         expect(
             await screen.findByRole("heading", { name: "You’re booked!" }),
@@ -244,14 +257,14 @@ describe("submitting", () => {
         expect(submit).toHaveBeenCalledTimes(1);
         expect(submit).toHaveBeenCalledWith({
             token: "link-token",
-            packageId: data.packages[0].id,
+            packageId: data.packages.find((pack) => pack.name === "Squad")?.id,
             date: "2026-12-19",
             startTime: "09:00",
             extended: true,
             name: "Ana Reyes",
             email: "ana@example.com",
-            guests: { adults: 2, children: 0, toddlers: 0, pets: 1 },
-            backdrops: ["Brown"],
+            guests: { adults: 4, children: 0, toddlers: 0, pets: 1 },
+            backdrops: ["Brown", "White"],
             occasion: "Birthday",
             addons: [{ addonId: rawCopies?.id, quantity: 1 }],
         });
@@ -323,6 +336,30 @@ describe("submitting", () => {
         confirmBooking();
 
         const alert = await screen.findByRole("alert");
-        expect(alert.textContent).toContain("message us on Messenger");
+        expect(alert.textContent).toContain("It may have gone through");
+        expect(alert.textContent).toContain(
+            "message us on Messenger before trying again",
+        );
+    });
+
+    it("sends one booking while the first is still pending", () => {
+        submit.mockReturnValue(new Promise(() => {}));
+        renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        confirmBooking();
+        const dialog = within(screen.getByRole("dialog"));
+        const pending = dialog.getByRole<HTMLButtonElement>("button", {
+            name: /Confirming/,
+        });
+        fireEvent.click(pending);
+
+        expect(submit).toHaveBeenCalledTimes(1);
+        expect(pending.disabled).toBe(true);
+        expect(
+            dialog.getByRole<HTMLButtonElement>("button", { name: "Go back" })
+                .disabled,
+        ).toBe(true);
     });
 });
