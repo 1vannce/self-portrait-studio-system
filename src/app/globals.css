@@ -779,9 +779,6 @@ td small {
 .payments-compact-table th:nth-child(5) {
     width: 18%;
 }
-.payments-compact-table th:last-child {
-    width: 12%;
-}
 .payments-compact-table td small {
     max-width: 115px;
     overflow: hidden;

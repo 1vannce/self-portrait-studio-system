@@ -15,6 +15,7 @@ vi.mock("@/modules/audit-log/audit-log.repository", () => ({
     insertAuditLogRepo: mocks.insertAuditLogRepo,
 }));
 
+import { paymentReversals } from "@/db/schemas";
 import {
     insertPaymentRepo,
     insertPaymentReversalRepo,
@@ -38,6 +39,7 @@ const payment = {
 
 /** A transaction whose selects return `results` in order. */
 function fakeTransaction(...results: unknown[][]) {
+    const joins: { table: unknown; on: unknown }[] = [];
     const wheres: unknown[] = [];
     const inserts: { table: string; values: unknown }[] = [];
     const update = vi.fn();
@@ -47,7 +49,10 @@ function fakeTransaction(...results: unknown[][]) {
             const result = results.shift() ?? [];
             const builder: Record<string, unknown> = {};
             builder.from = () => builder;
-            builder.leftJoin = () => builder;
+            builder.leftJoin = (table: unknown, on: unknown) => {
+                joins.push({ table, on });
+                return builder;
+            };
             builder.where = (condition: unknown) => {
                 wheres.push(condition);
                 return Promise.resolve(result);
@@ -67,7 +72,7 @@ function fakeTransaction(...results: unknown[][]) {
         delete: remove,
     };
     mocks.transaction.mockImplementation((run) => run(tx));
-    return { wheres, inserts, update, remove };
+    return { joins, wheres, inserts, update, remove };
 }
 
 describe("Payment repository", () => {
@@ -145,7 +150,7 @@ describe("Payment repository", () => {
     });
 
     it("leaves reversed payments out of the bill for a new payment", async () => {
-        const { wheres } = fakeTransaction([], []);
+        const { joins, wheres } = fakeTransaction([], []);
         await insertPaymentRepo(
             {
                 reservationId,
@@ -156,7 +161,12 @@ describe("Payment repository", () => {
             vi.fn(),
             context,
         );
-        const query = new PgDialect().sqlToQuery(wheres[1] as never);
-        expect(query.sql).toContain('"payment_reversals"."id" is null');
+        const dialect = new PgDialect();
+        expect(joins).toHaveLength(1);
+        expect(joins[0].table).toBe(paymentReversals);
+        expect(dialect.sqlToQuery(joins[0].on as never).sql).toBe(
+            '"payment_reversals"."payment_id" = "payments"."id"',
+        );
+        expect(dialect.sqlToQuery(wheres[1] as never).sql).toContain('"payment_reversals"."id" is null');
     });
 });

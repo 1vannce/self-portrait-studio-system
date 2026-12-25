@@ -208,6 +208,25 @@ describe("Reservation repository", () => {
         });
     });
 
+    it("keeps a reversed payment on the reservation with its reason", async () => {
+        queueSelects(
+            [reservationBase(reservationId, "RES-ABC234")],
+            [],
+            [
+                {
+                    ...paymentRow,
+                    reversal: { reason: "Wrong amount", reversedAt: timestamp },
+                },
+            ],
+        );
+
+        const result = await getReservationByIdRepo(reservationId);
+
+        expect(result?.payments).toMatchObject([
+            { amount: "100.00", reversal: { reason: "Wrong amount" } },
+        ]);
+    });
+
     it("returns null when a reservation code is missing", async () => {
         queueSelects([]);
 

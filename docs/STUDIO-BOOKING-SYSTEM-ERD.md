@@ -280,3 +280,4 @@ stateDiagram-v2
 6. Does the advance payment rule for past no-shows still apply?
 7. Who may reverse a wrong payment? Assumed: admins only.
 8. Is reversing a wrong payment and recording the right one enough, or should refunds be tracked too?
+9. Should a payment recorded again after a reversal keep the date the money came in? For now it gets the date it is recorded.

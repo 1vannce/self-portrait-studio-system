@@ -347,7 +347,7 @@ src/
 │   ├── customers/            # Customer CRUD, validation, and actions
 │   ├── messenger/            # Messenger contacts and Botcake booking-link handling
 │   ├── package/              # Package CRUD, rules, actions, and admin panel
-│   ├── payments/             # Payment recording and the Payments screen
+│   ├── payments/             # Payment recording, reversals, and the Payments screen
 │   ├── reservations/         # Reservation reads, front desk changes, and the Today and Reservations screens
 │   └── staff/                # Staff CRUD, Supabase Auth login, and admin screen
 ├── db/

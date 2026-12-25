@@ -263,7 +263,9 @@ audit entry in one transaction while the reservation row is locked. A reversal
 covers the full amount, happens once per payment (`payment_id` is unique), and
 cannot be undone. Reversed payments stay on the Payments screen but do not count
 toward the balance, the payment status, today's collected total, or the receipt.
-A reversal fixes the record only: it moves no money. Reversals being admin-only
+A reversal fixes the record only: it moves no money. The right payment, recorded
+afterwards, gets the date it is recorded, not the date the money came in, so it
+counts in that day's collected total. Reversals being admin-only
 is an assumption until OH MEDIA confirms it; the check is in
 `reversePaymentAction`.
 
@@ -303,7 +305,8 @@ given access to workspace data or privileged server helpers.
 Workspace pages resolve the active staff account on the server through
 `resolveWorkspaceAuth()` and `requireActiveStaff()`. Server actions check
 `requireActiveStaff()` for staff reads/updates and `requireAdmin()` for staff
-account management, package/add-on management, and audit-log reads. Client-side
+account management, package/add-on management, payment reversals, and audit-log
+reads. Client-side
 role checks only control navigation and are never authorization.
 
 No table has a Row Level Security policy yet, so client-side Supabase data
