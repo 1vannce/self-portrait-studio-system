@@ -133,6 +133,24 @@ export async function listReservationsRepo(range?: {
     return loadReservationReads(db, rows);
 }
 
+/** Confirmed reservations starting from `from` up to, not including, `to`, earliest first. */
+export async function listConfirmedStartsRepo(
+    from: Date,
+    to: Date,
+): Promise<{ id: string; scheduledAt: Date }[]> {
+    return getDb()
+        .select({ id: reservations.id, scheduledAt: reservations.scheduledAt })
+        .from(reservations)
+        .where(
+            and(
+                eq(reservations.status, "confirmed"),
+                gte(reservations.scheduledAt, from),
+                lt(reservations.scheduledAt, to),
+            ),
+        )
+        .orderBy(asc(reservations.scheduledAt), asc(reservations.id));
+}
+
 export async function getReservationByIdRepo(
     id: string,
 ): Promise<ReservationRead | null> {
@@ -361,12 +379,13 @@ function toAuditValue(value: unknown): unknown {
 /**
  * Changes a reservation based on its current state. `decide` gets the locked
  * row and returns the new values, or throws to leave it unchanged. Returns
- * false when the reservation does not exist.
+ * false when the reservation does not exist. A null `actorId` records the
+ * system as the actor.
  */
 export async function changeReservationRepo(
     id: string,
     decide: (current: ReservationRow) => ReservationChanges,
-    context: StaffMutationContext,
+    context: { actorId: string | null; now: Date },
 ): Promise<boolean> {
     return getDb().transaction(async (tx) => {
         const current = await lockReservationRepo(tx, id);

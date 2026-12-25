@@ -45,7 +45,9 @@ walk-in is for today, may take the hour already running, and starts as
 `checked_in`). `reservation.rules.ts` holds the allowed status steps and the
 overtime rule: each full overtime interval past the package length is billed.
 Every staff change locks the reservation row, checks the step on the server,
-and writes its audit entry in the same transaction. Catalog overtime terms are managed as a
+and writes its audit entry in the same transaction. After closing, a daily job
+takes the same no-show step for bookings still `confirmed` (see
+[Automatic no-shows](#automatic-no-shows)). Catalog overtime terms are managed as a
 studio-wide rule from the Packages panel and copied into reservations at
 booking time. Do not permit a client to set an arbitrary status.
 
@@ -88,6 +90,7 @@ src/
 │   ├── auth/               # Login page and auth callback
 │   └── api/
 │       ├── health/         # Liveness endpoint
+│       ├── cron/no-shows/  # Daily job that marks missed bookings as no-shows
 │       └── integrations/botcake/booking-link/ # Botcake "Book Now" booking-link endpoint
 ├── components/
 │   ├── media/              # Shared brand and studio images
@@ -168,8 +171,9 @@ flowchart TD
 The customer-facing booking portal is a public route at `/portal`, wrapped by
 the thin server page in `src/app/(public)/portal/page.tsx`. The public route
 allowlist in `src/lib/public-paths.ts`, consumed by `src/lib/proxy.ts`, contains
-only `/portal`, `/auth/*`, `/api/health`, and the exact Botcake booking-link
-endpoint `/api/integrations/botcake/booking-link`. Workspace routes still
+only `/portal`, `/auth/*`, `/api/health`, the exact Botcake booking-link
+endpoint `/api/integrations/botcake/booking-link`, and the scheduled no-show job
+`/api/cron/no-shows`, which checks its own secret. Workspace routes still
 require a staff session.
 
 The portal module in `src/modules/booking/portal/` owns the customer flow.
@@ -304,6 +308,26 @@ the actual business role and ownership/tenant model. A policy for an update must
 include both `USING` and `WITH CHECK` predicates. Treat Storage object paths and
 operational documents as user data and apply equivalent access controls to
 Storage policies.
+
+## Automatic no-shows
+
+`vercel.json` holds one Vercel Schedule, `closing-no-shows`, which sends
+`POST /api/cron/no-shows` every day at 6:05 PM Asia/Manila. The route checks
+`Authorization: Bearer <CRON_SECRET>` in constant time. Without `CRON_SECRET` it
+answers 503 and changes nothing, so the job stays off until the secret is set
+and the app is redeployed.
+
+`markClosingNoShows()` finds reservations still `confirmed` that started before
+the last closing time that has passed. It covers the last 7 days, because Vercel
+does not retry a failed run and can miss one; older bookings are left alone.
+Dates in `blocked_dates` are skipped. Each reservation goes through the same
+locked `mark_no_show` step staff use, in its own transaction with its audit
+entry, whose `staff_id` is null and shows as System. Vercel can also run a
+schedule twice. A second run finds nothing left to change, and a reservation
+that staff checked in or moved in the meantime is skipped.
+
+A no-show is final, so staff take a new reservation for a customer who comes
+back later.
 
 ## Supabase client convention
 

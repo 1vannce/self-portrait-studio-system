@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
@@ -11,6 +13,7 @@ vi.mock("@/db", () => ({
 import {
     getReservationByCodeRepo,
     getReservationByIdRepo,
+    listConfirmedStartsRepo,
     listReservationsRepo,
 } from "@/modules/reservations/reservation.repository";
 
@@ -213,5 +216,27 @@ describe("Reservation repository", () => {
 
         expect(result).toBeNull();
         expect(dbMocks.select).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists only confirmed starts, with the end of the range left out", async () => {
+        const builder = selectBuilder([{ id: reservationId, scheduledAt }]);
+        dbMocks.select.mockReturnValueOnce(builder);
+        const from = new Date("2026-12-15T10:00:00.000Z");
+        const to = new Date("2026-12-22T10:00:00.000Z");
+
+        await expect(listConfirmedStartsRepo(from, to)).resolves.toEqual([
+            { id: reservationId, scheduledAt },
+        ]);
+
+        const where = vi.mocked(builder.where as (filter: SQL) => unknown);
+        const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
+        expect(query.sql).toBe(
+            '("reservations"."status" = $1 and "reservations"."scheduled_at" >= $2 and "reservations"."scheduled_at" < $3)',
+        );
+        expect(query.params).toEqual([
+            "confirmed",
+            from.toISOString(),
+            to.toISOString(),
+        ]);
     });
 });

@@ -12,7 +12,7 @@ checks for each entity before moving on.
 | 2     | Customer            | `customers`           | None                      | Complete              |
 | 3     | Package             | `packages`            | None                      | Complete              |
 | 4     | Addon               | `addons`              | None                      | Complete              |
-| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | In progress (automatic no-shows pending) |
+| 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Complete              |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Complete |
 | 7     | Payment             | `payments`            | Reservation, Staff        | In progress (reversals pending) |
 | 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
@@ -149,7 +149,8 @@ Table: `reservations` · Module: `src/modules/reservations/`
 - [x] Staff-authorized server actions for reservation reads and changes
 - [x] Focused tests for overbooking prevention, transitions, and snapshots
 - [x] Wire mutations into audit logging
-- [ ] Mark remaining confirmed reservations as no-shows at closing
+- [x] Mark remaining confirmed reservations as no-shows at closing
+  (`src/modules/reservations/no-show.service.ts`; off until `CRON_SECRET` is set)
 
 Rules:
 

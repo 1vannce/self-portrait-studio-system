@@ -39,6 +39,8 @@ import {
 } from "./reservation.rules";
 
 type StaffActor = { actorId: string };
+/** The app itself, such as the closing job. The audit log shows it as System. */
+type SystemActor = { actorId: null };
 
 const slotTakenMessage = "That time is no longer open. Pick another time.";
 const notFoundMessage = "Reservation not found.";
@@ -201,7 +203,7 @@ export async function createStaffReservation(
 export async function takeReservationStep(
     id: string,
     step: ReservationStep,
-    actor: StaffActor,
+    actor: StaffActor | SystemActor,
     now: Date = new Date(),
 ): Promise<ReservationRead> {
     const reservationId = uuidSchema.parse(id);

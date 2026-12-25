@@ -63,4 +63,12 @@ describe("Integration config resolvers", () => {
       "CONTAVO_BASE_URL and CONTAVO_API_KEY are required."
     );
   });
+
+  it("getCronSecret trims the value and throws when it is blank", async () => {
+    const { getCronSecret } = await import("@/lib/integrations/contracts");
+    process.env.CRON_SECRET = " cron-secret ";
+    expect(getCronSecret()).toBe("cron-secret");
+    process.env.CRON_SECRET = " ";
+    expect(() => getCronSecret()).toThrow("CRON_SECRET is required.");
+  });
 });
