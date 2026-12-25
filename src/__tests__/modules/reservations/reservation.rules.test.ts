@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     addonChangeProblem,
+    closingNoShowWindow,
     overtimeAt,
     RESERVATION_STEPS,
     stepProblem,
@@ -105,5 +106,30 @@ describe("addonChangeProblem", () => {
         expect(
             addonChangeProblem({ ...change, allowsQuantity: false }),
         ).toContain("Only one");
+    });
+});
+
+describe("closingNoShowWindow", () => {
+    const range = (from: string, to: string) => ({
+        from: new Date(`${from}T18:00:00+08:00`),
+        to: new Date(`${to}T18:00:00+08:00`),
+    });
+
+    it("covers the last 7 days once the studio has closed", () => {
+        expect(closingNoShowWindow(at("18:00"))).toEqual(
+            range("2026-12-15", "2026-12-22"),
+        );
+    });
+
+    it("stops at yesterday's closing time while the studio is open", () => {
+        expect(closingNoShowWindow(at("17:59"))).toEqual(
+            range("2026-12-14", "2026-12-21"),
+        );
+    });
+
+    it("uses the studio day, not the UTC day, just after midnight", () => {
+        expect(closingNoShowWindow(at("00:30"))).toEqual(
+            range("2026-12-14", "2026-12-21"),
+        );
     });
 });

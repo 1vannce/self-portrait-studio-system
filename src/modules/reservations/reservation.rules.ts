@@ -2,7 +2,11 @@
  * Reservation lifecycle and overtime rules. Pure functions, no database, so
  * the front desk screens and the server share them. The server always decides.
  */
-import { STUDIO_SCHEDULE_CONFIG, toStudioDate } from "@/db/studio-schedule";
+import {
+    STUDIO_SCHEDULE_CONFIG,
+    toStudioDate,
+    toStudioInstant,
+} from "@/db/studio-schedule";
 import type { ResponseReservationDTO } from "@/schemas";
 
 import { formatCents, toCents } from "../booking/booking.rules";
@@ -61,6 +65,34 @@ export function stepProblem(
 function isPastGrace(scheduledAt: Date, now: Date): boolean {
     const graceMs = STUDIO_SCHEDULE_CONFIG.gracePeriodMinutes * MINUTE_MS;
     return now.getTime() - scheduledAt.getTime() > graceMs;
+}
+
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * How many days, up to the last closing time, one run covers. Vercel can miss
+ * a run, so the next one catches up. Older bookings are left alone, because a
+ * no-show cannot be undone and staff may not have kept old bookings up to date.
+ */
+export const NO_SHOW_CATCH_UP_DAYS = 7;
+
+/**
+ * The start times the closing job covers, from `from` up to, not including,
+ * `to`. `to` is the last closing time that has passed, so a run before closing
+ * never touches today's bookings.
+ */
+export function closingNoShowWindow(now: Date): { from: Date; to: Date } {
+    let to = toStudioInstant(
+        toStudioDate(now),
+        STUDIO_SCHEDULE_CONFIG.operatingHours.closeTime,
+    );
+    if (now.getTime() < to.getTime()) {
+        to = new Date(to.getTime() - DAY_MS);
+    }
+    return {
+        from: new Date(to.getTime() - NO_SHOW_CATCH_UP_DAYS * DAY_MS),
+        to,
+    };
 }
 
 export type SessionClock = {

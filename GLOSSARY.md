@@ -105,7 +105,7 @@ A cancellation or reschedule told to the studio less than 3 working days before 
 _Avoid_: late cancellation
 
 **No-show**:
-A confirmed reservation whose customer never arrived. Staff set it once the grace period has passed. It is a final status.
+A confirmed reservation whose customer never arrived. Staff can set it once the grace period has passed, and a daily job sets the rest after closing. It is a final status.
 _Avoid_: cancelled (they are different statuses)
 
 ## Payments

@@ -6,6 +6,7 @@ const PUBLIC_EXACT_PATHS = new Set([
     "/portal",
     "/api/health",
     "/api/integrations/botcake/booking-link",
+    "/api/cron/no-shows",
 ]);
 const PUBLIC_PREFIXES = ["/auth/"];
 

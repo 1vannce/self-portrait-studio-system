@@ -189,10 +189,11 @@ stateDiagram-v2
 | `in_session` | Timer is running                            | Staff             |
 | `completed`  | Session ended                               | Staff             |
 | `cancelled`  | Booking called off                          | Customer or staff |
-| `no_show`    | Customer did not arrive on the session date | Staff             |
+| `no_show`    | Customer did not arrive on the session date | Staff or system   |
 
 - A guest over 10 minutes late may lose the slot. Staff move them to the next open one. The status stays `confirmed`.
-- Staff can mark a `confirmed` booking as `no_show` from 10 minutes after its start time. Marking the rest automatically at closing is not built yet.
+- Staff can mark a `confirmed` booking as `no_show` from 10 minutes after its start time.
+- Around 9:00 PM, 3 hours after closing, a daily job marks the bookings of that day that are still `confirmed` as `no_show`. It covers the last 7 days, so a missed run is caught up, and skips dates in `blocked_dates` and customers who were checked in for another booking that day. The audit log shows the actor as System.
 - A walk-in starts as `checked_in`.
 - Payment status is separate: `unpaid`, `partial` or `paid`. Compute it from the balance. A `completed` booking can still be `unpaid`.
 
@@ -266,3 +267,4 @@ stateDiagram-v2
 4. How do you charge guests beyond the package pax?
 5. Does photo selection block the next slot?
 6. Does the advance payment rule for past no-shows still apply?
+7. When does a missed booking count as a no-show? The FAQ says missed bookings are marked as no-shows but gives no time. The team assumes the end of the day it was booked for.

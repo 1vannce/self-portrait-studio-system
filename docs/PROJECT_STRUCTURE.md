@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservations, payments, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. Every staff workspace screen reads and writes server data, including walk-ins, check-in, the session timer with overtime, rescheduling, and payments. Payment reversals and automatic no-shows at closing are not implemented yet.
+> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservations, payments, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. Every staff workspace screen reads and writes server data, including walk-ins, check-in, the session timer with overtime, rescheduling, and payments. A daily job marks missed bookings as no-shows after closing. Payment reversals are not implemented yet.
 
 ## The big picture
 
@@ -75,6 +75,7 @@ self-portrait-studio-system/
 ├── next.config.ts             # Next.js settings
 ├── postcss.config.mjs         # Tailwind CSS build setting
 ├── tsconfig.json              # TypeScript settings and the @/ import shortcut for src/
+├── vercel.json                # Vercel schedules, such as the daily no-show job
 ├── vitest.config.ts           # Test runner settings
 ├── AGENTS.md, CLAUDE.md       # Rules for AI coding assistants used on this project
 └── README.md                  # Setup, environment variables, security rules, and team workflow
@@ -109,6 +110,7 @@ src/
 │   │   └── callback/route.ts  # "/auth/callback": Supabase sends users here after an email link, to start their session
 │   └── api/
 │       ├── health/route.ts    # GET /api/health -> { status: "ok" }. Used to check the app is running.
+│       ├── cron/no-shows/route.ts # Daily no-show job. The schedule is in vercel.json; needs CRON_SECRET.
 │       └── integrations/botcake/booking-link/route.ts # Botcake "Book Now" endpoint: issues a portal link for a Messenger contact.
 │
 ├── modules/
@@ -173,6 +175,7 @@ src/
 │   ├── format.ts              # Shared date, time, money, and status label formatting
 │   ├── public-paths.ts        # Allowlist for public routes such as /portal and /api/health
 │   ├── rate-limit.ts          # In-memory keyed rate limiter for public endpoints
+│   ├── secret-matches.ts      # Constant-time check of a shared secret
 │   ├── supabase-admin.ts      # Server-only Supabase Auth admin calls for staff accounts
 │   ├── utils.ts               # cn() helper for combining CSS class names
 │   └── integrations/
