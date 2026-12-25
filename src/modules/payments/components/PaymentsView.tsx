@@ -27,10 +27,8 @@ function balanceOf(reservation: ReservationReadDTO): number {
 
 export default function PaymentsView() {
     const { version, notify, role } = useFrontDesk();
-    const { reservations, loading, error, retry, replace } = useReservations(
-        getReservationsAction,
-        { version },
-    );
+    const { reservations, loading, error, retry, refresh, replace } =
+        useReservations(getReservationsAction, { version });
     const [paying, setPaying] = useState<ReservationReadDTO | null>(null);
     const [reversing, setReversing] = useState<PaymentRow | null>(null);
 
@@ -189,6 +187,7 @@ export default function PaymentsView() {
             <ReversePaymentDialog
                 payment={reversing}
                 onClose={() => setReversing(null)}
+                onConflict={refresh}
                 onReversed={(updated) => {
                     setReversing(null);
                     replace(updated);
@@ -255,7 +254,7 @@ function ReversalCell({ row, canReverse, onReverse }: ReversalCellProps) {
         <button
             type="button"
             className="table-button"
-            aria-label={`Reverse ${peso(toCentavos(row.amount))} payment from ${row.customerName}`}
+            aria-label={`Reverse ${peso(toCentavos(row.amount))} payment from ${row.customerName}, paid ${formatDateTime(row.paidAt)}`}
             onClick={onReverse}
         >
             Reverse

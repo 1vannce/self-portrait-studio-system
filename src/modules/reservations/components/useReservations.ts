@@ -68,6 +68,18 @@ export function useReservations(load: Load, { version, refreshMs }: Options) {
         setAttempt((value) => value + 1);
     }
 
+    /** Loads again behind an open dialog. A failure keeps the list on screen. */
+    async function refresh() {
+        try {
+            const result = await load();
+            if (result.success) {
+                setReservations(result.data);
+            }
+        } catch {
+            // The dialog already shows why the change was refused.
+        }
+    }
+
     function replace(updated: ReservationReadDTO) {
         setReservations((items) =>
             items.map((item) => {
@@ -79,5 +91,5 @@ export function useReservations(load: Load, { version, refreshMs }: Options) {
         );
     }
 
-    return { reservations, loading, error, retry, replace };
+    return { reservations, loading, error, retry, refresh, replace };
 }

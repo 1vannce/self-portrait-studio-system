@@ -15,16 +15,21 @@ type ReversePaymentDialogProps = {
     payment: PaymentRow;
     onClose: () => void;
     onReversed: (reservation: ReservationReadDTO) => void;
+    /** Someone changed the payment first, so the list is out of date. */
+    onConflict: () => void;
 };
 
 export default function ReversePaymentDialog({
     payment,
     onClose,
     onReversed,
+    onConflict,
 }: ReversePaymentDialogProps) {
     const [reason, setReason] = useState("");
-    const { busy, error, fieldErrors, run } =
-        useAction<ReservationReadDTO>(onReversed);
+    const { busy, error, fieldErrors, run } = useAction<ReservationReadDTO>(
+        onReversed,
+        onConflict,
+    );
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();

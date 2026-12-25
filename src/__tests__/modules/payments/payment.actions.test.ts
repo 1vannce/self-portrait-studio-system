@@ -72,7 +72,7 @@ describe("reversePaymentAction", () => {
         });
         expect(result).toMatchObject({
             code: "CONFLICT",
-            error: "This payment is already reversed. Reload the page to see it.",
+            error: "This payment is already reversed.",
         });
     });
 });

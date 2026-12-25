@@ -116,7 +116,7 @@ export async function reversePayment(
             if (payment.isReversed) {
                 throw new ActionError(
                     "CONFLICT",
-                    "This payment is already reversed. Reload the page to see it.",
+                    "This payment is already reversed.",
                 );
             }
         },

@@ -49,7 +49,7 @@ export async function reversePaymentAction(
             fallbackMessage: "Unable to reverse the payment. Please try again.",
             conflict: {
                 message:
-                    "This payment is already reversed. Reload the page to see it.",
+                    "This payment is already reversed.",
             },
         });
     }

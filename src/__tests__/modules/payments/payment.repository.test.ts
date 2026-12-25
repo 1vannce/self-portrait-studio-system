@@ -123,6 +123,25 @@ describe("Payment repository", () => {
         expect(remove).not.toHaveBeenCalled();
     });
 
+    it("locks the reservation before it looks for an earlier reversal", async () => {
+        const { wheres } = fakeTransaction([payment], []);
+        let readsBeforeLock = -1;
+        mocks.lockReservationRepo.mockImplementation(async () => {
+            readsBeforeLock = wheres.length;
+            return { id: reservationId, code: "RES-ABC234" };
+        });
+
+        await insertPaymentReversalRepo(input, vi.fn(), context);
+
+        expect(mocks.lockReservationRepo).toHaveBeenCalledWith(
+            expect.anything(),
+            reservationId,
+        );
+        // Only the payment itself is read before the lock.
+        expect(readsBeforeLock).toBe(1);
+        expect(wheres).toHaveLength(2);
+    });
+
     it("saves nothing when the check refuses a payment already reversed", async () => {
         const { inserts } = fakeTransaction([payment], [{ id: reversalId }]);
 

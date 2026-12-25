@@ -23,6 +23,7 @@ vi.mock("@/modules/payments/payment.actions", () => ({
     reversePaymentAction: mocks.reversePaymentAction,
 }));
 
+import { formatDateTime } from "@/lib/format";
 import PaymentsView from "@/modules/payments/components/PaymentsView";
 import type { PaymentReadDTO, ReservationReadDTO } from "@/schemas";
 
@@ -73,7 +74,7 @@ const reversed: ReservationReadDTO = {
 };
 
 const reverseButton = {
-    name: "Reverse ₱1,000.00 payment from Ana Reyes",
+    name: `Reverse ₱1,000.00 payment from Ana Reyes, paid ${formatDateTime(now)}`,
 };
 
 describe("PaymentsView", () => {
@@ -124,6 +125,25 @@ describe("PaymentsView", () => {
         fireEvent.click(screen.getByRole("button", { name: "Reverse payment" }));
         await screen.findByText("This payment is already reversed.");
         expect(mocks.notify).not.toHaveBeenCalled();
+    });
+
+    it("shows the other admin's reversal behind the dialog", async () => {
+        mocks.getReservationsAction
+            .mockResolvedValueOnce({ success: true, data: [paid] })
+            .mockResolvedValueOnce({ success: true, data: [reversed] });
+        mocks.reversePaymentAction.mockResolvedValue({
+            success: false,
+            code: "CONFLICT",
+            error: "This payment is already reversed.",
+        });
+        render(<PaymentsView />);
+        fireEvent.click(await screen.findByRole("button", reverseButton));
+        fireEvent.click(screen.getByRole("button", { name: "Reverse payment" }));
+
+        await screen.findByText("Wrong amount");
+        expect(screen.getByText("This payment is already reversed.")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Keep payment" }));
+        expect(screen.queryByRole("button", reverseButton)).toBeNull();
     });
 
     it("leaves a reversed payment out of what was collected today", async () => {
