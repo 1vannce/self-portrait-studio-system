@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CreateAddonDTO,
   CreateAuditLogDTO,
+  CreateBlockedDateDTO,
   CreateCustomerDTO,
   CreatePackageDTO,
   CreatePaymentDTO,
@@ -655,6 +656,20 @@ describe("Blocked date DTO", () => {
 
   it("accepts a calendar date with a reason", () => {
     expect(ResponseBlockedDateDTO.safeParse(blockedDate).success).toBe(true);
+  });
+
+  it("accepts only a date and a trimmed reason as input", () => {
+    expect(
+      CreateBlockedDateDTO.parse({ date: "2026-12-25", reason: " Holiday " }),
+    ).toEqual({ date: "2026-12-25", reason: "Holiday" });
+    for (const input of [
+      { date: "", reason: "Holiday" },
+      { date: "2026-12-25", reason: " " },
+      { date: "2026-12-25", reason: "x".repeat(101) },
+      { date: "2026-12-25", reason: "Holiday", id: uuid },
+    ]) {
+      expect(CreateBlockedDateDTO.safeParse(input).success).toBe(false);
+    }
   });
 
   it("rejects malformed dates and an empty reason", () => {

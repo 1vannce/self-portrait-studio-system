@@ -49,6 +49,14 @@ and writes its audit entry in the same transaction. Catalog overtime terms are m
 studio-wide rule from the Packages panel and copied into reservations at
 booking time. Do not permit a client to set an arbitrary status.
 
+Admins block and unblock dates on the Blocked dates screen. Blocking a date only
+stops new reservations and reschedules onto it. Confirmed reservations already
+on it stay, and the screen counts them so staff can reschedule or cancel each
+one. A booking sent at the same moment can still land on the date, because the
+booking checks blocked dates just before it saves; the count shows it on the next
+load. Unblocking deletes the row, and the audit log keeps its date and reason.
+Running the seed again blocks the seeded dates again.
+
 ### Point of Sale (POS) & Billing
 
 This subsystem owns the financial record of orders, bill totals, payment state,
@@ -84,7 +92,7 @@ client to overwrite stock counts without recording the reason and actor.
 src/
 ├── app/                    # App Router pages, layouts, and route handlers
 │   ├── (public)/portal/    # "/portal": thin public booking portal route wrapper
-│   ├── (workspace)/        # Staff workspace routes: today, reservations, payments, packages, staff, audit-log
+│   ├── (workspace)/        # Staff workspace routes: today, reservations, payments, packages, blocked-dates, staff, audit-log
 │   ├── auth/               # Login page and auth callback
 │   └── api/
 │       ├── health/         # Liveness endpoint
@@ -101,6 +109,7 @@ src/
 │   ├── addon/              # Add-on CRUD, rules, and admin panel
 │   ├── audit-log/          # Append-only repository, admin read action, and view
 │   ├── availability/       # Blocked-date and held-slot availability
+│   ├── blocked-dates/      # Admin screen and actions to block and unblock dates
 │   ├── booking-links/      # Hashed 24-hour personal booking links
 │   ├── messenger/          # Messenger contacts and Botcake booking-link handling
 │   ├── booking/            # Booking service, repository, rules, and the public portal
@@ -295,8 +304,9 @@ given access to workspace data or privileged server helpers.
 Workspace pages resolve the active staff account on the server through
 `resolveWorkspaceAuth()` and `requireActiveStaff()`. Server actions check
 `requireActiveStaff()` for staff reads/updates and `requireAdmin()` for staff
-account management, package/add-on management, and audit-log reads. Client-side
-role checks only control navigation and are never authorization.
+account management, package/add-on management, blocked dates, and audit-log
+reads. Client-side role checks only control navigation and are never
+authorization.
 
 No table has a Row Level Security policy yet, so client-side Supabase data
 access is closed. Add reviewed policies before opening it. Policies must reflect

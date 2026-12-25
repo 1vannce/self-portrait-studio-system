@@ -1,5 +1,6 @@
 import type { Status } from "@/components/types/status.types";
 import type { Reservation } from "@/components/types/reservation.types";
+import { toStudioInstant } from "@/db/studio-schedule";
 
 const timeFormatter = new Intl.DateTimeFormat("en-PH", {
     hour: "numeric",
@@ -19,6 +20,14 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-PH", {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
+});
+
+const studioDateFormatter = new Intl.DateTimeFormat("en-PH", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
     timeZone: "Asia/Manila",
 });
 
@@ -61,6 +70,11 @@ export function formatTime(value: Date): string {
 
 export function formatDateTime(value: Date): string {
     return dateTimeFormatter.format(value);
+}
+
+/** A studio date ("YYYY-MM-DD") with its weekday and year. */
+export function formatStudioDate(date: string): string {
+    return studioDateFormatter.format(toStudioInstant(date, "12:00"));
 }
 
 export function formatHeaderDate(value: Date): string {
