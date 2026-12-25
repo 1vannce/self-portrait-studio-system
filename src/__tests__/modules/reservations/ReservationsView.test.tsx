@@ -77,6 +77,7 @@ const baseReservation: ReservationReadDTO = {
             paidAt: timestamp,
             createdAt: timestamp,
             updatedAt: timestamp,
+            reversal: null,
         },
     ],
 };

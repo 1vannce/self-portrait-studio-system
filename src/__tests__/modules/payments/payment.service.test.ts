@@ -2,17 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     insertPaymentRepo: vi.fn(),
+    insertPaymentReversalRepo: vi.fn(),
     getReservationById: vi.fn(),
 }));
 
 vi.mock("@/modules/payments/payment.repository", () => ({
     insertPaymentRepo: mocks.insertPaymentRepo,
+    insertPaymentReversalRepo: mocks.insertPaymentReversalRepo,
 }));
 vi.mock("@/modules/reservations/reservation.service", () => ({
     getReservationById: mocks.getReservationById,
 }));
 
-import { recordPayment } from "@/modules/payments/payment.service";
+import {
+    recordPayment,
+    reversePayment,
+} from "@/modules/payments/payment.service";
 
 const actor = { actorId: "550e8400-e29b-41d4-a716-446655440001" };
 const reservationId = "550e8400-e29b-41d4-a716-446655440000";
@@ -164,5 +169,57 @@ describe("recordPayment", () => {
                     expectedBalance,
                 }, actor),
         ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+});
+
+describe("reversePayment", () => {
+    const paymentId = "550e8400-e29b-41d4-a716-446655440030";
+    const input = { paymentId, reason: "  Wrong amount  " };
+
+    function givenPayment(isReversed: boolean) {
+        mocks.insertPaymentReversalRepo.mockImplementation(
+            async (_input, check) => {
+                check({ isReversed });
+                return reservationId;
+            },
+        );
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        givenPayment(false);
+        mocks.getReservationById.mockResolvedValue({ id: reservationId });
+    });
+
+    it("saves the reason with the signed-in admin and time", async () => {
+        await expect(reversePayment(input, actor, now)).resolves.toEqual({
+            id: reservationId,
+        });
+        expect(mocks.insertPaymentReversalRepo).toHaveBeenCalledWith(
+            { paymentId, reason: "Wrong amount" },
+            expect.any(Function),
+            { ...actor, now },
+        );
+        expect(mocks.getReservationById).toHaveBeenCalledWith(reservationId);
+    });
+
+    it("refuses a payment that is already reversed", async () => {
+        givenPayment(true);
+        await expect(reversePayment(input, actor)).rejects.toMatchObject({
+            code: "CONFLICT",
+        });
+    });
+
+    it("refuses a blank reason and a payment that does not exist", async () => {
+        await expect(
+            reversePayment({ paymentId, reason: "   " }, actor),
+        ).rejects.toThrow("Enter why this payment is wrong.");
+        expect(mocks.insertPaymentReversalRepo).not.toHaveBeenCalled();
+
+        mocks.insertPaymentReversalRepo.mockResolvedValue(null);
+        await expect(reversePayment(input, actor)).rejects.toMatchObject({
+            code: "NOT_FOUND",
+            message: "Payment not found.",
+        });
     });
 });

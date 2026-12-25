@@ -145,6 +145,33 @@ describe("ReservationPanel", () => {
         );
     });
 
+    it("leaves a reversed payment off the bill and asks for payment again", () => {
+        const payment = {
+            id,
+            reservationId: id,
+            staffId: id,
+            method: "cash" as const,
+            amount: "500.00",
+            referenceNo: null,
+            paidAt: tenAm,
+            createdAt: tenAm,
+            updatedAt: tenAm,
+        };
+        show({
+            status: "completed",
+            payments: [
+                {
+                    ...payment,
+                    reversal: { reason: "Wrong amount", reversedAt: tenAm },
+                },
+            ],
+        });
+        expect(button("Record payment")).toBeTruthy();
+        expect(button("Print receipt")).toBeNull();
+        expect(screen.queryByText("−₱500.00")).toBeNull();
+        expect(screen.getByText("Unpaid ₱500.00")).toBeTruthy();
+    });
+
     it("takes payment only for a completed session that still has a balance", async () => {
         show({ status: "checked_in" });
         expect(button("Record payment")).toBeNull();

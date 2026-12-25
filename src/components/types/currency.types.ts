@@ -42,10 +42,15 @@ export function totalCentavosOf(r: Reservation): number {
     return total;
 }
 
+/** The payments that count: every payment except the reversed ones. */
+export function countedPaymentsOf(r: Reservation): Reservation["payments"] {
+    return r.payments.filter((payment) => !payment.reversal);
+}
+
 export function paidCentavosOf(r: Reservation): number {
     let paid = 0;
 
-    for (const payment of r.payments) {
+    for (const payment of countedPaymentsOf(r)) {
         paid += toCentavos(payment.amount);
     }
 

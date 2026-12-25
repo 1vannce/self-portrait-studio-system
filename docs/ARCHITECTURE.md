@@ -105,7 +105,7 @@ src/
 │   ├── messenger/          # Messenger contacts and Botcake booking-link handling
 │   ├── booking/            # Booking service, repository, rules, and the public portal
 │   │   └── portal/         # Customer portal flow, loader, actions, pure helpers, and scoped styles
-│   ├── payments/           # Payment recording with a locked balance check, and the Payments screen
+│   ├── payments/           # Payment recording with a locked balance check, reversals, and the Payments screen
 │   └── reservations/       # Reservation reads, front desk changes, lifecycle rules, and the Today and Reservations screens
 ├── db/
 │   ├── schemas/            # One Drizzle table file per table, plus shared enums
@@ -241,9 +241,9 @@ workspace screen for issuing customer links is not built yet.
 ## Current implementation state
 
 The Drizzle schema in `src/db/schemas/` is implemented across migrations
-`0000`–`0009`. It includes `staff` (linked to Supabase Auth), `customers`,
+`0000`–`0010`. It includes `staff` (linked to Supabase Auth), `customers`,
 `packages`, `addons`, `reservations`, `reservation_addons`, `payments`,
-`audit_logs`, `blocked_dates`, `booking_links`, and `messenger_contacts`.
+`payment_reversals`, `audit_logs`, `blocked_dates`, `booking_links`, and `messenger_contacts`.
 Constraints enforce quote-only package terms, included pax bounds, a single
 booking-link owner, and non-overlapping held reservations.
 
@@ -255,9 +255,17 @@ events. Staff can create reservations,
 check in, start and complete sessions, reschedule, cancel, mark no-shows, change
 add-ons, and record payments. A payment needs a completed session, cannot exceed
 the balance, must match the balance staff saw (so a retry cannot save it twice),
-and is checked while the reservation row is locked. Payment
-reversals are not implemented: `payments` has no reversal column, and recorded
-payments are never edited or deleted.
+and is checked while the reservation row is locked.
+
+Recorded payments are never edited or deleted. An admin corrects a wrong payment
+by reversing it with a reason, which adds a row to `payment_reversals` and an
+audit entry in one transaction while the reservation row is locked. A reversal
+covers the full amount, happens once per payment (`payment_id` is unique), and
+cannot be undone. Reversed payments stay on the Payments screen but do not count
+toward the balance, the payment status, today's collected total, or the receipt.
+A reversal fixes the record only: it moves no money. Reversals being admin-only
+is an assumption until OH MEDIA confirms it; the check is in
+`reversePaymentAction`.
 
 The workspace layout and root page enforce an active staff session on the
 server. Every workspace screen calls

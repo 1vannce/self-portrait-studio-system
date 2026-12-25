@@ -10,6 +10,8 @@ erDiagram
   ADDONS ||--o{ RESERVATION_ADDONS : "listed as"
   RESERVATIONS ||--o{ PAYMENTS : "paid by"
   STAFF ||--o{ PAYMENTS : records
+  PAYMENTS ||--o| PAYMENT_REVERSALS : "reversed by"
+  STAFF ||--o{ PAYMENT_REVERSALS : records
   STAFF |o--o{ AUDIT_LOGS : generates
   STAFF |o--o{ BOOKING_LINKS : "creates when issued by staff"
   CUSTOMERS |o--o{ BOOKING_LINKS : "opens"
@@ -92,6 +94,14 @@ erDiagram
     timestamp created_at
     timestamp updated_at
   }
+  PAYMENT_REVERSALS {
+    uuid id PK
+    uuid payment_id FK "unique; one reversal per payment"
+    uuid staff_id FK
+    string reason
+    timestamp reversed_at
+    timestamp created_at
+  }
   STAFF {
     uuid id PK
     uuid auth_user_id FK "nullable; references auth.users.id"
@@ -151,6 +161,7 @@ erDiagram
 | `RESERVATIONS`         | One booking and its session timer              |
 | `RESERVATION_ADDONS`   | Add-ons attached to a booking                  |
 | `PAYMENTS`             | Payments recorded by staff after the session   |
+| `PAYMENT_REVERSALS`    | Payments an admin marked as recorded by mistake |
 | `STAFF`                | Staff and admin accounts                       |
 | `AUDIT_LOGS`           | History of data changes and logins             |
 | `BLOCKED_DATES`        | Dates the studio is closed (holidays, events)  |
@@ -202,8 +213,9 @@ stateDiagram-v2
 
 - Booking is free. Customers pay after the session.
 - Total = `package_price` + sum of (`quantity` x `unit_price`) + `overtime_charge`.
-- Balance = total minus sum of payments.
+- Balance = total minus sum of payments that are not reversed.
 - One reservation can have many payments.
+- A payment is never edited or deleted. An admin reverses a wrong one, in full and once, with a reason. The right payment is then recorded as a new one. A reversal moves no money.
 
 ### Time slots
 
@@ -266,3 +278,5 @@ stateDiagram-v2
 4. How do you charge guests beyond the package pax?
 5. Does photo selection block the next slot?
 6. Does the advance payment rule for past no-shows still apply?
+7. Who may reverse a wrong payment? Assumed: admins only.
+8. Is reversing a wrong payment and recording the right one enough, or should refunds be tracked too?

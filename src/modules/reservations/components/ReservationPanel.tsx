@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useFrontDesk } from "@/components/shell/useFrontDesk";
 import {
+    countedPaymentsOf,
     paidCentavosOf,
     peso,
     toCentavos,
@@ -302,8 +303,12 @@ type BillProps = {
     balance: number;
 };
 
-/** The bill, which is also what prints as the receipt. */
+/**
+ * The bill, which is also what prints as the receipt. Reversed payments show on
+ * the Payments screen only.
+ */
 function Bill({ reservation, total, balance }: BillProps) {
+    const payments = countedPaymentsOf(reservation);
     const overtime = toCentavos(reservation.overtimeCharge);
     let overtimeRow = null;
     if (overtime > 0) {
@@ -316,7 +321,7 @@ function Bill({ reservation, total, balance }: BillProps) {
     }
 
     let printButton = null;
-    if (reservation.payments.length > 0) {
+    if (payments.length > 0) {
         printButton = (
             <button
                 type="button"
@@ -357,7 +362,7 @@ function Bill({ reservation, total, balance }: BillProps) {
                     <strong>Total</strong>
                     <strong>{peso(total)}</strong>
                 </div>
-                {reservation.payments.map((payment) => (
+                {payments.map((payment) => (
                     <div key={payment.id}>
                         <span>
                             {methodLabels[payment.method]},{" "}

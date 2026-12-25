@@ -788,6 +788,11 @@ td small {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.payments-compact-table .payment-reversal small {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .numeric-column {
     text-align: right;
 }

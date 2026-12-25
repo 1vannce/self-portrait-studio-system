@@ -50,6 +50,7 @@ const validRead = {
             paidAt: timestamp,
             createdAt: timestamp,
             updatedAt: timestamp,
+            reversal: null,
         },
     ],
 };

@@ -75,6 +75,7 @@ const paymentRow = {
     paidAt: timestamp,
     createdAt: timestamp,
     updatedAt: timestamp,
+    reversal: null,
 };
 
 function selectBuilder(result: unknown[]) {
@@ -82,6 +83,7 @@ function selectBuilder(result: unknown[]) {
     for (const method of [
         "from",
         "innerJoin",
+        "leftJoin",
         "where",
         "orderBy",
         "limit",

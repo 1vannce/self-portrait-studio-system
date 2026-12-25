@@ -22,8 +22,8 @@ packages and add-ons, and every data change is written to an audit log.
 > booking-link endpoint issues portal links for Messenger contacts. Every
 > staff workspace screen reads and writes server data: reservations and walk-ins,
 > check-in, the session timer with overtime, rescheduling, payments, packages,
-> add-ons, staff accounts, and the audit log. Payment reversals and automatic
-> no-shows at closing are not implemented yet.
+> add-ons, staff accounts, and the audit log. Automatic no-shows at closing are
+> not implemented yet.
 
 ## Table of contents
 
@@ -71,6 +71,7 @@ Read it before changing a table, status, or rule. In short:
 | `reservations`       | One booking and its session timer              |
 | `reservation_addons` | Add-ons attached to a booking                  |
 | `payments`           | Payments recorded by staff after the session   |
+| `payment_reversals`  | Payments an admin marked as recorded by mistake |
 | `staff`              | Staff and admin accounts                       |
 | `audit_logs`         | Append-only history of data changes and logins |
 | `blocked_dates`      | Dates the studio is closed (no slots can start) |
@@ -91,6 +92,8 @@ and stays `confirmed`.
   reservation can have many payments.
 - Payment status (`unpaid`, `partial`, `paid`) is computed from the balance, not
   stored.
+- A wrong payment is never edited or deleted. An admin reverses it with a reason,
+  and the right payment is recorded as a new one.
 - Package price, session length, and overtime terms are copied into each
   reservation at booking time, and each add-on's unit price is copied into the
   reservation add-on, so later price changes never alter past bookings.
@@ -372,7 +375,7 @@ src/
 └── __tests__/                # Vitest tests
 
 docs/                         # ERD, architecture, progress checklist, agent guidance, and templates
-drizzle/                      # SQL migrations 0000-0009 and Drizzle metadata
+drizzle/                      # SQL migrations 0000-0010 and Drizzle metadata
 prompt/                       # Reusable prompts for AI-assisted development work
 drizzle.config.ts             # Drizzle Kit configuration
 components.json               # shadcn/ui configuration and Supabase registry

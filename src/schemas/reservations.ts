@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ResponsePaymentDTO } from "./payments";
+import { PaymentReadDTO } from "./payments";
 import { ResponseReservationAddonDTO } from "./reservation-addons";
 import {
     decimalMoneySchema,
@@ -88,7 +88,7 @@ export const ReservationReadDTO = ResponseReservationDTO.extend({
     customerName: nameSchema,
     packageName: nameSchema,
     addOns: z.array(ReservationAddonReadDTO),
-    payments: z.array(ResponsePaymentDTO),
+    payments: z.array(PaymentReadDTO),
 });
 
 export type CreateReservationDTO = z.infer<typeof CreateReservationDTO>;
