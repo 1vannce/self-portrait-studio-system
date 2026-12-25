@@ -45,6 +45,7 @@ export default function StartTimePicker({
     onChange,
 }: StartTimePickerProps) {
     const [state, setState] = useState<LoadState | null>(null);
+    const [retries, setRetries] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -53,7 +54,7 @@ export default function StartTimePicker({
             let next: LoadState = {
                 date,
                 day: null,
-                error: "Unable to load start times. Pick the date again.",
+                error: "Unable to load start times.",
             };
             try {
                 const result = await getStartTimesAction(kind, date);
@@ -76,7 +77,13 @@ export default function StartTimePicker({
         return () => {
             active = false;
         };
-    }, [date, kind, reloads]);
+    }, [date, kind, reloads, retries]);
+
+    function retry() {
+        // Clearing the failed result shows the loading line again.
+        setState(null);
+        setRetries((count) => count + 1);
+    }
 
     if (!date) {
         return <p className="field-hint">Pick a date first.</p>;
@@ -85,7 +92,19 @@ export default function StartTimePicker({
         return <p className="field-hint">Loading start times…</p>;
     }
     if (!state.day) {
-        return <p className="field-error">{state.error}</p>;
+        return (
+            <div>
+                <p className="field-error">{state.error}</p>
+                <button
+                    type="button"
+                    className="button secondary"
+                    disabled={disabled}
+                    onClick={retry}
+                >
+                    Try again
+                </button>
+            </div>
+        );
     }
     if (state.day.isBlocked) {
         return <p className="field-hint">The studio is closed on this date.</p>;

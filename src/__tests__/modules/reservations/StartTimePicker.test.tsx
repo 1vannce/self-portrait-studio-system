@@ -92,28 +92,47 @@ describe("StartTimePicker", () => {
         expect(screen.queryByRole("button")).toBeNull();
     });
 
-    it("shows why the hours could not be loaded", async () => {
-        getStartTimesAction.mockResolvedValue({
+    it("shows why the hours could not be loaded and tries again", async () => {
+        getStartTimesAction.mockResolvedValueOnce({
             success: false,
             code: "FORBIDDEN",
             error: "Your account is not active.",
         });
         render(picker());
-
         expect(
             await screen.findByText("Your account is not active."),
         ).toBeTruthy();
+
+        getStartTimesAction.mockResolvedValueOnce(day({ "14:00": "open" }));
+        fireEvent.click(time("Try again"));
+
+        expect(screen.getByText("Loading start times…")).toBeTruthy();
+        expect(await screen.findByRole("button", { name: "2 PM" })).toBeTruthy();
+        expect(screen.queryByText("Your account is not active.")).toBeNull();
     });
 
-    it("says so when the server cannot be reached", async () => {
-        getStartTimesAction.mockRejectedValue(new Error("offline"));
+    it("says so when the server cannot be reached and tries again", async () => {
+        getStartTimesAction.mockRejectedValueOnce(new Error("offline"));
         render(picker());
-
         expect(
-            await screen.findByText(
-                "Unable to load start times. Pick the date again.",
-            ),
+            await screen.findByText("Unable to load start times."),
         ).toBeTruthy();
+
+        getStartTimesAction.mockResolvedValueOnce(day({ "14:00": "open" }));
+        fireEvent.click(time("Try again"));
+
+        expect(await screen.findByRole("button", { name: "2 PM" })).toBeTruthy();
+        expect(getStartTimesAction).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not submit the form around it when trying again", async () => {
+        getStartTimesAction.mockRejectedValue(new Error("offline"));
+        const onSubmit = vi.fn((event) => event.preventDefault());
+        render(<form onSubmit={onSubmit}>{picker()}</form>);
+
+        fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it("asks for a date before loading anything", () => {
