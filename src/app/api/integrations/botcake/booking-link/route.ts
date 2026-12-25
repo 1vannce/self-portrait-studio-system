@@ -67,10 +67,11 @@ export async function POST(request: Request): Promise<Response> {
 
     const parsed = BotcakeBookingLinkRequestDTO.safeParse(payload);
     if (!parsed.success) {
-        return jsonResponse(
-            { error: parsed.error.issues[0]?.message ?? "Invalid request." },
-            400,
-        );
+        const message = parsed.error.issues[0]?.message ?? "Invalid request.";
+        // Only our fixed message, never the PSID or name. A refused request
+        // gets no link, so the log shows when the bot's fields break.
+        console.error("Botcake booking link refused", message);
+        return jsonResponse({ error: message }, 400);
     }
 
     if (!psidLimiter.hit(parsed.data.psid)) {

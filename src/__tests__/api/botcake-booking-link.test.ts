@@ -108,6 +108,33 @@ describe("POST /api/integrations/botcake/booking-link", () => {
         expect(mocks.issueMessengerBookingLink).not.toHaveBeenCalled();
     });
 
+    it.each(["{{psid}}", " {{ messenger_user_id }} ", "fb-{{psid}}"])(
+        "refuses the unfilled PSID %j without issuing a link",
+        async (psid) => {
+            freshIdentity();
+            const logSpy = vi
+                .spyOn(console, "error")
+                .mockImplementation(() => {});
+
+            const response = await POST(
+                request({ psid, displayName: "Ana Reyes" }),
+            );
+
+            expect(response.status).toBe(400);
+            expect(await response.json()).toEqual({
+                error: "The Messenger PSID was not filled in.",
+            });
+            expect(mocks.issueMessengerBookingLink).not.toHaveBeenCalled();
+            expect(logSpy.mock.calls).toEqual([
+                [
+                    "Botcake booking link refused",
+                    "The Messenger PSID was not filled in.",
+                ],
+            ]);
+            logSpy.mockRestore();
+        },
+    );
+
     it("limits repeated requests for the same Messenger user", async () => {
         const psid = freshIdentity();
         for (let attempt = 0; attempt < 5; attempt += 1) {

@@ -109,4 +109,15 @@ describe("Messenger booking link service", () => {
         ).rejects.toThrow();
         expect(mocks.upsertMessengerContactRepo).not.toHaveBeenCalled();
     });
+
+    it("refuses an unfilled PSID, so people never share one contact", async () => {
+        await expect(
+            issueMessengerBookingLink(
+                { psid: "{{psid}}", displayName: "Ana Reyes" },
+                now,
+            ),
+        ).rejects.toThrow("The Messenger PSID was not filled in.");
+        expect(mocks.upsertMessengerContactRepo).not.toHaveBeenCalled();
+        expect(mocks.issueBookingLink).not.toHaveBeenCalled();
+    });
 });

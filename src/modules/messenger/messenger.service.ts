@@ -1,11 +1,10 @@
 import "server-only";
 
 import { getAppUrl } from "@/lib/integrations/contracts";
-import { BotcakeBookingLinkRequestDTO } from "@/schemas";
+import { BotcakeBookingLinkRequestDTO, hasUnfilledPlaceholder } from "@/schemas";
 
 import { issueBookingLink } from "../booking-links/booking-links.service";
 import { upsertMessengerContactRepo } from "./messenger.repository";
-import { hasUnfilledPlaceholder } from "./messenger.rules";
 
 export type MessengerBookingLink = {
     bookingUrl: string;
