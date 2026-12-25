@@ -11,6 +11,7 @@ export const workspaceNavItems: NavItem[] = [
 
 export const adminNavItems: NavItem[] = [
     { page: "Packages", href: "/packages", icon: "packages" },
+    { page: "Blocked dates", href: "/blocked-dates", icon: "today" },
     { page: "Staff accounts", href: "/staff", icon: "staff" },
     { page: "Audit log", href: "/audit-log", icon: "log" },
 ];

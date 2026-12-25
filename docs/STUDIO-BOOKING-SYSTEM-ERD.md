@@ -221,7 +221,7 @@ stateDiagram-v2
 
 - A reservation starts on the hour and holds one hour (session plus photo selection). Start times run from 8:00 AM to 5:00 PM, Asia/Manila.
 - No reservation starts during the lunch break, assumed to be 12:00 to 1:00 PM until the studio confirms it (`STUDIO_SCHEDULE_CONFIG.lunchBreak`).
-- No reservation starts on a date in `blocked_dates`.
+- No new reservation starts on a date in `blocked_dates`. Reservations made before the date was blocked stay until staff reschedule or cancel them.
 - The exclusion constraint `reservations_no_overlapping_holds` stops two reservations that are not `cancelled` or `no_show` from overlapping, each holding one hour from `scheduled_at` (custom SQL in `drizzle/0006_reservation_hold_overlap.sql`). A conflicting insert fails with SQLSTATE `23P01`.
 - An extension is a second reservation in the next hour, each at the full package price.
 
