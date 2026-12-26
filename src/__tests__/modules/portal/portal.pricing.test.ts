@@ -51,15 +51,15 @@ describe("portal pricing", () => {
             // The child fills an included place first, so two adults are extra.
             guests: { adults: 3, children: 1, toddlers: 1, pets: 3 },
             backdrops: ["Brown"],
-            addonIds: [
-                addonId(data, "Extra Photo Print"),
-                addonId(data, "Physical Flash Drive (USB)"),
-            ],
+            addonQuantities: {
+                [addonId(data, "Extra Photo Print")]: 3,
+                [addonId(data, "Physical Flash Drive (USB)")]: 1,
+            },
             occasion: "",
         };
 
         expect(getExtraGuestTotal(solo, draft.guests)).toBe(40000);
-        expect(getBookingTotal(solo, draft, data.addons)).toBe(119000);
+        expect(getBookingTotal(solo, draft, data.addons)).toBe(127000);
     });
 
     it("formats and parses centavos without floating-point pesos", () => {

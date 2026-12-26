@@ -54,7 +54,7 @@ export function createInitialFlowState(
             email: "",
             guests: getDefaultGuests(firstPackage.includedPax),
             backdrops: ["Brown"],
-            addonIds: [],
+            addonQuantities: {},
             occasion: "",
         },
         confirmation: null,
@@ -88,7 +88,7 @@ export function portalFlowReducer(
                 extended: false,
                 guests: getDefaultGuests(action.includedPax),
                 backdrops: ["Brown"],
-                addonIds: [],
+                addonQuantities: {},
                 occasion: "",
             },
         };

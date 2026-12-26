@@ -145,14 +145,20 @@ export default function ConfirmStep({
     }
 
     function toggleAddon(addonId: string) {
-        if (draft.addonIds.includes(addonId)) {
-            onUpdateDraft({
-                addonIds: draft.addonIds.filter((item) => item !== addonId),
-            });
+        if (addonId in draft.addonQuantities) {
+            const addonQuantities = { ...draft.addonQuantities };
+            delete addonQuantities[addonId];
+            onUpdateDraft({ addonQuantities });
             return;
         }
 
-        onUpdateDraft({ addonIds: [...draft.addonIds, addonId] });
+        setAddonQuantity(addonId, 1);
+    }
+
+    function setAddonQuantity(addonId: string, quantity: number) {
+        onUpdateDraft({
+            addonQuantities: { ...draft.addonQuantities, [addonId]: quantity },
+        });
     }
 
     let hint = `Total ${formatPeso(total)}`;
@@ -217,8 +223,9 @@ export default function ConfirmStep({
 
                 <AddonPicker
                     addons={data.addons}
-                    selectedIds={draft.addonIds}
+                    quantities={draft.addonQuantities}
                     onToggle={toggleAddon}
+                    onQuantityChange={setAddonQuantity}
                 />
 
                 <OccasionField

@@ -33,7 +33,8 @@ export function toBookingInput(
         guests: { ...draft.guests },
         backdrops: [...draft.backdrops],
         occasion,
-        // The add-on picker is an on/off toggle, so each chosen add-on is one unit.
-        addons: draft.addonIds.map((addonId) => ({ addonId, quantity: 1 })),
+        addons: Object.entries(draft.addonQuantities).map(
+            ([addonId, quantity]) => ({ addonId, quantity }),
+        ),
     };
 }

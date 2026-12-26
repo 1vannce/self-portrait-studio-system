@@ -10,18 +10,9 @@ import type {
 } from "../../portal.types";
 import { cx } from "../../portal.utils";
 import styles from "../../portal.module.css";
+import { stepperClassNames } from "./stepper-class-names";
 
 const MAX_IN_FRAME = 8;
-
-const stepperClassNames = {
-    row: styles.stepperRow,
-    copy: styles.stepperCopy,
-    label: styles.stepperLabel,
-    description: styles.stepperDescription,
-    control: styles.stepper,
-    button: styles.stepperButton,
-    value: styles.stepperValue,
-};
 
 type GuestsSectionProps = {
     pack: PortalPackage;
