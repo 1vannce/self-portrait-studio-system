@@ -47,19 +47,32 @@ export function getExtraGuestTotal(
     );
 }
 
+export type SelectedAddon = {
+    addon: PortalAddon;
+    quantity: number;
+    /** Price times quantity, in centavos. */
+    lineTotal: number;
+};
+
+/** The chosen add-ons in catalog order. */
 export function getSelectedAddons(
     addons: PortalAddon[],
-    selectedIds: string[],
-): PortalAddon[] {
-    return addons.filter((addon) => selectedIds.includes(addon.id));
+    quantities: Record<string, number>,
+): SelectedAddon[] {
+    return addons
+        .filter((addon) => addon.id in quantities)
+        .map((addon) => {
+            const quantity = quantities[addon.id];
+            return { addon, quantity, lineTotal: addon.price * quantity };
+        });
 }
 
 export function getAddonTotal(
     addons: PortalAddon[],
-    selectedIds: string[],
+    quantities: Record<string, number>,
 ): number {
-    return getSelectedAddons(addons, selectedIds).reduce(
-        (sum, addon) => sum + addon.price,
+    return getSelectedAddons(addons, quantities).reduce(
+        (sum, item) => sum + item.lineTotal,
         0,
     );
 }
@@ -71,7 +84,7 @@ export function getBookingTotal(
 ): number {
     const sessionPrice = getSessionPrice(pack, draft.extended);
     const extras = getExtraGuestTotal(pack, draft.guests);
-    const addonTotal = getAddonTotal(addons, draft.addonIds);
+    const addonTotal = getAddonTotal(addons, draft.addonQuantities);
 
     return sessionPrice + extras + addonTotal;
 }

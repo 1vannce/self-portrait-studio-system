@@ -18,7 +18,7 @@ function draftFor(data: ReturnType<typeof createPortalData>) {
         email: "  ana@example.com ",
         guests: { adults: 4, children: 1, toddlers: 0, pets: 0 },
         backdrops: ["Brown", "White"],
-        addonIds: [data.addons[0].id],
+        addonQuantities: { [data.addons[0].id]: 3 },
         occasion: "  ",
     };
 }
@@ -39,7 +39,7 @@ describe("toBookingInput", () => {
             guests: { adults: 4, children: 1, toddlers: 0, pets: 0 },
             backdrops: ["Brown", "White"],
             occasion: null,
-            addons: [{ addonId: data.addons[0].id, quantity: 1 }],
+            addons: [{ addonId: data.addons[0].id, quantity: 3 }],
         });
         expect(CreateBookingDTO.safeParse(input).success).toBe(true);
     });

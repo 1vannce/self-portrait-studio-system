@@ -45,7 +45,7 @@ describe("portalFlowReducer", () => {
         expect(switched.draft.day).toBeNull();
         expect(switched.draft.time).toBe("");
         expect(switched.draft.backdrops).toEqual(["Brown"]);
-        expect(switched.draft.addonIds).toEqual([]);
+        expect(switched.draft.addonQuantities).toEqual({});
     });
 
     it("moves through the flow and preserves the draft when returning", () => {
@@ -59,7 +59,7 @@ describe("portalFlowReducer", () => {
         state = portalFlowReducer(state, { type: "goToConfirm" });
         state = portalFlowReducer(state, {
             type: "updateDraft",
-            patch: { email: "ana@example.com", addonIds: ["print"] },
+            patch: { email: "ana@example.com", addonQuantities: { print: 2 } },
         });
 
         expect(state.step).toBe(3);
