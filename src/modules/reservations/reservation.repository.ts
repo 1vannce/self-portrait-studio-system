@@ -1,12 +1,24 @@
 import "server-only";
 
-import { and, asc, desc, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    getTableColumns,
+    gte,
+    inArray,
+    lt,
+    notInArray,
+    sql,
+} from "drizzle-orm";
 
 import { getDb, type DatabaseExecutor, type DbTransaction } from "@/db";
 import {
     addons,
     customers,
     packages,
+    paymentReversals,
     payments,
     RELEASED_RESERVATION_STATUSES,
     reservationAddons,
@@ -81,8 +93,19 @@ async function loadReservationReads(
         .orderBy(asc(reservationAddons.createdAt), asc(reservationAddons.id));
 
     const paymentRows = await executor
-        .select()
+        .select({
+            ...getTableColumns(payments),
+            // Null when the payment has no reversal.
+            reversal: {
+                reason: paymentReversals.reason,
+                reversedAt: paymentReversals.reversedAt,
+            },
+        })
         .from(payments)
+        .leftJoin(
+            paymentReversals,
+            eq(paymentReversals.paymentId, payments.id),
+        )
         .where(inArray(payments.reservationId, reservationIds))
         .orderBy(asc(payments.paidAt), asc(payments.id));
 

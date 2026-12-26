@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const dbMocks = vi.hoisted(() => ({
     select: vi.fn(),
@@ -14,6 +14,7 @@ vi.mock("@/db", () => ({
     }),
 }));
 
+import { paymentReversals } from "@/db/schemas";
 import {
     changeReservationRepo,
     getReservationByCodeRepo,
@@ -83,6 +84,7 @@ const paymentRow = {
     paidAt: timestamp,
     createdAt: timestamp,
     updatedAt: timestamp,
+    reversal: null,
 };
 
 function selectBuilder(result: unknown[]) {
@@ -90,6 +92,7 @@ function selectBuilder(result: unknown[]) {
     for (const method of [
         "from",
         "innerJoin",
+        "leftJoin",
         "where",
         "orderBy",
         "limit",
@@ -104,9 +107,11 @@ function selectBuilder(result: unknown[]) {
 }
 
 function queueSelects(...results: unknown[][]) {
-    for (const result of results) {
-        dbMocks.select.mockReturnValueOnce(selectBuilder(result));
+    const builders = results.map(selectBuilder);
+    for (const builder of builders) {
+        dbMocks.select.mockReturnValueOnce(builder);
     }
+    return builders;
 }
 
 describe("Reservation repository", () => {
@@ -212,6 +217,31 @@ describe("Reservation repository", () => {
             addOns: [{ name: "Extra print" }],
             payments: [{ amount: "100.00" }],
         });
+    });
+
+    it("keeps a reversed payment on the reservation with its reason", async () => {
+        const [, , paymentQuery] = queueSelects(
+            [reservationBase(reservationId, "RES-ABC234")],
+            [],
+            [
+                {
+                    ...paymentRow,
+                    reversal: { reason: "Wrong amount", reversedAt: timestamp },
+                },
+            ],
+        );
+
+        const result = await getReservationByIdRepo(reservationId);
+
+        expect(result?.payments).toMatchObject([
+            { amount: "100.00", reversal: { reason: "Wrong amount" } },
+        ]);
+        // A left join keeps the payments that have no reversal.
+        const [table, on] = (paymentQuery.leftJoin as Mock).mock.calls[0];
+        expect(table).toBe(paymentReversals);
+        expect(new PgDialect().sqlToQuery(on).sql).toBe(
+            '"payment_reversals"."payment_id" = "payments"."id"',
+        );
     });
 
     it("returns null when a reservation code is missing", async () => {

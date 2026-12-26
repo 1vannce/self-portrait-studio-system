@@ -5,10 +5,14 @@ import {
     validationFailure,
     type ActionResult,
 } from "@/lib/actions";
-import { requireActiveStaff } from "@/lib/auth";
-import { RecordPaymentDTO, type ReservationReadDTO } from "@/schemas";
+import { requireActiveStaff, requireAdmin } from "@/lib/auth";
+import {
+    RecordPaymentDTO,
+    ReversePaymentDTO,
+    type ReservationReadDTO,
+} from "@/schemas";
 
-import { recordPayment } from "./payment.service";
+import { recordPayment, reversePayment } from "./payment.service";
 
 export async function recordPaymentAction(
     input: RecordPaymentDTO,
@@ -24,6 +28,29 @@ export async function recordPaymentAction(
     } catch (error) {
         return handleActionError(error, {
             fallbackMessage: "Unable to record the payment. Please try again.",
+        });
+    }
+}
+
+/** Admins only, until OH MEDIA confirms who may correct a payment. */
+export async function reversePaymentAction(
+    input: ReversePaymentDTO,
+): Promise<ActionResult<ReservationReadDTO>> {
+    try {
+        const actor = await requireAdmin();
+        const parsed = ReversePaymentDTO.safeParse(input);
+        if (!parsed.success) {
+            return validationFailure(parsed.error);
+        }
+        const updated = await reversePayment(parsed.data, { actorId: actor.id });
+        return { success: true, data: updated };
+    } catch (error) {
+        return handleActionError(error, {
+            fallbackMessage: "Unable to reverse the payment. Please try again.",
+            conflict: {
+                message:
+                    "This payment is already reversed.",
+            },
         });
     }
 }

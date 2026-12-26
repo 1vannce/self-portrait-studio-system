@@ -16,6 +16,12 @@ const referenceNoValueSchema = z
 
 const referenceNoSchema = referenceNoValueSchema.optional();
 
+const reversalReasonSchema = z
+    .string({ error: "Enter why this payment is wrong." })
+    .trim()
+    .min(1, { error: "Enter why this payment is wrong." })
+    .max(300, { error: "Reason must be 300 characters or fewer." });
+
 // CREATE DTO
 export const CreatePaymentDTO = z.strictObject(
     {
@@ -62,6 +68,15 @@ export const UpdatePaymentDTO = z
     )
     .partial();
 
+// What an admin enters to reverse a payment recorded by mistake.
+export const ReversePaymentDTO = z.strictObject(
+    {
+        paymentId: uuidSchema,
+        reason: reversalReasonSchema,
+    },
+    { error: "Provide reversal details using only the supported fields." },
+);
+
 // RESPONSE DTO
 export const ResponsePaymentDTO = z.object(
     {
@@ -78,7 +93,16 @@ export const ResponsePaymentDTO = z.object(
     { error: "Payment data is in an invalid format." },
 );
 
+// READ DTO: a payment and its reversal, or null while the payment counts.
+export const PaymentReadDTO = ResponsePaymentDTO.extend({
+    reversal: z
+        .object({ reason: reversalReasonSchema, reversedAt: timestampSchema })
+        .nullable(),
+});
+
 export type CreatePaymentDTO = z.infer<typeof CreatePaymentDTO>;
 export type RecordPaymentDTO = z.infer<typeof RecordPaymentDTO>;
 export type UpdatePaymentDTO = z.infer<typeof UpdatePaymentDTO>;
+export type ReversePaymentDTO = z.infer<typeof ReversePaymentDTO>;
 export type ResponsePaymentDTO = z.infer<typeof ResponsePaymentDTO>;
+export type PaymentReadDTO = z.infer<typeof PaymentReadDTO>;

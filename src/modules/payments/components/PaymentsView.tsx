@@ -15,25 +15,22 @@ import { toStudioDate } from "@/db/studio-schedule";
 import { formatDateTime } from "@/lib/format";
 import { getReservationsAction } from "@/modules/reservations/reservation.actions";
 import { useReservations } from "@/modules/reservations/components/useReservations";
-import type { ReservationReadDTO, ResponsePaymentDTO } from "@/schemas";
+import type { PaymentReadDTO, ReservationReadDTO } from "@/schemas";
 
 import PaymentDialog from "./PaymentDialog";
-
-type PaymentRow = ResponsePaymentDTO & { code: string; customerName: string };
-
-const methodLabels = { cash: "Cash", qrph: "QRPh" };
+import ReversePaymentDialog from "./ReversePaymentDialog";
+import { methodLabels, type PaymentRow } from "./payment-row";
 
 function balanceOf(reservation: ReservationReadDTO): number {
     return totalCentavosOf(reservation) - paidCentavosOf(reservation);
 }
 
 export default function PaymentsView() {
-    const { version, notify } = useFrontDesk();
-    const { reservations, loading, error, retry, replace } = useReservations(
-        getReservationsAction,
-        { version },
-    );
+    const { version, notify, role } = useFrontDesk();
+    const { reservations, loading, error, retry, refresh, replace } =
+        useReservations(getReservationsAction, { version });
     const [paying, setPaying] = useState<ReservationReadDTO | null>(null);
+    const [reversing, setReversing] = useState<PaymentRow | null>(null);
 
     if (loading) {
         return <PageSkeleton page="Payments" />;
@@ -79,7 +76,7 @@ export default function PaymentsView() {
     const today = toStudioDate(new Date());
     const collected = { cash: 0, qrph: 0 };
     for (const row of rows) {
-        if (toStudioDate(row.paidAt) === today) {
+        if (!row.reversal && toStudioDate(row.paidAt) === today) {
             collected[row.method] += toCentavos(row.amount);
         }
     }
@@ -137,6 +134,7 @@ export default function PaymentsView() {
                             <th>Customer</th>
                             <th>Method</th>
                             <th className="numeric-column">Amount</th>
+                            <th>Reversal</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,9 +150,14 @@ export default function PaymentsView() {
                                     <small>{row.referenceNo}</small>
                                 </td>
                                 <td className="numeric-column">
-                                    <strong>
-                                        {peso(toCentavos(row.amount))}
-                                    </strong>
+                                    <PaymentAmount row={row} />
+                                </td>
+                                <td>
+                                    <ReversalCell
+                                        row={row}
+                                        canReverse={role === "Admin"}
+                                        onReverse={() => setReversing(row)}
+                                    />
                                 </td>
                             </tr>
                         ))}
@@ -174,6 +177,21 @@ export default function PaymentsView() {
                     setPaying(null);
                     replace(updated);
                     notify(`Payment recorded for ${updated.customerName}`);
+                }}
+            />
+        );
+    }
+
+    if (reversing) {
+        dialog = (
+            <ReversePaymentDialog
+                payment={reversing}
+                onClose={() => setReversing(null)}
+                onConflict={refresh}
+                onReversed={(updated) => {
+                    setReversing(null);
+                    replace(updated);
+                    notify(`Payment reversed for ${updated.customerName}`);
                 }}
             />
         );
@@ -202,5 +220,44 @@ export default function PaymentsView() {
             </div>
             {dialog}
         </div>
+    );
+}
+
+function PaymentAmount({ row }: { row: PaymentReadDTO }) {
+    const amount = peso(toCentavos(row.amount));
+    if (row.reversal) {
+        return <s>{amount}</s>;
+    }
+    return <strong>{amount}</strong>;
+}
+
+type ReversalCellProps = {
+    row: PaymentRow;
+    canReverse: boolean;
+    onReverse: () => void;
+};
+
+/** Why and when a payment was reversed, or an admin's button to reverse it. */
+function ReversalCell({ row, canReverse, onReverse }: ReversalCellProps) {
+    if (row.reversal) {
+        return (
+            <div className="payment-reversal">
+                Reversed {formatDateTime(row.reversal.reversedAt)}
+                <small>{row.reversal.reason}</small>
+            </div>
+        );
+    }
+    if (!canReverse) {
+        return null;
+    }
+    return (
+        <button
+            type="button"
+            className="table-button"
+            aria-label={`Reverse ${peso(toCentavos(row.amount))} payment from ${row.customerName}, paid ${formatDateTime(row.paidAt)}`}
+            onClick={onReverse}
+        >
+            Reverse
+        </button>
     );
 }

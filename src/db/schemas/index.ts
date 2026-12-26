@@ -6,6 +6,7 @@ export * from "./customers";
 export * from "./enums";
 export * from "./messenger-contacts";
 export * from "./packages";
+export * from "./payment-reversals";
 export * from "./payments";
 export * from "./reservation-addons";
 export * from "./reservations";

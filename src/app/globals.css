@@ -779,14 +779,16 @@ td small {
 .payments-compact-table th:nth-child(5) {
     width: 18%;
 }
-.payments-compact-table th:last-child {
-    width: 12%;
-}
 .payments-compact-table td small {
     max-width: 115px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.payments-compact-table .payment-reversal small {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .numeric-column {
     text-align: right;

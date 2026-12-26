@@ -14,7 +14,7 @@ checks for each entity before moving on.
 | 4     | Addon               | `addons`              | None                      | Complete              |
 | 5     | Reservation         | `reservations`        | Customer, Package, Staff  | Complete              |
 | 6     | Reservation addon   | `reservation_addons`  | Reservation, Addon        | Complete |
-| 7     | Payment             | `payments`            | Reservation, Staff        | In progress (reversals pending) |
+| 7     | Payment             | `payments`, `payment_reversals` | Reservation, Staff | Built (studio to confirm the reversal rules) |
 | 8     | Audit log           | `audit_logs`          | Staff, all mutated tables | In progress           |
 
 Phases 2, 3, and 4 are independent roots and may be developed in parallel.
@@ -180,7 +180,7 @@ Rules:
 
 ## Phase 7: Payment
 
-Table: `payments` · Module: `src/modules/payments/`
+Tables: `payments`, `payment_reversals` · Module: `src/modules/payments/`
 
 - [x] Record a payment with the reservation row locked
 - [x] Validate method, amount, QRPh reference number, and reservation status; the
@@ -190,7 +190,8 @@ Table: `payments` · Module: `src/modules/payments/`
 - [x] Staff-authorized server action
 - [x] Add focused tests for amounts, balances, and references
 - [x] Wire mutations into audit logging
-- [ ] Reversal or correction records (needs a studio policy and a migration)
+- [x] Reverse a wrong payment, admin only, with a reason and an audit entry
+- [ ] OH MEDIA confirms who may reverse a payment and whether a reason is enough
 
 Rules:
 

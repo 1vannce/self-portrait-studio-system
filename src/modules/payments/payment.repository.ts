@@ -1,10 +1,14 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { getDb } from "@/db";
-import { payments, reservationAddons } from "@/db/schemas";
-import type { RecordPaymentDTO, ResponseReservationDTO } from "@/schemas";
+import { paymentReversals, payments, reservationAddons } from "@/db/schemas";
+import type {
+    RecordPaymentDTO,
+    ResponseReservationDTO,
+    ReversePaymentDTO,
+} from "@/schemas";
 
 import { insertAuditLogRepo } from "../audit-log/audit-log.repository";
 import {
@@ -18,6 +22,7 @@ export type ReservationBill = {
     packagePrice: string;
     overtimeCharge: string;
     addons: { quantity: number; unitPrice: string }[];
+    /** Payments that count. Reversed ones are left out. */
     payments: { amount: string; referenceNo: string | null }[];
 };
 
@@ -51,7 +56,16 @@ export async function insertPaymentRepo(
                 referenceNo: payments.referenceNo,
             })
             .from(payments)
-            .where(eq(payments.reservationId, reservation.id));
+            .leftJoin(
+                paymentReversals,
+                eq(paymentReversals.paymentId, payments.id),
+            )
+            .where(
+                and(
+                    eq(payments.reservationId, reservation.id),
+                    isNull(paymentReversals.id),
+                ),
+            );
 
         const referenceNo = input.referenceNo ?? null;
         check({
@@ -91,5 +105,70 @@ export async function insertPaymentRepo(
             tx,
         );
         return true;
+    });
+}
+
+/**
+ * Marks a payment as recorded by mistake. The payment row stays as it is, and
+ * `check` throws to refuse. The reservation stays locked until the reversal is
+ * saved, so a payment and a reversal cannot both use an old balance. Returns
+ * the reservation's ID, or null when the payment does not exist.
+ */
+export async function insertPaymentReversalRepo(
+    input: ReversePaymentDTO,
+    check: (payment: { isReversed: boolean }) => void,
+    context: StaffMutationContext,
+): Promise<string | null> {
+    return getDb().transaction(async (tx) => {
+        const [payment] = await tx
+            .select()
+            .from(payments)
+            .where(eq(payments.id, input.paymentId));
+        if (!payment) {
+            return null;
+        }
+        const reservation = await lockReservationRepo(
+            tx,
+            payment.reservationId,
+        );
+        if (!reservation) {
+            return null;
+        }
+
+        const earlier = await tx
+            .select({ id: paymentReversals.id })
+            .from(paymentReversals)
+            .where(eq(paymentReversals.paymentId, payment.id));
+        check({ isReversed: earlier.length > 0 });
+
+        const [created] = await tx
+            .insert(paymentReversals)
+            .values({
+                paymentId: payment.id,
+                staffId: context.actorId,
+                reason: input.reason,
+                reversedAt: context.now,
+            })
+            .returning({ id: paymentReversals.id });
+
+        await insertAuditLogRepo(
+            {
+                staffId: context.actorId,
+                action: "create",
+                tableName: "payment_reversals",
+                recordId: created.id,
+                oldValues: null,
+                newValues: {
+                    code: reservation.code,
+                    paymentId: payment.id,
+                    method: payment.method,
+                    amount: payment.amount,
+                    referenceNo: payment.referenceNo,
+                    reason: input.reason,
+                },
+            },
+            tx,
+        );
+        return reservation.id;
     });
 }

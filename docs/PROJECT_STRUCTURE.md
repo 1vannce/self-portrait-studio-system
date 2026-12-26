@@ -2,7 +2,7 @@
 
 This guide explains what each folder in the repository is for and how the parts connect. It is written for anyone browsing the code for the first time, including our instructor. For the design rules behind it, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservations, payments, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. Every staff workspace screen reads and writes server data, including walk-ins, check-in, the session timer with overtime, rescheduling, and payments. A daily job marks missed bookings as no-shows after closing. Payment reversals are not implemented yet.
+> **Current stage:** the schema and migrations, staff login, the workspace shell, and the domain modules for staff, customers, packages, add-ons, availability, booking links, booking creation, reservations, payments, audit logging, and Messenger booking links are in place. The public customer booking portal is fully wired: it validates a personal booking link, loads real packages, add-ons, and availability, and submits bookings with server-side pricing. Every staff workspace screen reads and writes server data, including walk-ins, check-in, the session timer with overtime, rescheduling, and payments. A daily job marks missed bookings as no-shows after closing.
 
 ## The big picture
 
@@ -12,10 +12,10 @@ The Self Portrait Studio System is a web app for **OH MEDIA Studio**, a self-por
 | --- | --- | --- |
 | Booking & Reservation | Packages, add-ons, bookings, time slots, customers | `customers`, `packages`, `addons`, `reservations`, `reservation_addons`, `blocked_dates`, `booking_links`, `messenger_contacts` |
 | Staff & access | Staff and admin accounts linked to Supabase Auth | `staff` |
-| Billing | Payments recorded against reservations | `payments` |
+| Billing | Payments recorded against reservations | `payments`, `payment_reversals` |
 | Oversight | Append-only history of data changes and logins | `audit_logs` |
 
-The POS orders/receipts and inventory/supply tables from the original subsystem plan are not part of the current schema yet. Staff record payments through `src/modules/payments/`; reversals are still to be built.
+The POS orders/receipts and inventory/supply tables from the original subsystem plan are not part of the current schema yet. Staff record payments, and admins reverse wrong ones, through `src/modules/payments/`.
 
 It is one **Next.js** app. Pages and server code live in the same project. Supabase provides the database, login, and file storage.
 
@@ -55,6 +55,7 @@ self-portrait-studio-system/
 │   ├── 0007_booking_links.sql # Hashed-token booking links with RLS enabled
 │   ├── 0008_hesitant_johnny_blaze.sql # Messenger contacts, nullable customer mobile, link ownership check
 │   ├── 0009_enable_rls_remaining_tables.sql # RLS on the eight tables that did not have it
+│   ├── 0010_payment_reversals.sql # Payment reversals with RLS enabled
 │   └── meta/                  # Drizzle's record of migration history. Do not edit by hand.
 ├── docs/
 │   ├── README.md              # Index of the documents in this folder
@@ -144,14 +145,14 @@ src/
 │   │       ├── portal.schedule.ts # Slot, date, availability, and extension helpers
 │   │       ├── portal.module.css  # Scoped portal styles
 │   │       └── components/        # PortalView, PortalFlow, step components, shared portal UI
-│   ├── payments/              # Payment recording (locked balance check) and the Payments screen
+│   ├── payments/              # Payment recording (locked balance check), reversals, and the Payments screen
 │   └── reservations/          # Reservation reads, front desk changes, reservation.rules.ts, and the Today/Reservations screens
 │
 ├── db/                        # DATABASE
 │   ├── schemas/               # One Drizzle table file per table, plus shared enums
 │   │   ├── enums.ts           # reservation_status, payment_method, staff_role, audit_action
 │   │   ├── addons.ts, audit-logs.ts, blocked-dates.ts, booking-links.ts,
-│   │   ├── customers.ts, messenger-contacts.ts, packages.ts, payments.ts,
+│   │   ├── customers.ts, messenger-contacts.ts, packages.ts, payments.ts, payment-reversals.ts,
 │   │   ├── reservation-addons.ts, reservations.ts, staff.ts
 │   │   └── index.ts           # Re-exports every table and enum
 │   ├── schema.ts              # Compatibility barrel: re-exports ./schemas
@@ -213,7 +214,7 @@ src/
 | `/staff` (Staff accounts) | Server actions to Drizzle | Admin-only list, deactivate/reactivate |
 | `/audit-log` | Server action to Drizzle | Admin-only paginated read of audit entries |
 | `/reservations` | Server actions to Drizzle | Active-staff reservation list with client-side filtering and pagination, plus the shared reservation panel for every change |
-| `/today`, `/payments` | `getTodayReservationsAction`, `getReservationsAction`, `recordPaymentAction` | Live data; every change is checked and audited on the server |
+| `/today`, `/payments` | `getTodayReservationsAction`, `getReservationsAction`, `recordPaymentAction`, `reversePaymentAction` (admin only) | Live data; every change is checked and audited on the server |
 | `/booking-links` | `getAllCustomersAction`, `createCustomerBookingLinkAction` | Active-staff customer search; creates a link that staff copy and send themselves |
 | `/portal?token=...` | Server loader + booking action | Real booking-link validation, catalog, availability, and booking creation |
 

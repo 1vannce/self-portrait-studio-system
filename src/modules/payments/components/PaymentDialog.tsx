@@ -130,7 +130,8 @@ export default function PaymentDialog({
                     </fieldset>
                     {referenceField}
                     <p className="field-hint">
-                        A recorded payment cannot be changed or deleted.
+                        A recorded payment cannot be changed or deleted. An admin
+                        can reverse one recorded by mistake.
                     </p>
                     <FormError message={error} />
                 </div>

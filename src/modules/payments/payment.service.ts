@@ -1,11 +1,19 @@
 import "server-only";
 
 import { ActionError } from "@/lib/actions";
-import { RecordPaymentDTO, type ReservationReadDTO } from "@/schemas";
+import {
+    RecordPaymentDTO,
+    ReversePaymentDTO,
+    type ReservationReadDTO,
+} from "@/schemas";
 
 import { formatCents, toCents } from "../booking/booking.rules";
 import { getReservationById } from "../reservations/reservation.service";
-import { insertPaymentRepo, type ReservationBill } from "./payment.repository";
+import {
+    insertPaymentRepo,
+    insertPaymentReversalRepo,
+    type ReservationBill,
+} from "./payment.repository";
 
 /** Total minus payments, in whole centavos. Never stored, always worked out. */
 export function balanceCentsOf(
@@ -84,6 +92,41 @@ export async function recordPayment(
     if (found) {
         reservation = await getReservationById(data.reservationId);
     }
+    if (!reservation) {
+        throw new ActionError("NOT_FOUND", "Reservation not found.");
+    }
+    return reservation;
+}
+
+/**
+ * Reverses a payment recorded by mistake, for its full amount, and returns the
+ * updated reservation. It fixes the record only: it moves no money. The right
+ * payment, if there is one, is then recorded as a new payment.
+ */
+export async function reversePayment(
+    input: ReversePaymentDTO,
+    actor: { actorId: string },
+    now: Date = new Date(),
+): Promise<ReservationReadDTO> {
+    const data = ReversePaymentDTO.parse(input);
+
+    const reservationId = await insertPaymentReversalRepo(
+        data,
+        (payment) => {
+            if (payment.isReversed) {
+                throw new ActionError(
+                    "CONFLICT",
+                    "This payment is already reversed.",
+                );
+            }
+        },
+        { actorId: actor.actorId, now },
+    );
+    if (reservationId === null) {
+        throw new ActionError("NOT_FOUND", "Payment not found.");
+    }
+
+    const reservation = await getReservationById(reservationId);
     if (!reservation) {
         throw new ActionError("NOT_FOUND", "Reservation not found.");
     }

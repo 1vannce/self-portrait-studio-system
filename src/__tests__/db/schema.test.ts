@@ -15,6 +15,7 @@ import {
     messengerContacts,
     packages,
     paymentMethod,
+    paymentReversals,
     payments,
     RELEASED_RESERVATION_STATUSES,
     reservationAddons,
@@ -344,6 +345,20 @@ describe("Column definitions", () => {
         expect(payments.paidAt.columnType).toBe("PgTimestamp");
     });
 
+    it("payment_reversals allows one reversal per payment", () => {
+        expect(columnNames(paymentReversals)).toEqual([
+            "id",
+            "payment_id",
+            "staff_id",
+            "reason",
+            "reversed_at",
+            "created_at",
+        ]);
+        expect(paymentReversals.paymentId.isUnique).toBe(true);
+        expect(paymentReversals.reason.notNull).toBe(true);
+        expect(paymentReversals.reversedAt.notNull).toBe(true);
+    });
+
     it("staff has the expected columns, uniqueness, and defaults", () => {
         expect(columnNames(staff)).toEqual([
             "id",
@@ -449,6 +464,23 @@ describe("Foreign keys", () => {
         ]);
     });
 
+    it("payment_reversals references payments and staff", () => {
+        expect(foreignKeysOf(paymentReversals)).toEqual([
+            {
+                columns: ["payment_id"],
+                foreignTable: "payments",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+            {
+                columns: ["staff_id"],
+                foreignTable: "staff",
+                foreignColumns: ["id"],
+                onDelete: "restrict",
+            },
+        ]);
+    });
+
     it("audit_logs optionally references staff", () => {
         expect(foreignKeysOf(auditLogs)).toEqual([
             {
@@ -473,7 +505,7 @@ describe("Row Level Security", () => {
             .filter((value) => is(value, PgTable))
             .map((table) => getTableConfig(table));
 
-        expect(tables).toHaveLength(11);
+        expect(tables).toHaveLength(12);
         for (const table of tables) {
             expect(table.enableRLS, table.name).toBe(true);
             expect(table.policies, table.name).toEqual([]);
@@ -530,6 +562,9 @@ describe("Indexes", () => {
                 columns: ["reservation_id"],
             },
             { name: "payments_staff_id_idx", columns: ["staff_id"] },
+        ]);
+        expect(indexesOf(paymentReversals)).toEqual([
+            { name: "payment_reversals_staff_id_idx", columns: ["staff_id"] },
         ]);
         expect(indexesOf(auditLogs)).toEqual([
             { name: "audit_logs_staff_id_idx", columns: ["staff_id"] },

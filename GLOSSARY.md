@@ -119,8 +119,12 @@ The package price, plus each add-on's quantity times its unit price, plus the ov
 _Avoid_: bill, invoice
 
 **Balance**:
-The total minus all payments made.
+The total minus all payments made, leaving out reversed ones.
 _Avoid_: amount due, remaining
+
+**Reversal**:
+An admin's record, with a reason, that a payment was recorded by mistake. The payment stays on the list but no longer counts. It moves no money.
+_Avoid_: refund, void, correction
 
 **Payment status**:
 Unpaid, partial, or paid, worked out from the balance and never stored. A completed reservation can still be unpaid.

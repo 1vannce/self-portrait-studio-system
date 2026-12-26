@@ -137,7 +137,7 @@ function PaymentsSkeleton() {
             </div>
             <div className="payments-detail-grid">
                 <TableSkeleton columns={3} />
-                <TableSkeleton columns={4} />
+                <TableSkeleton columns={5} />
             </div>
         </div>
     );
