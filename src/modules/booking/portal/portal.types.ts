@@ -48,6 +48,8 @@ export type PortalAddon = {
     sub: string;
     /** What the price is charged per, such as "session" or "photo". */
     unit: string;
+    /** False means one unit at most, such as the raw soft copies. */
+    allowsQuantity: boolean;
 };
 
 export type PortalBackdrop = {
@@ -114,7 +116,8 @@ export type PortalDraft = {
     email: string;
     guests: PortalGuestCounts;
     backdrops: string[];
-    addonIds: string[];
+    /** Chosen add-ons: add-on id to quantity, 1 or more. */
+    addonQuantities: Record<string, number>;
     occasion: string;
 };
 
@@ -128,5 +131,5 @@ export type PortalConfirmation = {
 
 export type PortalDraftDetails = Pick<
     PortalDraft,
-    "name" | "email" | "guests" | "backdrops" | "addonIds" | "occasion"
+    "name" | "email" | "guests" | "backdrops" | "addonQuantities" | "occasion"
 >;

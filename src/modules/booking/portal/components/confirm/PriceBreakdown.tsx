@@ -27,7 +27,10 @@ export default function PriceBreakdown({
 }: PriceBreakdownProps) {
     const sessionPrice = getSessionPrice(pack, draft.extended);
     const extras = getExtraGuestTotal(pack, draft.guests);
-    const selectedAddons = getSelectedAddons(addons, draft.addonIds);
+    const selectedAddons = getSelectedAddons(
+        addons,
+        draft.addonQuantities,
+    );
     const total = getBookingTotal(pack, draft, addons);
 
     return (
@@ -38,10 +41,10 @@ export default function PriceBreakdown({
                 <strong>{formatPeso(sessionPrice)}</strong>
             </div>
             {renderExtraLine(extras)}
-            {selectedAddons.map((addon) => (
+            {selectedAddons.map(({ addon, quantity, lineTotal }) => (
                 <div key={addon.id}>
-                    <span>{addon.name}</span>
-                    <strong>{formatPeso(addon.price)}</strong>
+                    <span>{addonLabel(addon.name, quantity)}</span>
+                    <strong>{formatPeso(lineTotal)}</strong>
                 </div>
             ))}
             <div className={styles.totalRow}>
@@ -54,6 +57,14 @@ export default function PriceBreakdown({
             <p>Pay by cash, GCash, Maya, or GoTyme at the studio.</p>
         </section>
     );
+}
+
+function addonLabel(name: string, quantity: number): string {
+    if (quantity === 1) {
+        return name;
+    }
+
+    return `${name} × ${quantity}`;
 }
 
 function renderExtraLine(extras: number) {

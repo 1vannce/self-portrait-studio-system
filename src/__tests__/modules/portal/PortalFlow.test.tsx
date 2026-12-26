@@ -199,10 +199,10 @@ describe("guests and add-ons", () => {
         click(/All Session Raw Soft Copies/);
         expect(screen.queryByText(note)).toBeNull();
 
-        click(/Advance Photo Edit/);
+        click(/^Advance Photo Edit/);
         expect(screen.getByText(note)).toBeTruthy();
 
-        click(/Advance Photo Edit/);
+        click(/^Advance Photo Edit/);
         expect(screen.queryByText(note)).toBeNull();
     });
 });
@@ -282,6 +282,42 @@ describe("submitting", () => {
             backdrops: ["Brown", "White"],
             occasion: "Birthday",
             addons: [{ addonId: rawCopies?.id, quantity: 1 }],
+        });
+    });
+
+    it("counts add-ons that allow it and sends the quantity", async () => {
+        submit.mockResolvedValue({
+            success: true,
+            data: { codes: ["RES-ABC234"], total: "620.00" },
+        });
+        const data = renderFlow();
+        goToConfirm();
+        type(/Email address/, "ana@example.com");
+
+        // Raw copies are one per session, so they get no counter.
+        click(/All Session Raw Soft Copies/);
+        expect(
+            screen.queryByRole("button", {
+                name: "Add All Session Raw Soft Copies",
+            }),
+        ).toBeNull();
+        click(/All Session Raw Soft Copies/);
+
+        click(/^Extra Photo Print/);
+        expect(button("Remove Extra Photo Print").disabled).toBe(true);
+        click("Add Extra Photo Print");
+        click("Add Extra Photo Print");
+        expect(screen.getByText("Extra Photo Print × 3")).toBeTruthy();
+        expect(screen.getByText("₱120")).toBeTruthy();
+
+        confirmBooking();
+
+        const print = data.addons.find(
+            (addon) => addon.name === "Extra Photo Print",
+        );
+        await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+        expect(submit.mock.calls[0][0]).toMatchObject({
+            addons: [{ addonId: print?.id, quantity: 3 }],
         });
     });
 
